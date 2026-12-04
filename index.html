@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+  IRON ALMANAC (working title) · Scythe game nights. One self-contained page: HTML, CSS and one module
+  script. Installable as an app (manifest.webmanifest + sw.js) and works offline.
+
+  Where things live (search for these markers):
+    <style>                       all styling: day theme, night overrides, phone tweaks at the end
+    <header class="bar">          app bar: name, offline/sample banners, theme toggle
+    <nav class="tabs">            the screens: #stats, #record, #ledger, #rules, #faq
+    data-screen="..."             the markup for each screen
+    data/games.json               THE GAME DATA (a separate file, one game per line; see README.md)
+    main <script>, in order:      storage keys, app plumbing (service worker, install, persistent
+                                  storage, wake lock), themes, screen router
+
+  Storage: this site shares tomfilbey.github.io with other apps, so every localStorage key starts with
+  "sy-" (use store.get/set/remove below) and nothing ever calls localStorage.clear().
+  Previewing: node tools/serve.mjs, then open the address it prints.
+  Checking:   node tools/check.mjs
+-->
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<meta name="theme-color" content="#1f1d17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Iron Almanac">
+<title>Iron Almanac · Scythe game nights</title>
+<script>
+  // pick the theme before first paint: saved choice, else night (game nights are dark)
+  (function(){ var t = localStorage.getItem("sy-theme-choice") || "night"; document.documentElement.dataset.theme = t;
+    document.querySelector('meta[name="theme-color"]').content = t === "night" ? "#1f1d17" : "#efe6d0"; })();
+</script>
+<style>
+  :root{
+    --bg:#efe6d0; --card:#fbf6ea; --ink:#211d18; --ink-2:#554d42; --ink-3:#857a6a; --line:#d9cbb0;
+    --rust:#a8432b; --rust-2:#c4583c; --brass:#b0802e; --olive:#56633a; --steel:#4c5a66;
+    --bar:#1f1d17; --bar-ink:#f1e6cc;
+    --tap:48px;
+  }
+  [data-theme="night"]{
+    --bg:#1f1d17; --card:#2a2720; --ink:#f1e6cc; --ink-2:#c9bda3; --ink-3:#958a76; --line:#403b31;
+    --rust:#d06a4c; --rust-2:#e07d5e; --brass:#d3a24c; --olive:#8a9a5e; --steel:#8c9daa;
+    --bar:#17150f;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.45;
+    padding-bottom:env(safe-area-inset-bottom)}
+  .serif{font-family:"Rockwell","Roboto Slab","Georgia",serif}
+  a{color:var(--rust)}
+  button{font:inherit}
+  [hidden]{display:none !important}
+
+  /* ---------- app bar ---------- */
+  header.bar{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--bar-ink);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
+  .bar .row{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto}
+  .bar .logo{width:34px;height:34px;flex:none;border-radius:8px}
+  .bar h1{font-size:20px;margin:0;letter-spacing:.04em;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar h1 small{font-family:"Segoe UI",system-ui,sans-serif;font-weight:400;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c9bda3;margin-left:6px}
+  .iconbtn{min-width:var(--tap);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;font-size:20px;border-radius:10px;cursor:pointer}
+  .iconbtn:focus-visible{outline:2px solid var(--brass)}
+
+  /* ---------- tabs ---------- */
+  nav.tabs{display:flex;gap:2px;max-width:1000px;margin:6px auto 0;overflow-x:auto;scrollbar-width:none}
+  nav.tabs::-webkit-scrollbar{display:none}
+  nav.tabs a{flex:1 0 auto;min-height:var(--tap);display:flex;align-items:center;justify-content:center;padding:0 14px;color:#c9bda3;text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
+  nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:var(--brass)}
+  nav.tabs a i{font-style:normal;margin-right:4px}
+
+  /* ---------- banners ---------- */
+  .banner{max-width:1000px;margin:10px auto 0;padding:10px 14px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .banner.offline{background:#3a3428;color:#f1e6cc;border:1px solid #5a5040}
+  .banner.sample{background:#f3e2b5;color:#3b2f12;border:1px solid #d7bd77}
+  [data-theme="night"] .banner.sample{background:#3d3420;color:#f1e3bd;border-color:#6b5a2e}
+
+  /* ---------- screens ---------- */
+  main{max-width:1000px;margin:0 auto;padding:16px 14px 40px}
+  .screen{display:none}
+  body[data-screen="stats"]  .screen[data-screen="stats"],
+  body[data-screen="record"] .screen[data-screen="record"],
+  body[data-screen="ledger"] .screen[data-screen="ledger"],
+  body[data-screen="rules"]  .screen[data-screen="rules"],
+  body[data-screen="faq"]    .screen[data-screen="faq"]{display:block}
+  h2{font-size:24px;margin:4px 0 8px}
+  .lede{color:var(--ink-2);margin:0 0 16px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
+  .soon{color:var(--ink-3);font-style:italic}
+
+  /* ---------- buttons ---------- */
+  .primary,.ghost{min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;border-radius:12px;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
+  .primary{background:var(--rust);color:#fff;border:0}
+  .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+
+  /* ---------- FAQ ---------- */
+  details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 8px}
+  details summary{min-height:var(--tap);display:flex;align-items:center;padding:8px 14px;font-weight:600;cursor:pointer}
+  details > div{padding:0 14px 14px;color:var(--ink-2)}
+  .installed{color:var(--olive);font-weight:600}
+
+  /* ---------- toast ---------- */
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:50;max-width:calc(100vw - 32px)}
+
+  /* ---------- phones (no user-agent sniffing: width and pointer only) ---------- */
+  @media (max-width:700px){
+    main{padding:12px 10px 32px}
+    .bar h1 small{display:none}
+    nav.tabs a{padding:0 10px;font-size:14px}
+  }
+  @media (max-width:480px){
+    /* all five tabs fit at 360px: icon above the label */
+    nav.tabs a{flex:1 1 0;min-width:0;flex-direction:column;gap:0;padding:4px 2px;font-size:12.5px;line-height:1.2;min-height:52px}
+    nav.tabs a i{margin:0;font-size:17px}
+    h2{font-size:21px}
+  }
+  @media (pointer:coarse){
+    input,select,textarea{font-size:16px}   /* iPhone zooms in on anything smaller */
+  }
+</style>
+</head>
+<body data-screen="stats">
+
+<header class="bar">
+  <div class="row">
+    <img class="logo" src="icons/icon.svg" alt="">
+    <h1 class="serif">Iron Almanac<small>Scythe game nights</small></h1>
+    <button type="button" class="iconbtn" id="themeBtn" aria-label="Switch to day theme" title="Day / night">☀</button>
+  </div>
+  <nav class="tabs" aria-label="Screens">
+    <a href="#stats"><i aria-hidden="true">📊</i> <span>Stats</span></a>
+    <a href="#record"><i aria-hidden="true">⚙</i> <span>Record</span></a>
+    <a href="#ledger"><i aria-hidden="true">📒</i> <span>Ledger</span></a>
+    <a href="#rules"><i aria-hidden="true">📜</i> <span>Rules</span></a>
+    <a href="#faq"><i aria-hidden="true">❓</i> <span>FAQ</span></a>
+  </nav>
+</header>
+
+<div id="banners"></div>
+
+<main>
+  <section class="screen" data-screen="stats" aria-label="Stats">
+    <h2 class="serif">Stats</h2>
+    <p class="lede">Ratings, turns, factions and awards will appear here.</p>
+    <div class="card soon">Coming in the next step: sample games and the stats screen.</div>
+  </section>
+
+  <section class="screen" data-screen="record" aria-label="Record a game">
+    <h2 class="serif">Record a game</h2>
+    <p class="lede">Count a game live at the table, or enter the results afterward.</p>
+    <div class="card soon">Coming soon: the live turn counter and the results form.</div>
+  </section>
+
+  <section class="screen" data-screen="ledger" aria-label="Ledger">
+    <h2 class="serif">Ledger</h2>
+    <p class="lede">Every game played, editable.</p>
+    <div class="card soon">Coming soon.</div>
+  </section>
+
+  <section class="screen" data-screen="rules" aria-label="Rules">
+    <h2 class="serif">Rules quick reference</h2>
+    <div class="card soon">Coming soon.</div>
+  </section>
+
+  <section class="screen" data-screen="faq" aria-label="FAQ">
+    <h2 class="serif">FAQ</h2>
+    <h3>The app</h3>
+    <details id="faqInstall">
+      <summary>📲 Install it on your phone</summary>
+      <div>
+        <p class="installed" id="installedNote" hidden>✔ You're using the installed app.</p>
+        <p><b>Android (Chrome):</b> tap <b>⋮ → Install app</b> (or <b>Add to Home screen</b>).<br>
+           <b>iPhone (Safari):</b> tap <b>Share → Add to Home Screen</b>.<br>
+           <b>Computer (Chrome or Edge):</b> click the install icon in the address bar.</p>
+        <p><button type="button" class="primary" id="installBtn" hidden>📲 Install the app</button></p>
+      </div>
+    </details>
+    <details>
+      <summary>Does it work without signal?</summary>
+      <div><p>Yes. Once you've opened it, the app works with no connection. The live counter never needs
+      the internet. Games finished offline stay on your phone, and the app offers <b>⬆ Save to sheet</b>
+      once you're back online.</p></div>
+    </details>
+    <details>
+      <summary>How do I get updates?</summary>
+      <div><p>Nothing to do: each time you open the app with a connection it loads the latest version.
+      If the signal is slow, it opens the saved copy after 4 seconds and updates next time.</p></div>
+    </details>
+  </section>
+</main>
+
+<script type="module">
+/* =========================================================
+   STORAGE KEYS: everything this app keeps starts with "sy-"
+   (the domain is shared with other apps, so never clear() and never touch other prefixes)
+   ========================================================= */
+const KEY = p => "sy-" + p;
+const store = {
+  get(k){ try{ return localStorage.getItem(KEY(k)); }catch(e){ return null; } },
+  set(k, v){ try{ localStorage.setItem(KEY(k), v); return true; }catch(e){ return false; } },
+  remove(k){ try{ localStorage.removeItem(KEY(k)); }catch(e){} },
+  getJSON(k, fallback=null){ try{ const v = JSON.parse(this.get(k) ?? "null"); return v ?? fallback; }catch(e){ return fallback; } },
+  setJSON(k, v){ return this.set(k, JSON.stringify(v)); },
+};
+// The group's Google Sheet script link. Empty until the group deploys its own sheet (see README).
+const GROUP_SHEET = "";
+
+const escHtml = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function toast(text, ms=2600){
+  const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role","status"); t.textContent = text;
+  document.body.appendChild(t); setTimeout(()=>t.remove(), ms);
+}
+
+/* =========================================================
+   APP PLUMBING: service worker, install, persistent storage, wake lock
+   ========================================================= */
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+if("serviceWorker" in navigator && location.protocol !== "file:"){
+  // relative path: the worker's scope is this folder only (/scythe/), never other apps on the domain
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+// Ask the browser not to evict our data (an in-progress game, unsaved results). Called once a game is
+// recorded or the app is installed. Safari can clear storage for sites that aren't installed.
+async function keepStorage(){
+  try{ if(navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); }catch(e){}
+}
+let installEvent = null;
+const installBtn = document.getElementById("installBtn"), installedNote = document.getElementById("installedNote");
+function showInstallState(){
+  installedNote.hidden = !standalone();
+  installBtn.hidden = !installEvent || standalone();
+}
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; showInstallState(); });
+addEventListener("appinstalled", () => { installEvent = null; showInstallState(); keepStorage(); toast("✔ Installed. Open it from your home screen."); });
+installBtn.onclick = async () => { if(!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(()=>{}); installEvent = null; showInstallState(); };
+showInstallState();
+if(standalone()) keepStorage();
+
+// Screen Wake Lock: keeps the phone awake during a live game. The browser releases it whenever the
+// app is hidden, so it's asked for again when the app comes back.
+const wake = { want:false, lock:null };
+async function requestWake(){
+  if(!wake.want || wake.lock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
+  try{ wake.lock = await navigator.wakeLock.request("screen"); wake.lock.addEventListener("release", ()=>{ wake.lock = null; }); }catch(e){}
+}
+function setWake(on){ wake.want = on; if(on) requestWake(); else if(wake.lock){ wake.lock.release().catch(()=>{}); wake.lock = null; } }
+document.addEventListener("visibilitychange", requestWake);
+// a short buzz on supported phones (Android); does nothing on iPhone
+const buzz = (ms=15) => { try{ navigator.vibrate?.(ms); }catch(e){} };
+
+/* =========================================================
+   THEMES: day and night; the title bar color follows
+   ========================================================= */
+{
+  const btn = document.getElementById("themeBtn"), meta = document.querySelector('meta[name="theme-color"]');
+  const apply = t => {
+    document.documentElement.dataset.theme = t;
+    meta.content = t === "night" ? "#1f1d17" : "#efe6d0";
+    btn.textContent = t === "night" ? "☀" : "☾";
+    btn.setAttribute("aria-label", t === "night" ? "Switch to day theme" : "Switch to night theme");
+  };
+  apply(document.documentElement.dataset.theme || "night");
+  btn.onclick = () => { const t = document.documentElement.dataset.theme === "night" ? "day" : "night"; store.set("theme-choice", t); apply(t); };
+}
+
+/* =========================================================
+   SCREEN ROUTER: #stats, #record, #ledger, #rules, #faq
+   body[data-screen] lets CSS show and hide things per screen
+   ========================================================= */
+{
+  const SCREENS = ["stats","record","ledger","rules","faq"];
+  const tabs = [...document.querySelectorAll("nav.tabs a")];
+  function route(){
+    const s = location.hash.slice(1);
+    const screen = SCREENS.includes(s) ? s : "stats";
+    document.body.dataset.screen = screen;
+    tabs.forEach(a => { if(a.getAttribute("href") === "#" + screen) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
+    document.querySelector('nav.tabs a[aria-current="page"]')?.scrollIntoView({ block:"nearest", inline:"nearest" });
+    scrollTo(0, 0);
+  }
+  addEventListener("hashchange", route);
+  route();
+}
+
+// for tests and later steps
+Object.assign(window, { SY: { store, keepStorage, setWake, buzz, toast, GROUP_SHEET } });
+</script>
+</body>
+</html>
