@@ -5,7 +5,7 @@
 // It verifies:
 //   1. the game data is valid JSON and follows the README "Validation" rules: PROBLEMs block saving
 //      (bad names, factions, mats, stars, coin sums...), warnings are allowed (tier rates, star log,
-//      ties without a place, the commonly banned combos...)
+//      the commonly banned combos...); a coin tie without a place is an error
 //   2. every inline <script> in index.html compiles, and sw.js compiles
 //   3. data/sheet.json holds only a valid script link (or ""), and google-sheet/Code.gs compiles if present
 //   4. the manifest is valid and its icons exist
@@ -167,11 +167,11 @@ function checkGame(g, i, err, warn) {
   if (partial === "winnerOnly" && !withCoins.length) E("is winnerOnly but nobody has coins (the winner is the row with coins).");
   if (g.automa && !res.some((r) => r && r.bot)) W("is an Automa game with no bot row.");
 
-  // ties need a place
+  // ties need a place (the app won't record a tie until someone picks who won the tiebreak)
   const byCoins = {};
   withCoins.forEach((r) => (byCoins[r.coins] = byCoins[r.coins] || []).push(r));
   Object.entries(byCoins).forEach(([c, rows]) => {
-    if (rows.length > 1 && rows.some((r) => r.place == null)) W(`${rows.map((r) => r.name).join(" and ")} tie on ${c} coins with no place.`);
+    if (!partial && rows.length > 1 && rows.some((r) => r.place == null)) E(`${rows.map((r) => r.name).join(" and ")} tie on ${c} coins with no place (who won the tiebreak?).`);
   });
 }
 

@@ -133,6 +133,7 @@ These are the same checks in the form, the Ledger, `tools/check.mjs` and `Code.g
 - `stars` outside 0–6, or the ender doesn't have 6, or another player has 6
 - `pop` outside 0–18, or `power` outside 0–16
 - `coinsFrom` doesn't add up to `coins`
+- a tie on coins with no `place` (who won the tiebreak?), except in partial games
 
 **Warnings (shown, but saving is allowed):**
 - `coinsFrom.stars` isn't `stars` × the tier rate for that player's `pop`
@@ -141,7 +142,6 @@ These are the same checks in the form, the Ledger, `tools/check.mjs` and `Code.g
 - a `starLog` round is later than `round`
 - `cats` has more than 2 `combat` entries or more than 1 `objective` for a faction other than Saxony
   (Saxony has no limit on those)
-- a tie on coins with no `place`
 - a commonly banned combo: Rusviet + Industrial, or Crimea + Patriotic (suggested bans from *Invaders from
   Afar* for competitive play). This is a note only and never blocks saving.
 
@@ -158,7 +158,7 @@ When coins are tied, the rulebook breaks the tie in this order:
 (This is from the published rules summaries listed below. **Check it against the group's own rulebook
 edition**, because the sources disagree on whether territories is included.) Most of those counts
 aren't recorded, so when coins tie the form asks *"Who won the tiebreak?"* and stores `place` on the tied
-rows. It doesn't try to work out the result itself.
+rows. It doesn't try to work out the result itself. A tie left unresolved by hand-editing the sheet counts as a shared place (both win).
 
 ---
 
@@ -283,9 +283,12 @@ screen.
 | [`sw.js`](sw.js) | The service worker. It's network first: every open loads the latest page and games, and the saved copy is used only offline or after 4 seconds with no answer. It never touches the Google Sheet or other sites. It deletes only its own `sy-` caches. If you change its file list, bump `VERSION`. |
 | [`icons/`](icons/) | `icon.svg` (also the browser tab icon) and the PNG sizes Android and iPhone need. Run `node tools/render-icons.mjs` after editing the SVG; it uses Microsoft Edge to draw the PNGs. |
 
-**Offline:** once opened, the app opens with no connection. Later steps add the live counter (which never
-uses the network), the offline copy of the last sheet read (`sy-sheet-cache`) with a "📴 Offline"
-banner, and **⬆ Save to sheet** for games finished offline.
+**Offline:** once opened, the app opens with no connection. The live counter never uses the network.
+The app keeps the last games it read from the sheet (`sy-sheet-cache`) and shows them with a "📴
+Offline" banner saying how old they are. Games recorded offline stay in the browser. Back online, the
+yellow banner offers **⬆ Save to sheet**, and it asks first if someone else changed the sheet meanwhile.
+The app asks the browser for persistent storage once a game is recorded or the app is installed, so an
+unsaved game isn't evicted.
 
 **A known risk from Rising Sun:** its `sw.js` currently deletes *every* cache on the domain that isn't its
 own, including this app's. Until that's changed to delete only `rs-` caches, a Rising Sun update can wipe
