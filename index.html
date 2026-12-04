@@ -46,14 +46,17 @@
     --warn-bg:#f8e7a6; --warn-ink:#3b2f12; --warn-line:#d7bd57;
     --tap:48px;
     /* chart series: the validated reference palette (dataviz skill), light steps */
-    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+    /* diverging (head to head): blue ↔ red with a neutral grey midpoint */
+    --div-pos:#257de0; --div-neg:#ec4647; --div-mid:#e4e0d8;
   }
   [data-theme="night"]{
     --bg:#1f1d17; --card:#2a2720; --card-2:#332f27; --ink:#f1e6cc; --ink-2:#c9bda3; --ink-3:#a0947e; --line:#433d32; --grid:#3a352b;
     --rust:#d06a4c; --rust-ink:#1a120d; --brass:#d3a24c; --olive:#9aab6c; --good:#6cc07a; --bad:#ee7a68;
     --bar:#17150f;
     --warn-bg:#4a3d17; --warn-ink:#f6e7b8; --warn-line:#7d6624;
-    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b; --s6:#0aac23; --s7:#9887ef; --s8:#eb6263;
+    --div-pos:#338ced; --div-neg:#eb6263; --div-mid:#3d3a35;
     color-scheme:dark;
   }
   *{box-sizing:border-box}
@@ -316,6 +319,147 @@
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:80;max-width:calc(100vw - 32px)}
   .loadfail{background:var(--card);border:2px solid var(--bad);border-radius:14px;padding:16px;margin:0 0 14px}
 
+  /* ===== STATS SECTIONS ===== (podium, replay controls, rise & fall, renown track, chronicle…) */
+  section.ss{margin:26px 0 8px}
+  section.ss:first-of-type{margin-top:10px}
+  h2.sh{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;font-size:25px;margin:0 0 4px;letter-spacing:.01em}
+  h2.sh::after{content:"";flex-basis:100%;height:3px;max-width:84px;border-radius:2px;background:linear-gradient(90deg,var(--rust),var(--brass));margin-top:2px}
+  h2.sh small{font-family:"Segoe UI",system-ui,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brass)}
+  section.ss > .lede{font-size:14.5px;max-width:760px;margin:6px 0 12px}
+  section.ss.pre{opacity:0;transform:translateY(16px)}
+  section.ss.rev{transition:opacity .5s ease,transform .5s cubic-bezier(.2,.7,.2,1)}
+  .empty{border:1px dashed var(--line);border-radius:12px;padding:16px;text-align:center;color:var(--ink-2);background:var(--card);font-size:14px;margin:0}
+  .s3{color:var(--ink-3);font-size:12.5px}
+  .up{color:var(--good)} .down{color:var(--bad)}
+  /* podium */
+  .podium{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;align-items:end;margin:6px 0 4px}
+  .pod{position:relative;text-align:center;border-radius:14px;padding:18px 10px 16px;border:1px solid var(--line);background:var(--card);min-width:0}
+  .pod.p1{padding-top:28px;border-color:var(--brass);background:linear-gradient(180deg,color-mix(in srgb,var(--brass) 22%,var(--card)),var(--card) 70%);box-shadow:0 8px 24px rgba(0,0,0,.18)}
+  .pod .emb{display:block;margin:0 auto 6px}
+  .pod .place{font-size:12px;letter-spacing:.2em;color:var(--ink-3);text-transform:uppercase;font-weight:700}
+  .pod .name{font-size:24px;font-weight:700;margin:4px 0 2px;overflow-wrap:anywhere}
+  .pod.p1 .name{font-size:28px}
+  .pod .elo{font-size:14px;color:var(--ink-2)}
+  .pod .seal{margin-top:8px}
+  .pod .medal{position:absolute;top:10px;right:12px;width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--rust);color:var(--rust-ink);font-weight:800;transform:rotate(-8deg);box-shadow:inset 0 0 0 2px rgba(255,255,255,.3)}
+  /* replay / time-travel controls */
+  .replay{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 10px}
+  .playb{min-height:44px;font-size:14px;font-weight:700;border:0;background:var(--bar);color:var(--bar-ink);padding:0 16px;border-radius:22px;cursor:pointer;box-shadow:0 2px 0 rgba(0,0,0,.2);touch-action:manipulation}
+  [data-theme="night"] .playb{background:var(--rust);color:var(--rust-ink)}
+  .playb:disabled,.tb:disabled{opacity:.4;cursor:default}
+  .tb{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink-2);cursor:pointer;font-size:13px;touch-action:manipulation}
+  .replay input[type=range]{flex:1 1 140px;min-width:120px;max-width:380px;min-height:44px;accent-color:var(--rust);margin:0}
+  .replay .rlabel{font-size:14px;color:var(--ink-2);flex:1 1 100%}
+  @media (min-width:701px){ .replay .rlabel{flex:0 1 auto} }
+  .recap{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);border-left:4px solid var(--brass);background:var(--card);font-size:14px}
+  .recap .rl{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--ink-3);font-weight:700}
+  .recap .rm{font-size:13px;font-weight:600;padding:2px 9px;border-radius:12px;border:1px solid var(--line);white-space:nowrap}
+  .elohow{margin:0 0 6px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+  .elohow summary{cursor:pointer;min-height:44px;display:flex;align-items:center;padding:0 14px;font-weight:600;font-size:14px;color:var(--ink-2);list-style:none}
+  .elohow summary::-webkit-details-marker{display:none}
+  .elohow summary::before{content:"▸";display:inline-block;margin-right:8px;transition:transform .2s}
+  .elohow[open] summary::before{transform:rotate(90deg)}
+  .elohow .elobody{padding:0 16px 14px;font-size:14px;color:var(--ink-2)}
+  .elohow .elobody ol{padding-left:20px;margin:4px 0 8px}
+  .elohow .elobody li{margin:4px 0}
+  .elohow h4{margin:12px 0 4px;font-size:15px;color:var(--ink)}
+  /* rise and fall */
+  .news{min-height:24px;font-size:14px;margin:0 0 8px}
+  .news .stamp,.chron .stamp{display:inline-flex;align-items:center;justify-content:center;padding:1px 6px;border-radius:5px;background:var(--rust);color:var(--rust-ink);font-size:10.5px;font-weight:800;letter-spacing:.06em;transform:rotate(-4deg);margin-right:6px;vertical-align:1px}
+  .rfwrap{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:14px;align-items:start}
+  .race{position:relative;margin-top:4px}
+  .race .rrow{position:absolute;left:0;right:0;height:32px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:8px;background:var(--card-2);border:1px solid var(--line);font-size:13.5px;transition:top .6s cubic-bezier(.2,.7,.2,1)}
+  .race .rk{width:16px;color:var(--ink-3);font-weight:700}
+  .race .dot{width:10px;height:10px;border-radius:50%;flex:none}
+  .race .nm{flex:1;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .race .ev{color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .race .rrow.moved{animation:rflash .9s ease}
+  @keyframes rflash{from{background:color-mix(in srgb,var(--brass) 40%,var(--card-2))}}
+  .chart .grid0{stroke:var(--ink-3);stroke-dasharray:4 4;opacity:.6}
+  .chart .fut{fill:var(--ink-3);opacity:.08}
+  .chart .lead{stroke:var(--line);stroke-dasharray:2 3}
+  .chart .cur{fill:var(--rust);font-weight:700}
+  .legend span.off{opacity:.4;text-decoration:line-through}
+  /* renown track */
+  .rtwrap{display:grid;grid-template-columns:minmax(0,1fr) 280px;gap:14px;align-items:start}
+  .tiers{display:flex;flex-direction:column;gap:8px}
+  .tier{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--card)}
+  .tier .seal{flex:none;margin-top:2px}
+  .tier div{font-size:12.5px;color:var(--ink-2)}
+  .tier div b{color:var(--ink)}
+  /* coin / efficiency bars */
+  .chart .bar1{fill:var(--s1)} .chart .bar3{fill:var(--s3)}
+  .chart .whisk{stroke:var(--ink-2);stroke-width:1.5}
+  .chart .hit{fill:transparent}
+  .chart .hit:hover,.chart .hit:focus{fill:var(--ink);opacity:.05;outline:none}
+  /* faction cards */
+  .fcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(210px,100%),1fr));gap:10px}
+  .fcard{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-left:5px solid var(--fc);border-radius:12px;padding:12px;background:var(--card)}
+  .fcard.thin{opacity:.55}
+  .fcard h4{margin:0;font-size:16px}
+  .fcard .st{font-size:12.5px;color:var(--ink-2)}
+  .fcard .wr{height:6px;border-radius:0 3px 3px 0;background:var(--s1);margin-top:5px}
+  /* turn order */
+  .wbar{display:inline-block;height:10px;border-radius:0 4px 4px 0;background:var(--s1);vertical-align:middle}
+  .verdict{margin:0 0 10px;font-size:14.5px}
+  /* matchmaker + rivals */
+  .match,.rivals{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:10px}
+  .mcard{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:12px 14px}
+  .mcard h4{margin:0 0 6px;font-size:17px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .mline{display:flex;align-items:center;gap:8px;font-size:13.5px;padding:6px 0;border-top:1px dashed var(--line)}
+  .mline .k{width:64px;flex:none;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3);font-weight:700}
+  .mline .v{flex:1;min-width:0}
+  .mline .ic{width:24px;flex:none;text-align:center;font-size:17px}
+  /* head to head */
+  .h2hkey{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-2);margin:0 0 8px}
+  .h2hkey .ramp{width:120px;height:10px;border-radius:5px;background:linear-gradient(90deg,var(--div-neg),var(--div-mid),var(--div-pos))}
+  .chart .hc{stroke:var(--card);stroke-width:2}
+  .chart .hc:focus{outline:none;stroke:var(--ink)}
+  /* chronicle of games */
+  .chron{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:12px;align-items:start}
+  .cg{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}
+  .cg .hd{background:var(--bar);color:var(--bar-ink);padding:9px 14px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+  .cg .hd b{font-size:16px}
+  .cg .hd span{font-size:12px;color:#c9bda3}
+  .cg ol{list-style:none;margin:0;padding:6px 14px}
+  .cg li{display:flex;align-items:center;gap:7px;padding:5px 0;border-bottom:1px dashed var(--line);font-size:14px;min-height:34px}
+  .cg li:last-child{border-bottom:0}
+  .cg li .pl{width:16px;flex:none;color:var(--ink-3);font-weight:700;text-align:center}
+  .cg li .nm{flex:1;min-width:0;overflow-wrap:anywhere}
+  .cg li .fx{color:var(--ink-3);font-size:12px}
+  .cg li .end{font-size:11px;font-weight:700;color:var(--brass);margin-left:4px;white-space:nowrap}
+  .cg li .sc{font-weight:700;text-align:right;white-space:nowrap}
+  .cg li .sc small{font-weight:400;color:var(--ink-3);font-size:11.5px}
+  .cg li .de{width:42px;flex:none;text-align:right;font-size:12px;font-variant-numeric:tabular-nums}
+  .cg .stamp{margin:0 0 0 6px}
+  .cg .ft{padding:2px 14px 12px;font-size:12.5px;color:var(--ink-2)}
+  .cg .ft .gnote{font-style:italic;color:var(--ink-2);margin:0 0 6px}
+  .cg .ft .gnote.partial{color:var(--bad)}
+  .cg .ft .chips{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 8px}
+  .cg .ft .acts{display:flex;gap:6px;flex-wrap:wrap}
+  .cg .ft .acts button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13.5px}
+  .fnotes{margin:0;padding:14px 16px 14px 34px;background:var(--card);border:1px solid var(--line);border-radius:14px;color:var(--ink-2);font-size:14px}
+  .fnotes li{margin:6px 0}
+  @media (max-width:820px){
+    .rfwrap,.rtwrap{grid-template-columns:minmax(0,1fr)}
+    .race{height:auto !important;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .race .rrow{position:static}
+  }
+  @media (max-width:560px){
+    .podium{grid-template-columns:1fr;gap:10px}
+    .pod.p1{order:-1}
+    .pod{display:grid;grid-template-columns:auto 1fr;column-gap:12px;text-align:left;padding:12px 14px}
+    .pod.p1{padding-top:12px}
+    .pod .emb{grid-row:1/6;margin:0;align-self:center}
+    .pod .name,.pod.p1 .name{font-size:21px}
+    .pod .seal{justify-self:start;margin-top:4px}
+    .pod .medal{width:32px;height:32px;font-size:16px}
+    h2.sh{font-size:22px}
+    .replay .playb{flex:1 1 100%}
+    .replay input[type=range]{max-width:none}
+  }
+  @media (prefers-reduced-motion:reduce){ section.ss.pre{opacity:1;transform:none} }
+
   /* ---------- phones (no user-agent sniffing: width and pointer only) ---------- */
   @media (max-width:700px){
     main{padding:12px 10px 32px}
@@ -357,9 +501,114 @@
   }
   .ctl2{display:contents}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
+  /* ===== CINEMATICS ===== hero banner (Stats only), parallax countryside, falling leaves / embers.
+     Everything here is decoration: aria-hidden, pointer-events:none, gone during a live game. */
+  .hero{
+    --hz-sky1:#cdd6d3; --hz-sky2:#ece2c6; --hz-sky3:#f4d79c; --hz-glow:#fff1c4; --hz-sun:#f7d77e;
+    --hz-cloud:#fbf6ea; --hz-far:#bdb9a0; --hz-far2:#a8a48a; --hz-mid:#8e8d63; --hz-field:#c9a65a; --hz-furrow:#a8873f;
+    --hz-near:#5e4d2f; --hz-sil:#3f3527; --hz-sil2:#5a4c38; --hz-bark:#efe9da; --hz-win:#e8d9a6; --hz-eye:#ffd57a; --hz-smoke:#f3eee2; --hz-ship:#8a806a; --hz-stalk:#8a6a32;
+    --hz-ink:#24190f; --hz-ink2:#3b2c1c; --hz-accent:#a8432b; --hz-base:var(--bg);
+    position:relative;overflow:hidden;color:var(--hz-ink);isolation:isolate}
+  [data-theme="night"] .hero{
+    --hz-sky1:#0d1020; --hz-sky2:#1f1c2b; --hz-sky3:#4b2f24; --hz-glow:#ff9447; --hz-sun:#f6efd8;
+    --hz-cloud:#2a2b3c; --hz-far:#2b2c3a; --hz-far2:#222330; --hz-mid:#1a1a20; --hz-field:#16150f; --hz-furrow:#2c261a;
+    --hz-near:#0b0a08; --hz-sil:#0c0b09; --hz-sil2:#15141a; --hz-bark:#55534f; --hz-win:#f3c76b; --hz-eye:#ffcf70; --hz-smoke:#4a4552; --hz-ship:#2c2b3a; --hz-stalk:#1d1a13;
+    --hz-ink:#f6efe0; --hz-ink2:#e6d9bd; --hz-accent:#e2b45c}
+  body:not([data-screen="stats"]) .hero,body.inplay .hero{display:none}
+  .hero .stage{position:relative;height:clamp(260px,37vw,470px)}
+  .hero svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .hero svg.anim{will-change:transform}   /* own compositor layer: its repaints never touch the static layers */
+  .hero .hz-night{display:none}
+  [data-theme="night"] .hero .hz-night{display:inline}
+  [data-theme="night"] .hero .hz-day{display:none}
+  .hero .htext{position:relative;text-align:center;padding:clamp(14px,3.2vw,40px) 16px 0;max-width:1000px;margin:0 auto}
+  .hero .eyebrow{margin:0;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--hz-ink2);font-weight:600}
+  .hero .htitle{margin:2px 0 0;font-size:clamp(34px,7.4vw,80px);line-height:1.02;letter-spacing:.07em;font-weight:700;text-transform:uppercase}
+  .hero .htitle span{color:var(--hz-accent)}
+  [data-theme="night"] .hero .htitle,[data-theme="night"] .hero .htag,[data-theme="night"] .hero .eyebrow{text-shadow:0 1px 3px #000,0 0 14px rgba(0,0,0,.85)}
+  [data-theme="day"] .hero .htitle,[data-theme="day"] .hero .htag{text-shadow:0 1px 0 rgba(255,250,235,.7),0 0 12px rgba(255,248,228,.9)}
+  .hero .htag{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px 0 0;font-size:clamp(14px,2.1vw,21px);font-style:italic;letter-spacing:.04em;color:var(--hz-ink2)}
+  .hero .htag .rule{flex:none;position:relative;width:clamp(26px,7vw,80px);height:1px;background:linear-gradient(90deg,transparent,var(--hz-accent))}
+  .hero .htag .rule:last-child{background:linear-gradient(90deg,var(--hz-accent),transparent)}
+  .hero .htag .rule::after{content:"";position:absolute;top:-3px;width:7px;height:7px;background:var(--hz-accent);transform:rotate(45deg)}
+  .hero .htag .rule:first-child::after{right:-2px}
+  .hero .htag .rule:last-child::after{left:-2px}
+  .hero .pbtn{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;font-size:13px;font-weight:600;cursor:pointer;
+    background:rgba(12,11,9,.62);color:#f1e6cc;border:1px solid rgba(211,162,76,.55);backdrop-filter:blur(2px)}
+  [data-theme="day"] .hero .pbtn{background:rgba(251,246,234,.86);color:#3b2c1c;border-color:rgba(168,67,43,.45)}
+  /* the KPI tiles sit on the "soil" strip under the scene, fading into the page */
+  .hero .hbase{position:relative;background:linear-gradient(180deg,var(--hz-near) 0,var(--hz-near) 30%,var(--hz-base) 100%);padding:4px 14px 18px}
+  .hero .hbase > .tiles{max-width:972px;margin:0 auto}
+  .hero .tile{background:rgba(251,246,234,.93);border-color:rgba(168,67,43,.35);box-shadow:0 4px 14px rgba(40,25,10,.25);animation:hzUp .8s ease both}
+  [data-theme="night"] .hero .tile{background:rgba(20,18,14,.86);border-color:rgba(211,162,76,.34);box-shadow:0 4px 18px rgba(0,0,0,.45)}
+  [data-theme="night"] .hero .tile .lbl{color:#d9bf86}
+  [data-theme="night"] .hero .tile .val{color:#fff6e2}
+  [data-theme="night"] .hero .tile .det{color:#cbbfa6}
+  .hero .tile:nth-child(2){animation-delay:.12s}.hero .tile:nth-child(3){animation-delay:.24s}.hero .tile:nth-child(4){animation-delay:.36s}
+  .hero .eyebrow{animation:hzUp 1s ease .2s both}
+  .hero .htitle{animation:hzTitle 1.6s cubic-bezier(.2,.7,.2,1) .3s both}
+  .hero .htag{animation:hzUp 1s ease .9s both}
+  @keyframes hzUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  @keyframes hzTitle{from{opacity:0;letter-spacing:.32em}to{opacity:1;letter-spacing:.07em}}
+  /* scene motion (SVG user units; transform-box defaults to the view box) */
+  .hero .hz-sails{transform-origin:362px 238px;animation:hzSpin 22s linear infinite}
+  .hero .hz-cloud{animation:hzDrift 70s ease-in-out infinite alternate}
+  .hero .hz-cloud.c2{animation-duration:95s;animation-direction:alternate-reverse}
+  .hero .hz-ship{animation:hzShip 48s ease-in-out infinite alternate}
+  .hero .hz-ship .bob{animation:hzBob 7s ease-in-out infinite alternate}
+  .hero .hz-giant{animation:hzGiant 90s ease-in-out infinite alternate}
+  .hero .hz-giant .lg1{transform-origin:428px 172px;animation:hzLeg 6s ease-in-out infinite alternate}
+  .hero .hz-giant .lg2{transform-origin:452px 172px;animation:hzLeg 6s ease-in-out infinite alternate-reverse}
+  .hero .hz-mech{animation:hzWalk 30s ease-in-out infinite alternate}
+  .hero .hz-mech .body{animation:hzStep 1.3s ease-in-out infinite alternate}
+  .hero .hz-mech .leg1{transform-origin:600px 268px;animation:hzStride 2.6s ease-in-out infinite alternate}
+  .hero .hz-mech .leg2{transform-origin:590px 268px;animation:hzStride 2.6s ease-in-out infinite alternate-reverse}
+  .hero .hz-beam{transform-origin:634px 244px;animation:hzBeam 9s ease-in-out infinite alternate}
+  .hero .hz-puff{animation:hzPuff 7s linear infinite;transform-box:fill-box;transform-origin:50% 50%}
+  .hero .hz-puff.d1{animation-delay:-1.4s}.hero .hz-puff.d2{animation-delay:-2.8s}.hero .hz-puff.d3{animation-delay:-4.2s}.hero .hz-puff.d4{animation-delay:-5.6s}
+  .hero .hz-crow{animation:hzCrow 26s ease-in-out infinite alternate}
+  .hero .hz-crow.k2{animation-duration:33s;animation-direction:alternate-reverse}
+  .hero .hz-crow path{transform-box:fill-box;transform-origin:50% 100%;animation:hzFlap .5s ease-in-out infinite alternate}
+  .hero .hz-eye{animation:hzGlow 3.2s ease-in-out infinite alternate}
+  .hero.paused *{animation-play-state:paused !important}
+  @keyframes hzSpin{to{transform:rotate(360deg)}}
+  @keyframes hzDrift{from{transform:translateX(-60px)}to{transform:translateX(80px)}}
+  @keyframes hzShip{from{transform:translateX(-60px)}to{transform:translateX(80px)}}
+  @keyframes hzBob{from{transform:translateY(-4px)}to{transform:translateY(5px)}}
+  @keyframes hzGiant{from{transform:translateX(40px)}to{transform:translateX(-60px)}}
+  @keyframes hzLeg{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+  @keyframes hzWalk{from{transform:translateX(-30px)}to{transform:translateX(50px)}}
+  @keyframes hzStep{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+  @keyframes hzStride{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+  @keyframes hzBeam{from{transform:rotate(-7deg)}to{transform:rotate(9deg)}}
+  @keyframes hzPuff{0%{transform:translate(0,0) scale(.35);opacity:0}12%{opacity:.85}100%{transform:translate(46px,-74px) scale(1.9);opacity:0}}
+  @keyframes hzCrow{from{transform:translate(-50px,6px)}to{transform:translate(70px,-10px)}}
+  @keyframes hzFlap{from{transform:scaleY(1)}to{transform:scaleY(.35)}}
+  @keyframes hzGlow{from{opacity:.75}to{opacity:1}}
+  /* background countryside + particles: fixed, under all page content (z-index -1 paints above the page
+     background but below every in-flow box), never clickable */
+  #landscape{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+  #landscape .lsc{position:absolute;left:0;right:0;top:0;background-repeat:repeat;will-change:transform}
+  #particles{position:fixed;inset:0;width:100vw;height:100vh;z-index:-1;pointer-events:none}
+  body.inplay #landscape,body.inplay #particles{display:none}
+  @media (max-width:700px){ .hero .hz-skypos{transform:translate(-130px,110px)} }
+  @media (max-width:480px){
+    .hero .stage{height:285px}
+    .hero .htag .rule{display:none}
+    .hero .eyebrow{font-size:10.5px;letter-spacing:.3em}
+    .hero .htag{gap:8px}
+    .hero .hbase{padding:2px 10px 14px}
+  }
+  @media (orientation:landscape) and (max-height:500px){ .hero .stage{height:230px} .hero .htitle{font-size:40px} .hero .htext{padding-top:12px} }
+  @media (prefers-reduced-motion:reduce){ #landscape .lsc{will-change:auto} }
+  /* ===== /CINEMATICS ===== */
 </style>
 </head>
 <body data-screen="stats">
+<!-- CINEMATICS: background countryside + particles (decoration) -->
+<div id="landscape" aria-hidden="true"></div>
+<canvas id="particles" aria-hidden="true"></canvas>
+<!-- /CINEMATICS -->
 
 <header class="bar">
   <div class="row">
@@ -377,59 +626,318 @@
 </header>
 
 <div id="banners" aria-live="polite"></div>
+<!-- CINEMATICS: hero banner (Stats screen only). The scene is decoration; the KPI tiles (#tiles) live in .hbase -->
+<section class="hero" id="hero" aria-label="Iron Almanac">
+  <div class="stage">
+    <!-- the scene is five stacked SVGs sharing one view box: static layers paint once, only the two small animated layers repaint -->
+    <svg class="scene" viewBox="0 -120 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="hzSkyG" x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" style="stop-color:var(--hz-sky1)"/><stop offset=".55" style="stop-color:var(--hz-sky2)"/><stop offset=".78" style="stop-color:var(--hz-sky3)"/>
+        </linearGradient>
+        <radialGradient id="hzGlowG"><stop offset="0" style="stop-color:var(--hz-glow);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--hz-glow);stop-opacity:0"/></radialGradient>
+        <radialGradient id="hzHazeG"><stop offset="0" style="stop-color:var(--hz-sun);stop-opacity:.75"/><stop offset=".35" style="stop-color:var(--hz-sun);stop-opacity:.25"/><stop offset="1" style="stop-color:var(--hz-sun);stop-opacity:0"/></radialGradient>
+        <radialGradient id="hzPuffG"><stop offset="0" style="stop-color:var(--hz-smoke);stop-opacity:.9"/><stop offset=".6" style="stop-color:var(--hz-smoke);stop-opacity:.45"/><stop offset="1" style="stop-color:var(--hz-smoke);stop-opacity:0"/></radialGradient>
+        <linearGradient id="hzBeamG" gradientUnits="userSpaceOnUse" x1="634" y1="244" x2="890" y2="330"><stop offset="0" style="stop-color:var(--hz-eye);stop-opacity:.5"/><stop offset="1" style="stop-color:var(--hz-eye);stop-opacity:0"/></linearGradient>
+        <mask id="hzCrescent"><rect x="900" y="-80" width="220" height="240" fill="#fff"/><circle cx="1024" cy="30" r="27" fill="#000"/></mask>
+      </defs>
+      <rect y="-120" width="1200" height="520" fill="url(#hzSkyG)"/>
+      <g class="hz-night" id="hzStars" fill="#f6efd8"></g>
+      <!-- sun (day) / moon (night); .hz-skypos moves them on phones -->
+      <g class="hz-skypos"><g class="hz-day hz-sky-body">
+        <g class="hz-rays" id="hzRays" style="fill:var(--hz-sun)" opacity=".22"></g>
+        <circle cx="1010" cy="40" r="150" fill="url(#hzHazeG)"/>
+        <circle cx="1010" cy="40" r="30" style="fill:var(--hz-sun)"/>
+      </g>
+      <g class="hz-night hz-sky-body">
+        <circle cx="1010" cy="40" r="120" fill="url(#hzHazeG)" opacity=".32"/>
+        <circle cx="1010" cy="40" r="29" fill="#f3ead0" mask="url(#hzCrescent)"/>
+      </g></g>
+      <ellipse cx="860" cy="290" rx="460" ry="95" fill="url(#hzGlowG)"/>
+      <!-- far hills and the distant colossus -->
+      <path d="M0 270 C120 250 220 262 330 252 S520 238 640 256 S860 246 980 258 S1140 244 1200 256 L1200 400 L0 400Z" style="fill:var(--hz-far)"/>
+    </svg>
+    <svg class="scene anim" viewBox="0 -120 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <!-- clouds -->
+      <g class="hz-cloud" style="fill:var(--hz-cloud)" opacity=".75">
+        <ellipse cx="260" cy="118" rx="90" ry="9"/><ellipse cx="300" cy="110" rx="46" ry="12"/><ellipse cx="236" cy="112" rx="30" ry="8"/>
+      </g>
+      <g class="hz-cloud c2" style="fill:var(--hz-cloud)" opacity=".6">
+        <ellipse cx="1030" cy="150" rx="110" ry="8"/><ellipse cx="1060" cy="143" rx="50" ry="11"/><ellipse cx="560" cy="10" rx="70" ry="6"/><ellipse cx="160" cy="-40" rx="80" ry="7"/>
+      </g>
+      <!-- airship -->
+      <g class="hz-ship"><g class="bob"><g transform="translate(-34,14)">
+        <path d="M630 126 L612 108 L624 126Z M630 126 L612 144 L624 126Z" style="fill:var(--hz-ship)"/>
+        <ellipse cx="694" cy="126" rx="72" ry="17" style="fill:var(--hz-ship)"/>
+        <path d="M656 111 Q650 126 656 141 M684 109 Q678 126 684 143 M712 109 Q706 126 712 143 M740 114 Q735 126 740 138" stroke="#fff" stroke-opacity=".12" stroke-width="1.2" fill="none"/>
+        <path d="M640 118 Q694 104 752 116" stroke="#fff" stroke-opacity=".14" stroke-width="2" fill="none"/>
+        <rect x="680" y="142" width="34" height="8" rx="3" style="fill:var(--hz-ship)"/>
+        <g style="fill:var(--hz-win)"><rect x="685" y="144" width="4" height="3"/><rect x="693" y="144" width="4" height="3"/><rect x="701" y="144" width="4" height="3"/></g>
+        <rect x="620" y="123" width="3" height="7" style="fill:var(--hz-ship)"/>
+      </g></g></g>
+      <g class="hz-giant" style="stroke:var(--hz-far2);fill:none" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+        <g class="lg1"><path d="M428 172 L410 214 L420 262"/><path d="M410 262 h18" stroke-width="4"/></g>
+        <g class="lg2"><path d="M452 172 L470 214 L458 262"/><path d="M450 262 h18" stroke-width="4"/></g>
+        <path d="M404 170 Q406 136 440 132 Q474 136 476 170 L468 178 L412 178Z M436 132 v-14 M432 118 h8" style="fill:var(--hz-far2)" stroke-width="2"/>
+        <circle class="hz-night hz-eye" cx="456" cy="158" r="2.6" style="fill:var(--hz-eye);stroke:none"/>
+      </g>
+    </svg>
+    <svg class="scene" viewBox="0 -120 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <!-- mid hills: birches, barn, windmill, farmhouse, factory, pines -->
+      <path d="M0 300 C150 284 260 296 380 292 S560 288 700 300 S900 296 1000 290 S1150 286 1200 294 L1200 400 L0 400Z" style="fill:var(--hz-mid)"/>
+      <g id="hzBirch"></g>
+      <g style="fill:var(--hz-sil)">
+        <path d="M144 280 L160 262 L182 254 L204 262 L220 280 L216 304 L148 304Z"/>
+        <rect x="174" y="284" width="16" height="20" style="fill:var(--hz-sil2)"/>
+        <!-- windmill -->
+        <path d="M348 300 L355 242 L369 242 L376 300Z"/><path d="M351 244 L362 230 L373 244Z"/>
+        <rect x="359" y="282" width="7" height="14" style="fill:var(--hz-win)" opacity=".85"/>
+        <!-- farmhouse -->
+        <path d="M466 284 L492 264 L518 284Z"/><rect x="472" y="282" width="40" height="20"/><rect x="503" y="264" width="5" height="12"/>
+        <rect x="479" y="288" width="6" height="6" style="fill:var(--hz-win)"/><rect x="497" y="288" width="6" height="6" style="fill:var(--hz-win)"/>
+        <!-- factory -->
+        <rect x="800" y="196" width="10" height="70"/><rect x="842" y="180" width="13" height="80"/><rect x="888" y="206" width="9" height="56"/>
+        <rect x="798" y="204" width="14" height="3"/><rect x="840" y="190" width="17" height="3"/><rect x="886" y="214" width="13" height="3"/>
+        <path d="M790 266 L806 252 L806 266 L822 252 L822 266 L838 252 L838 266 L854 252 L854 266 L870 252 L870 266 L886 252 L886 266 L902 252 L902 266 L914 266 L914 304 L790 304Z"/>
+      </g>
+      <g style="fill:var(--hz-win)" id="hzFactoryWin"></g>
+      <g id="hzPines" style="fill:var(--hz-sil)"></g>
+      <!-- the wheat field -->
+      <path d="M0 312 C200 300 420 316 640 308 S1000 304 1200 312 L1200 400 L0 400Z" style="fill:var(--hz-field)"/>
+      <path d="M0 324 C220 314 420 328 640 320 S1000 318 1200 324 M0 337 C220 327 420 341 640 333 S1000 331 1200 337" style="stroke:var(--hz-furrow)" stroke-width="2" fill="none"/>
+    </svg>
+    <svg class="scene anim" viewBox="0 -120 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <g class="hz-sails" style="fill:var(--hz-sil)">
+        <g id="hzSails"></g><circle cx="362" cy="238" r="4"/>
+      </g>
+      <!-- smoke: chimneys and the walker's stack -->
+      <g fill="url(#hzPuffG)">
+        <circle class="hz-puff" cx="805" cy="190" r="9"/><circle class="hz-puff d2" cx="805" cy="190" r="9"/><circle class="hz-puff d4" cx="805" cy="190" r="9"/>
+        <circle class="hz-puff d1" cx="848" cy="174" r="11"/><circle class="hz-puff d3" cx="848" cy="174" r="11"/><circle class="hz-puff" cx="848" cy="174" r="11" style="animation-delay:-6.3s"/>
+        <circle class="hz-puff d2" cx="892" cy="201" r="8"/><circle class="hz-puff d4" cx="892" cy="201" r="8"/>
+      </g>
+      <!-- the walker mech -->
+      <g class="hz-mech">
+        <g class="hz-mech-puffs" fill="url(#hzPuffG)">
+          <circle class="hz-puff" cx="564" cy="178" r="6"/><circle class="hz-puff d2" cx="564" cy="178" r="6"/><circle class="hz-puff d4" cx="564" cy="178" r="6"/>
+        </g>
+        <g class="leg2" style="fill:var(--hz-sil2);stroke:var(--hz-sil2)">
+          <path d="M590 268 L576 306 L594 344" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M580 344 L608 344 L614 352 L574 352Z" stroke="none"/>
+        </g>
+        <g class="body">
+          <g class="hz-night hz-beam">
+            <path d="M634 244 L905 292 L858 362Z" fill="url(#hzBeamG)"/>
+          </g>
+          <g style="fill:var(--hz-sil)">
+            <rect x="560" y="184" width="9" height="32"/><rect x="557" y="181" width="15" height="5"/>
+            <path d="M566 258 L546 286 L554 290 L574 264Z M542 284 L540 298 M556 290 L552 300" style="stroke:var(--hz-sil)" stroke-width="3"/>
+            <path d="M556 226 Q558 214 570 214 L622 214 Q636 214 640 228 L646 252 Q648 268 632 270 L566 270 Q552 270 552 256Z"/>
+            <rect x="576" y="203" width="30" height="13" rx="3"/>
+            <path d="M618 254 L670 261 L669 268 L617 263Z"/><rect x="666" y="258" width="8" height="12" rx="2"/>
+            <circle cx="620" cy="259" r="7"/>
+          </g>
+          <path d="M560 240 H628 M584 216 V268" style="stroke:var(--hz-sil2)" stroke-width="1.6" fill="none"/>
+          <circle cx="634" cy="244" r="9" style="fill:var(--hz-sil2)"/>
+          <circle class="hz-night" cx="634" cy="244" r="17" style="fill:var(--hz-eye)" opacity=".18"/>
+          <circle class="hz-eye" cx="634" cy="244" r="5.5" style="fill:var(--hz-eye)"/>
+        </g>
+        <g class="leg1" style="fill:var(--hz-sil);stroke:var(--hz-sil)">
+          <path d="M600 268 L586 306 L604 344" stroke-width="9" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+          <path d="M590 344 L618 344 L624 352 L584 352Z" stroke="none"/>
+          <circle cx="586" cy="306" r="5" stroke="none" style="fill:var(--hz-sil2)"/>
+        </g>
+        <circle cx="595" cy="268" r="9" style="fill:var(--hz-sil)"/>
+      </g>
+      <!-- crows -->
+      <g class="hz-crow" style="stroke:var(--hz-sil)" stroke-width="1.8" fill="none" stroke-linecap="round"><g transform="translate(-190,-10)">
+        <path d="M500 196 q5 -6 10 0 q5 -6 10 0"/><path d="M528 208 q4 -5 8 0 q4 -5 8 0"/><path d="M482 214 q4 -5 8 0 q4 -5 8 0"/>
+      </g></g>
+      <g class="hz-crow k2" style="stroke:var(--hz-sil)" stroke-width="1.6" fill="none" stroke-linecap="round"><g transform="translate(110,-6)">
+        <path d="M960 214 q4 -5 8 0 q4 -5 8 0"/><path d="M984 204 q4 -5 8 0 q4 -5 8 0"/>
+      </g></g>
+    </svg>
+    <svg class="scene" viewBox="0 -120 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+      <!-- near ground and foreground wheat -->
+      <path d="M0 352 C200 344 400 356 600 350 S1000 346 1200 354 L1200 400 L0 400Z" style="fill:var(--hz-near)"/>
+      <g id="hzWheat" style="stroke:var(--hz-stalk);fill:var(--hz-stalk)"></g>
+    </svg>
+    <div class="htext">
+      <p class="eyebrow">Chronicle of the factory years</p>
+      <p class="htitle serif" role="heading" aria-level="2">Iron <span>Almanac</span></p>
+      <p class="htag serif"><span class="rule" aria-hidden="true"></span>Scythe game nights · every star, every turn<span class="rule" aria-hidden="true"></span></p>
+    </div>
+    <button type="button" class="pbtn" id="particleBtn" aria-pressed="true">🍂 Leaves: on</button>
+  </div>
+  <div class="hbase">
+    <div class="tiles" id="tiles"></div>
+  </div>
+</section>
+<!-- /CINEMATICS -->
 
 <main>
   <!-- ======================= STATS ======================= -->
   <section class="screen" data-screen="stats" aria-label="Stats">
     <div id="statsBody">
-      <div class="tiles" id="tiles"></div>
 
-      <div class="card" id="boardCard">
-        <h3 class="serif">Leaderboard <span class="sub" id="boardSub"></span></h3>
-        <div class="tscroll"><table class="t" id="board"></table></div>
-        <div class="btnrow" style="margin-top:10px">
-          <label class="f" style="flex:1 1 220px"><span id="boardAtLbl">Standings after every game</span>
-            <input type="range" id="boardAt" min="1" max="1" value="1" aria-describedby="boardAtLbl"></label>
-          <button type="button" class="ghost" id="boardPlay">▶ Replay the season</button>
+      <!-- ===== STATS SECTIONS (order follows Rising Sun's Stats screen) ===== -->
+      <section class="ss" id="secPodium">
+        <h2 class="serif sh">The Iron Council <small>top three</small></h2>
+        <p class="lede">The three highest-rated regulars. Ratings are <b>TrueSkill</b> on finishing order (most coins wins), shown cautiously, so one lucky night can't vault anyone to the top. It takes <b>2 rated games</b> to earn a rank; until then you're a <b>Drifter</b>.</p>
+        <div class="podium" id="podium"></div>
+      </section>
+
+      <section class="ss" id="secBoard">
+        <h2 class="serif sh">Leaderboard <small>standings</small></h2>
+        <p class="lede"><b>Coins / turn</b> is the efficiency stat: total coins divided by total turns. Step back through the season to see the standings after any game.</p>
+        <div class="replay" role="group" aria-label="Leaderboard as of a game">
+          <button type="button" class="playb" id="boardPlay">▶ Replay the season</button>
+          <button type="button" class="tb" id="boardPrev" aria-label="Previous game">◀</button>
+          <input type="range" id="boardAt" min="1" max="1" value="1" aria-labelledby="boardAtLbl">
+          <button type="button" class="tb" id="boardNext" aria-label="Next game">▶</button>
+          <span class="rlabel" id="boardAtLbl">Standings after every game</span>
         </div>
-        <p class="note">Rating = TrueSkill on finishing order (most coins wins), shown as μ − 2σ, so it rises as you prove yourself. Players need 2 rated games for a rank. Automa games aren't rated.</p>
-      </div>
+        <div class="recap" id="lastRecap"></div>
+        <div class="card" id="boardCard">
+          <h3 class="serif">Standings <span class="sub" id="boardSub"></span></h3>
+          <div class="tscroll"><table class="t" id="board"></table></div>
+          <p class="note">Automa games aren't rated. Players need 2 rated games for a rank.</p>
+        </div>
+        <details class="elohow" id="tsHow"><summary>How are ratings calculated?</summary><div class="elobody" id="tsBody"></div></details>
+      </section>
 
-      <div class="card" id="paceCard">
-        <h3 class="serif">Are we getting faster? <span class="sub">final round of each game</span></h3>
-        <div class="legend" id="paceLegend"></div>
-        <div class="chart" id="paceChart"></div>
-        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="paceTable"></div></details>
-      </div>
+      <section class="ss" id="secRise">
+        <h2 class="serif sh">The Rise and Fall <small>ratings over time</small></h2>
+        <p class="lede">Each regular's rating after every game. Hover or tap the chart for the ratings at that game, or press ▶ to watch the season unfold.</p>
+        <div class="replay" role="group" aria-label="Ratings as of a game">
+          <button type="button" class="playb" id="rfPlay">▶ Replay the season</button>
+          <button type="button" class="tb" id="rfPrev" aria-label="Previous game">◀</button>
+          <input type="range" id="rfAt" min="0" max="1" value="1" aria-labelledby="rfLbl">
+          <button type="button" class="tb" id="rfNext" aria-label="Next game">▶</button>
+          <span class="rlabel" id="rfLbl"></span>
+        </div>
+        <div class="news" id="rfNews" aria-live="polite"></div>
+        <div class="card">
+          <div class="legend" id="rfLegend"></div>
+          <div class="rfwrap">
+            <div class="chart" id="rfChart"></div>
+            <div class="race" id="race" aria-label="Standings at this point"></div>
+          </div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="rfTable"></div></details>
+        </div>
+      </section>
 
-      <div class="card"><h3 class="serif">Factions <span class="sub">greyed out: fewer than 3 games</span></h3><div class="tscroll" id="factionTable"></div></div>
-      <div class="card"><h3 class="serif">Player mats <span class="sub">in turn order · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
-      <div class="card"><h3 class="serif">Faction × mat <span class="sub">wins / games · faint: only 1 game</span></h3><div class="tscroll" id="gridTable"></div></div>
+      <section class="ss" id="secRenown">
+        <h2 class="serif sh">The Renown Track <small>rank bands</small></h2>
+        <p class="lede">Each regular's token sits on the track at their rating (rounded down), and the colored bands show which rank that rating earns. Drifters join the track after their second rated game.</p>
+        <div class="replay" role="group" aria-label="Renown track as of a game">
+          <button type="button" class="playb" id="rtPlay">▶ Replay the season</button>
+          <button type="button" class="tb" id="rtPrev" aria-label="Previous game">◀</button>
+          <input type="range" id="rtAt" min="1" max="1" value="1" aria-labelledby="rtLbl">
+          <button type="button" class="tb" id="rtNext" aria-label="Next game">▶</button>
+          <span class="rlabel" id="rtLbl"></span>
+        </div>
+        <div class="rtwrap">
+          <div class="card"><div class="chart" id="rtChart"></div></div>
+          <div class="tiers" id="rtTiers"></div>
+        </div>
+      </section>
 
-      <div class="card" id="coinsCard">
-        <h3 class="serif">Where the coins come from <span class="sub">average per game, games with a breakdown</span></h3>
-        <div class="legend" id="coinsLegend"></div>
-        <div class="chart" id="coinsChart"></div>
-        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="coinsTable"></div></details>
-      </div>
+      <section class="ss" id="secAwards">
+        <h2 class="serif sh">Medals &amp; Demerits <small>awards</small></h2>
+        <p class="lede">Earned (or suffered) at the table.</p>
+        <div class="awards" id="awards"></div>
+        <h3 class="serif" style="margin:16px 0 8px">Demerits <span class="muted" style="font-size:13px;font-weight:400">all in good fun</span></h3>
+        <div class="awards" id="demerits"></div>
+      </section>
 
-      <div class="card"><h3 class="serif">Ending vs. winning</h3><div class="tiles" id="endTiles" style="margin:0"></div></div>
+      <section class="ss" id="secCoins">
+        <h2 class="serif sh">Coins &amp; Efficiency <small>per player</small></h2>
+        <p class="lede">Average final coins, with a thin line from each player's worst to best game. Then the headline: <b>coins per turn</b>, because Scythe rewards doing more with fewer turns. Faded bars: only 1 game.</p>
+        <div class="card">
+          <h3 class="serif">Average coins <span class="sub">complete games</span></h3>
+          <div class="chart" id="avgCoinsChart"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="avgCoinsTable"></div></details>
+        </div>
+        <div class="card">
+          <h3 class="serif">Efficiency <span class="sub">coins per turn</span></h3>
+          <div class="chart" id="cptChart"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="cptTable"></div></details>
+        </div>
+      </section>
 
-      <div class="card" id="timelineCard">
-        <h3 class="serif">Star timeline <span class="sub">live-counted games</span></h3>
-        <div class="tiles" id="starTiles" style="margin:0 0 10px"></div>
-        <label class="f" style="max-width:420px">Game<select id="tlGame"></select></label>
-        <div class="chart" id="tlChart" style="margin-top:10px"></div>
-        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="tlTable"></div></details>
-      </div>
+      <section class="ss" id="secFactions">
+        <h2 class="serif sh">The Factions <small>who plays well</small></h2>
+        <p class="lede">How each faction has done, no matter who played it. Faded: fewer than 3 games, so take those with a pinch of salt.</p>
+        <div class="fcards" id="factionCards"></div>
+        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="factionTable"></div></details>
+        <div class="card" style="margin-top:12px"><h3 class="serif">Player mats <span class="sub">in turn order · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
+        <div class="card"><h3 class="serif">Faction × mat <span class="sub">wins / games · faint: only 1 game</span></h3><div class="tscroll" id="gridTable"></div></div>
+      </section>
 
-      <h3 class="serif" style="margin:18px 0 8px">Awards</h3>
-      <div class="awards" id="awards"></div>
+      <section class="ss" id="secOrder">
+        <h2 class="serif sh">Turn Order <small>does going first help?</small></h2>
+        <p class="lede">Turn order follows the player mats: the lowest number goes first, then clockwise. Your <b>turn position</b> is where you sat in that order.</p>
+        <div class="card"><h3 class="serif">By turn position <span class="sub">complete games, Automa excluded</span></h3><div id="seatStats"></div></div>
+        <div class="card"><h3 class="serif">Ending vs. winning</h3><div class="tiles" id="endTiles" style="margin:0"></div></div>
+        <div class="card" id="paceCard">
+          <h3 class="serif">Are we getting faster? <span class="sub">final round of each game</span></h3>
+          <div class="legend" id="paceLegend"></div>
+          <div class="chart" id="paceChart"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="paceTable"></div></details>
+        </div>
+      </section>
 
-      <div class="card" style="margin-top:14px"><h3 class="serif">Head-to-head <span class="sub">row player finished ahead of column player (wins–losses)</span></h3><div class="tscroll" id="h2h"></div></div>
+      <section class="ss" id="secSources">
+        <h2 class="serif sh">Coins &amp; Stars <small>where they come from</small></h2>
+        <p class="lede">Where each player's final coins come from, and when each star went down in live-counted games.</p>
+        <div class="card" id="coinsCard">
+          <h3 class="serif">Where the coins come from <span class="sub">average per game, games with a breakdown</span></h3>
+          <div class="legend" id="coinsLegend"></div>
+          <div class="chart" id="coinsChart"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="coinsTable"></div></details>
+        </div>
+        <div class="card" id="timelineCard">
+          <h3 class="serif">Star timeline <span class="sub">live-counted games</span></h3>
+          <div class="tiles" id="starTiles" style="margin:0 0 10px"></div>
+          <label class="f" style="max-width:420px">Game<select id="tlGame"></select></label>
+          <div class="chart" id="tlChart" style="margin-top:10px"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="tlTable"></div></details>
+        </div>
+      </section>
 
-      <h3 class="serif" style="margin:18px 0 8px">Every game <span class="muted" style="font-size:13px;font-weight:400">newest first</span></h3>
-      <div id="gameList"></div>
+      <section class="ss" id="secMatch">
+        <h2 class="serif sh">Faction Matchmaker <small>best fit</small></h2>
+        <p class="lede">The faction each regular does best with: win rate first, then average coins. <b>Try next</b> suggests the strongest faction they haven't played yet. With only a few games per faction, take it as advice, not a guarantee.</p>
+        <div class="match" id="matchmaker"></div>
+      </section>
+
+      <section class="ss" id="secH2H">
+        <h2 class="serif sh">Head to Head <small>row vs. column</small></h2>
+        <p class="lede">How often the row player finished ahead of the column player when both played the same rated game. Hover or tap a cell for the record.</p>
+        <div class="card">
+          <div class="h2hkey" id="h2hKey"></div>
+          <div class="chart" id="h2h"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="h2hTable"></div></details>
+        </div>
+      </section>
+
+      <section class="ss" id="secRivals">
+        <h2 class="serif sh">Nemesis &amp; Prey <small>rivalries</small></h2>
+        <p class="lede">For each regular, their <b>nemesis</b> is the opponent who most often finishes ahead of them, and their <b>prey</b> is the one they most often finish ahead of.</p>
+        <div class="rivals" id="rivals"></div>
+      </section>
+
+      <section class="ss" id="secChron">
+        <h2 class="serif sh">Chronicle of Games <small>newest first</small></h2>
+        <p class="lede">Every recorded game in finishing order. The small numbers on the right show each player's rating change from that game; <b>6★</b> marks who placed the sixth star and ended it.</p>
+        <div class="chron" id="gameList"></div>
+      </section>
+
+      <section class="ss" id="secNotes">
+        <h2 class="serif sh">Field Notes <small>the fine print</small></h2>
+        <ul class="fnotes" id="fieldNotes"></ul>
+      </section>
     </div>
   </section>
 
@@ -1045,14 +1553,15 @@ function paceTrend(){
 }
 
 /* ---------- leaderboard (with "standings after game N") ---------- */
-let boardN = GV.length, boardTimer = null;
+let boardN = GV.length;
 function renderBoard(){
-  const list = boardN === GV.length ? PLAYERS : standings(GV.slice(0, boardN));
-  const prev = boardN > 1 ? standings(GV.slice(0, boardN-1)) : [];
+  const list = SNAPS[boardN] || [];
+  const prev = boardN > 1 ? SNAPS[boardN-1] : [];
   const prevPos = Object.fromEntries(prev.map((p,i)=>[p.name,i]));
   const v = GV[boardN-1];
   $("#boardSub").textContent = GV.length ? `after game ${boardN}${v?.date ? " · " + fmtDate(v.date) : ""}` : "";
-  $("#boardAtLbl").textContent = GV.length ? `Standings after game ${boardN} of ${GV.length}` : "Standings";
+  $("#boardAtLbl").innerHTML = GV.length ? `After <b>game ${boardN}</b> <span class="s3">${boardN===GV.length ? "· latest" : "of " + GV.length}</span>` : "Standings";
+  renderRecap();
   if(!list.length){ $("#board").innerHTML = `<tbody><tr><td class="muted">No rated games yet.</td></tr></tbody>`; return; }
   $("#board").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="r">Rating</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Avg coins</th><th class="r">Avg turns</th><th class="r">Coins / turn</th><th>Rank</th></tr></thead><tbody>`
     + list.map((p,i)=>{
@@ -1066,16 +1575,8 @@ function renderBoard(){
     }).join("") + `</tbody>`;
 }
 function setupBoard(){
-  const range = $("#boardAt"), play = $("#boardPlay");
-  range.max = Math.max(1, GV.length); range.value = boardN = Math.max(1, GV.length);
-  range.disabled = GV.length < 2; play.disabled = GV.length < 2;
-  range.oninput = () => { boardN = +range.value; renderBoard(); };
-  const stop = () => { clearInterval(boardTimer); boardTimer = null; play.textContent = "▶ Replay the season"; };
-  play.onclick = () => {
-    if(boardTimer){ stop(); return; }
-    boardN = 1; range.value = 1; renderBoard(); play.textContent = "⏸ Pause";
-    boardTimer = setInterval(()=>{ if(boardN >= GV.length){ stop(); return; } boardN++; range.value = boardN; renderBoard(); }, 900);
-  };
+  boardN = Math.max(1, GV.length);
+  replayCtl("board", { min:1, max:GV.length, get:()=>boardN, set:k=>{ boardN = k; renderBoard(); } });
   renderBoard();
 }
 
@@ -1154,6 +1655,7 @@ const statRow = (label, s) => `<tr class="${!s || s.games < FEW ? "thin" : ""}">
 const statHead = first => `<thead><tr><th>${first}</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th><th class="r">Avg coins</th><th class="r">Avg turns</th></tr></thead>`;
 function renderFactionMat(){
   const F = groupStats(r=>r.faction), M = groupStats(r=>r.mat);
+  renderFactionCards(F);
   const fl = FACTION_NAMES.filter(f=>F[f]).sort((a,b)=>F[b].games-F[a].games || a.localeCompare(b));
   const unplayed = FACTION_NAMES.filter(f=>!F[f]);
   $("#factionTable").innerHTML = fl.length ? `<table class="t">${statHead("Faction")}<tbody>${fl.map(f=>statRow(`<span class="who">${emblem(f,22)}${f}</span>`, F[f])).join("")}</tbody></table>${unplayed.length?`<p class="note">Not played yet: ${unplayed.join(", ")}.</p>`:""}` : `<p class="muted">No games yet.</p>`;
@@ -1277,21 +1779,6 @@ function renderAwards(){
     ${a.res ? `<div class="who">${escHtml(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Not awarded yet</i></div>`}</div></div>`).join("");
 }
 
-/* ---------- head-to-head ---------- */
-function renderH2H(){
-  const ps = PLAYERS.map(p=>p.name), W = {};
-  GV.filter(v=>v.rated && v.g.partial !== "winnerOnly").forEach(v=>{
-    v.humans.forEach(a=>v.humans.forEach(b=>{ if(a!==b && a.place!=null && b.place!=null && a.place < b.place){ (W[a.name] ??= {})[b.name] = (W[a.name]?.[b.name]||0) + 1; } }));
-  });
-  if(ps.length < 2){ $("#h2h").innerHTML = `<p class="muted">Needs at least 2 players.</p>`; return; }
-  $("#h2h").innerHTML = `<table class="t grid-mx"><thead><tr><th></th>${ps.map(n=>`<th class="r">${escHtml(n.slice(0,6))}</th>`).join("")}</tr></thead><tbody>${ps.map(a=>`<tr><td><b>${escHtml(a)}</b></td>${ps.map(b=>{
-    if(a===b) return `<td class="c none">—</td>`;
-    const w = W[a]?.[b]||0, l = W[b]?.[a]||0;
-    if(!w && !l) return `<td class="c none">·</td>`;
-    return `<td class="c ${w>l?"":"few"}" ${tipAttr(`${a} finished ahead of ${b} ${w} time${w===1?"":"s"}, behind ${l}`)}>${w>l?"<b>":""}${w}–${l}${w>l?"</b>":""}</td>`;
-  }).join("")}</tr>`).join("")}</tbody></table>`;
-}
-
 /* ---------- every game (cards, newest first) ---------- */
 function gameBadges(v){
   const g = v.g, b = [];
@@ -1322,7 +1809,7 @@ function gameText(v){
 }
 function renderGameList(){
   const el = $("#gameList");
-  el.innerHTML = GV.length ? [...GV].reverse().map(v=>gameCard(v)).join("") : `<p class="muted">No games yet.</p>`;
+  el.innerHTML = GV.length ? [...GV].reverse().map(v=>chronCard(v)).join("") : `<p class="empty">No games yet.</p>`;
 }
 document.addEventListener("click", e=>{
   const c = e.target.closest("[data-copy]"); if(c){ copyText(gameText(GV[+c.dataset.copy-1]), "Game copied"); return; }
@@ -1338,18 +1825,431 @@ async function copyText(text, label="Copied"){
   }
 }
 
+/* ===== STATS SECTIONS (script): podium, time travel, rise & fall, renown track, bars, matchmaker,
+   head to head, rivals, chronicle, field notes. Everything copes with 1 or 2 games (0 shows the welcome). ===== */
+const START = TS.MU0 - TS.Z*TS.SIG0;
+// SNAPS[k] = standings after the first k games (SNAPS[0] = before any game)
+const SNAPS = [[], ...GV.map((_,i)=> i+1===GV.length ? PLAYERS : standings(GV.slice(0, i+1)))];
+const SNAP_BY = SNAPS.map(list=>Object.fromEntries(list.map(p=>[p.name,p])));
+const ratingAt = (name, k) => SNAP_BY[k]?.[name]?.elo ?? null;
+// rating change from game n (only for players the game actually rated)
+const deltaOf = (n, name) => { const p = SNAP_BY[n]?.[name]; return p && p.last && p.last.n === n ? p.last.delta : null; };
+const fmtD = d => (d >= 0 ? "+" : "−") + Math.abs(d).toFixed(1);
+const short = (n, k=11) => n.length > k ? n.slice(0, k-1) + "…" : n;
+const chartW = (box, min=300) => Math.max(min, box.clientWidth || Math.min(innerWidth - 60, 940));
+const regularsOf = list => { const r = list.filter(p=>!p.prov); return r.length ? r : list; };
+const winLine = v => { const w = v.winner; return w ? `${escHtml(w.name)} won${w.coins!=null?` with ${w.coins} coins`:""}${w.turns?` in ${w.turns} turns`:""}${w.faction?` as ${escHtml(w.faction)}`:""}` : "no winner recorded"; };
+const notRated = v => v.g.automa ? "an Automa game" : v.g.partial==="unknownOrder" ? "the finishing order isn't known" : "too few players";
+
+// ▶ / ◀ / slider / ▶ controls shared by the Leaderboard, Rise and Fall and the Renown Track
+function replayCtl(pre, { min, max, get, set }){
+  const play = $("#"+pre+"Play"), prev = $("#"+pre+"Prev"), next = $("#"+pre+"Next"), rng = $("#"+pre+"At"), idle = "▶ Replay the season";
+  let timer = null;
+  rng.min = min; rng.max = Math.max(min, max);
+  const sync = () => { const k = get(); rng.value = k; prev.disabled = k <= min; next.disabled = k >= max; play.disabled = rng.disabled = max <= min; };
+  const go = k => { set(Math.max(min, Math.min(max, k))); sync(); };
+  const stop = () => { clearInterval(timer); timer = null; play.textContent = idle; };
+  play.onclick = () => {
+    if(timer){ stop(); return; }
+    if(get() >= max) go(min);
+    play.textContent = "⏸ Pause";
+    timer = setInterval(()=>{ go(get()+1); if(get() >= max) stop(); }, 1300);
+  };
+  rng.oninput = () => { stop(); go(+rng.value); };
+  prev.onclick = () => { stop(); go(get()-1); };
+  next.onclick = () => { stop(); go(get()+1); };
+  sync();
+  return { go, stop, sync };
+}
+
+/* ---------- 1. the podium (The Iron Council) ---------- */
+function renderPodium(){
+  const el = $("#podium"), ranked = PLAYERS.filter(p=>!p.prov);
+  if(!ranked.length){
+    const d = PLAYERS.map(p=>escHtml(p.name));
+    el.style.display = "block";
+    el.innerHTML = `<p class="empty">The council forms once someone has 2 rated games.${d.length ? ` Drifters so far: ${names(d)}.` : ""}</p>`; return;
+  }
+  el.style.display = "";
+  const order = ranked.length >= 3 ? [1,0,2] : ranked.length === 2 ? [1,0,null] : [null,0,null];
+  el.innerHTML = order.map(i=>{
+    const p = i==null ? null : ranked[i]; if(!p) return "<div></div>";
+    return `<div class="pod p${i+1}"><span class="medal serif" aria-hidden="true">${i+1}</span>${emblem(p.fav, i===0 ? 72 : 60)}
+      <div class="place">${["1st","2nd","3rd"][i]} place</div><div class="name serif">${escHtml(p.name)}</div>
+      <div class="elo">Rating <b class="num">${fmt1(p.elo)}</b> · ${p.wins} win${p.wins===1?"":"s"} in ${p.games}</div>
+      <div class="elo s3">${p.avgTurns!=null ? `${fmt1(p.avgTurns)} turns a game` : "turns not recorded"}${p.cpt!=null ? ` · ${p.cpt.toFixed(2)} coins/turn` : ""}</div>
+      <div>${seal(p.rank)}</div></div>`;
+  }).join("");
+}
+
+/* ---------- 2. leaderboard extras: recap of the game shown, and how ratings work ---------- */
+function renderRecap(){
+  const el = $("#lastRecap"), v = GV[boardN-1];
+  if(!v){ el.hidden = true; return; }
+  el.hidden = false;
+  const latest = boardN === GV.length, w = v.winner, ender = v.ender ? v.rows.find(r=>r.name===v.ender) : null;
+  let t = `<span class="rl">${latest ? "Latest game" : "That game"}</span><span><b>Game ${v.n}${v.date ? ` · ${fmtShort(v.date)}` : ""}:</b> ${winLine(v)}`;
+  if(ender && ender !== w) t += `; ${escHtml(ender.name)} placed the 6th star`;
+  else if(ender) t += `, placing the 6th star too`;
+  t += `.</span>`;
+  const mv = v.humans.map(r=>({ name:r.name, d:deltaOf(v.n, r.name) })).filter(x=>x.d!=null);
+  if(mv.length){
+    const up = mv.reduce((a,b)=>b.d>a.d?b:a), down = mv.reduce((a,b)=>b.d<a.d?b:a);
+    t += `<span class="rm up">▲ ${escHtml(up.name)} ${fmtD(up.d)}</span>`;
+    if(down !== up && down.d < 0) t += `<span class="rm down">▼ ${escHtml(down.name)} ${fmtD(down.d)}</span>`;
+  }
+  if(!v.rated) t += `<span class="s3">Not rated: ${notRated(v)}.</span>`;
+  el.innerHTML = t;
+}
+function renderTsHow(){
+  // the latest rated game's winner as a worked example
+  const v = [...GV].reverse().find(x=>x.rated && x.winner && !x.winner.bot && deltaOf(x.n, x.winner.name)!=null);
+  let ex = "";
+  if(v){
+    const n = v.winner.name, B = SNAP_BY[v.n-1][n] || { mu:TS.MU0, sig:TS.SIG0, elo:START }, A = SNAP_BY[v.n][n];
+    ex = `<h4 class="serif">Example: game ${v.n}${v.date ? ` · ${fmtDate(v.date)}` : ""}</h4>
+      <div class="tscroll"><table class="t"><thead><tr><th>Player</th><th class="r">Skill (μ)</th><th class="r">Give or take (2σ)</th><th class="r">Rating (μ − 2σ)</th></tr></thead><tbody>
+      <tr><td>${escHtml(n)} (won)</td><td class="r num">${B.mu.toFixed(1)} → ${A.mu.toFixed(1)}</td><td class="r num">±${(TS.Z*B.sig).toFixed(1)} → ±${(TS.Z*A.sig).toFixed(1)}</td><td class="r num"><b>${fmt1(B.elo)} → ${fmt1(A.elo)}</b></td></tr></tbody></table></div>`;
+  }
+  $("#tsBody").innerHTML = `<ol>
+      <li><b>Everyone has two numbers:</b> a skill estimate <b>μ</b> (starts at 25) and an uncertainty <b>σ</b> (starts at 8.3).</li>
+      <li><b>Your rating is μ − 2σ</b>, the skill we're about 97% sure you have <i>at least</i>. Everyone starts at ${fmt1(START)}.</li>
+      <li><b>Each game is a set of head-to-head matchups:</b> finishing ahead of someone (more coins) counts as beating them. The margin doesn't matter, and neither do turns.</li>
+      <li><b>After each game μ moves</b> (beating higher-rated players moves it most) <b>and σ shrinks</b>, so newcomers climb quickly and regulars barely move on one odd night.</li>
+      <li><b>Not rated:</b> Automa games and games where the finishing order isn't known. A "winner only" game counts as the winner beating everyone else.</li>
+    </ol>${ex}<p class="note">A simplified TrueSkill, the rating system Microsoft built for multiplayer games, the same as the Rising Sun app.</p>`;
+}
+
+/* ---------- 3. the Rise and Fall: rating over game number ---------- */
+// at most 8 lines (the validated palette has 8 colors). Color follows the player (order of first
+// appearance), never their rank, so it doesn't change during a replay.
+const firstRated = n => GV.findIndex(v=>v.rated && deltaOf(v.n, n)!=null) + 1;
+const SERIES = regularsOf(PLAYERS).filter(p=>firstRated(p.name) > 0).sort((a,b)=>b.games-a.games || b.elo-a.elo).slice(0, 8)
+  .map(p=>({ name:p.name, first:firstRated(p.name) })).sort((a,b)=>a.first-b.first || a.name.localeCompare(b.name))
+  .map((s,i)=>({ ...s, cv:`var(--s${i+1})` }));
+const seriesPts = (s, upTo) => { if(s.first > upTo) return []; const pts = [[s.first-1, START]]; for(let k=s.first; k<=upTo; k++) if(deltaOf(k, s.name)!=null) pts.push([k, ratingAt(s.name, k)]); return pts; };
+let rfK = GV.length, rfOrder = null;
+const raceRows = {};
+function renderRise(){
+  const box = $("#rfChart"), N = GV.length;
+  $("#rfLbl").innerHTML = rfK === 0 ? "Before the first game" : rfK === N ? `After all <b>${N}</b> game${N===1?"":"s"}` : `After <b>game ${rfK}</b> <span class="s3">of ${N}</span>`;
+  if(!SERIES.length){
+    box.innerHTML = `<p class="empty">The chart appears after the first rated game.</p>`;
+    $("#rfLegend").innerHTML = $("#race").innerHTML = $("#rfTable").innerHTML = $("#rfNews").innerHTML = ""; return;
+  }
+  const cw = chartW(box), m = { t:14, r:104, b:30, l:38 }, W = Math.max(cw, m.l + m.r + N*34), H = 270;
+  const X = k => m.l + k * (W-m.l-m.r) / Math.max(1, N);
+  const vals = [START]; SERIES.forEach(s=>seriesPts(s, N).forEach(p=>vals.push(p[1])));
+  const lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1), step = niceStep(hi-lo);
+  const y0 = Math.floor(lo/step)*step, y1 = Math.ceil(hi/step)*step, Y = v => m.t + (y1 - v) * (H-m.t-m.b) / (y1-y0);
+  let g = "";
+  for(let v=y0; v<=y1; v+=step) g += `<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  g += `<line class="grid0" x1="${m.l}" x2="${W-m.r}" y1="${Y(START)}" y2="${Y(START)}"/><text class="tk" x="${W-m.r-4}" y="${Y(START)-5}" text-anchor="end">starting rating</text>`;
+  const every = Math.max(1, Math.ceil(30 / ((W-m.l-m.r)/Math.max(1,N))));
+  for(let k=0; k<=N; k++) if(k===0 || k===N || k===rfK || k % every === 0) g += `<text class="tk${k===rfK && rfK<N ? " cur" : ""}" x="${X(k)}" y="${H-10}" text-anchor="middle">${k===0 ? "Start" : "G"+k}</text>`;
+  if(rfK < N) g += `<rect class="fut" x="${X(rfK)}" y="${m.t}" width="${X(N)-X(rfK)}" height="${H-m.t-m.b}"/>`;
+  const ends = [];
+  SERIES.forEach(s=>{
+    const pts = seriesPts(s, rfK); if(!pts.length) return;
+    g += `<path d="${pts.map(([k,v],i)=>`${i?"L":"M"}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ")}" style="fill:none;stroke:${s.cv}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    pts.slice(1).forEach(([k,v],i,a)=>{ const last = i===a.length-1; g += `<circle cx="${X(k)}" cy="${Y(v)}" r="${last?5:4}" style="fill:${s.cv};stroke:var(--card)" stroke-width="2"/>`; });
+    const [lk, lv] = pts.at(-1); ends.push({ s, x:X(lk), y:Y(lv), v:lv });
+  });
+  // direct labels at the right edge, nudged apart so they never overlap
+  ends.sort((a,b)=>a.y-b.y); let prev = -99;
+  ends.forEach(e=>{ e.ly = Math.max(e.y, prev + 15); prev = e.ly; });
+  const over = prev - (H - m.b); if(over > 0) ends.forEach(e=>e.ly -= over);
+  ends.forEach(e=>{ g += `<line class="lead" x1="${e.x+6}" x2="${W-m.r+8}" y1="${e.y}" y2="${e.ly}"/><text class="lab" x="${W-m.r+12}" y="${e.ly+4}">${escHtml(short(e.s.name, 9))} <tspan class="tk">${fmt1(e.v)}</tspan></text>`; });
+  // one hover/tap column per game
+  const cwid = (W-m.l-m.r) / Math.max(1, N);
+  for(let k=0; k<=rfK; k++){
+    const list = SERIES.filter(s=>k >= s.first-1).map(s=>({ s, v: k < s.first ? START : ratingAt(s.name, k), played: deltaOf(k, s.name)!=null })).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v);
+    const v = GV[k-1];
+    const txt = (k === 0 ? "Start" : `After game ${k}${v?.date ? " · " + fmtShort(v.date) : ""}`) + (list.length ? "\n" + list.map(o=>`${o.s.name}: ${fmt1(o.v)}${o.played ? " ⚔" : ""}`).join("\n") : "") + (list.some(o=>o.played) ? "\n⚔ = played this game" : "");
+    g += `<rect class="hit" x="${X(k)-cwid/2}" y="${m.t}" width="${cwid}" height="${H-m.t-m.b}" ${tipAttr(txt)}/>`;
+  }
+  box.innerHTML = svgEl(W, H, g, "Each regular's rating after every game");
+  $("#rfLegend").innerHTML = SERIES.map(s=>`<span><i class="line" style="background:${s.cv}"></i>${escHtml(s.name)}</span>`).join("");
+  // the race: rows keep their element so a change of place slides
+  const race = $("#race"), list = SERIES.filter(s=>rfK >= s.first).map(s=>({ s, v:ratingAt(s.name, rfK) })).filter(o=>o.v!=null).sort((a,b)=>b.v-a.v || a.s.name.localeCompare(b.s.name));
+  Object.entries(raceRows).forEach(([n,r])=>{ if(!list.some(o=>o.s.name===n)){ r.remove(); delete raceRows[n]; } });
+  list.forEach((o,i)=>{
+    let r = raceRows[o.s.name];
+    if(!r){ r = document.createElement("div"); r.className = "rrow"; race.appendChild(r); raceRows[o.s.name] = r; }
+    r.innerHTML = `<span class="rk">${i+1}</span><span class="dot" style="background:${o.s.cv}"></span><span class="nm">${escHtml(o.s.name)}</span><span class="ev">${fmt1(o.v)}</span>`;
+    r.style.top = (i*36) + "px"; r.style.order = i;
+    if(rfOrder && rfOrder.indexOf(o.s.name) > i){ r.classList.remove("moved"); void r.offsetWidth; r.classList.add("moved"); }
+  });
+  race.style.height = (list.length*36) + "px";
+  rfOrder = list.map(o=>o.s.name);
+  const gv = GV[rfK-1];
+  $("#rfNews").innerHTML = rfK === 0 ? `Everyone starts at ${fmt1(START)}. Press ▶ to watch the season unfold.`
+    : `<span class="stamp">WIN</span><b>Game ${gv.n}${gv.date ? ` · ${fmtShort(gv.date)}` : ""}:</b> ${winLine(gv)}.${gv.rated ? "" : ` <span class="s3">Not rated: ${notRated(gv)}.</span>`}`;
+  if(!$("#rfTable").innerHTML) $("#rfTable").innerHTML = `<table class="t"><thead><tr><th>After</th>${SERIES.map(s=>`<th class="r">${escHtml(s.name)}</th>`).join("")}</tr></thead><tbody>${GV.map(v=>`<tr><td>Game ${v.n}${v.date ? ` <span class="muted">${fmtShort(v.date)}</span>` : ""}</td>${SERIES.map(s=>{ const r = v.n >= s.first ? ratingAt(s.name, v.n) : null, d = deltaOf(v.n, s.name); return `<td class="r num">${r==null ? "–" : (d!=null ? `<b>${fmt1(r)}</b>` : fmt1(r))}</td>`; }).join("")}</tr>`).join("")}</tbody></table><p class="note">Bold: played (and was rated in) that game.</p>`;
+}
+function setupRise(){ rfK = GV.length; replayCtl("rf", { min:0, max:GV.length, get:()=>rfK, set:k=>{ rfK = k; renderRise(); } }); renderRise(); }
+
+/* ---------- 4. the Renown Track: tokens on a numbered rating track with the rank bands ---------- */
+const RT_RANGE = (()=>{ const v = SNAPS.flatMap(l=>l.filter(p=>!p.prov).map(p=>p.elo)); return v.length ? { lo:Math.floor(Math.min(...v)) - 1, hi:Math.ceil(Math.max(...v)) + 1 } : null; })();
+let rtK = GV.length;
+function renderRenown(){
+  const box = $("#rtChart"), view = SNAPS[rtK] || [], regs = view.filter(p=>!p.prov), N = GV.length, v = GV[rtK-1];
+  $("#rtLbl").innerHTML = `After <b>game ${rtK}</b>${v?.date ? ` · ${fmtShort(v.date)}` : ""} <span class="s3">${rtK===N ? "· latest" : "of " + N}</span>`;
+  if(!RT_RANGE || !regs.length){
+    box.innerHTML = `<p class="empty">${RT_RANGE ? "No one has a rank yet at this point." : "The track fills in once someone has 2 rated games."}</p>`;
+  }else{
+    const { lo, hi } = RT_RANGE, n = hi - lo + 1, sp = 24, top = 8, tx = 108;
+    const slots = {}, slot = {}; regs.forEach(p=>{ const k = Math.floor(p.elo); slot[p.name] = (slots[k] = (slots[k]||0) + 1) - 1; });
+    const stack = Math.max(1, ...Object.values(slots));
+    const W = Math.max(chartW(box, 300), tx + 56 + stack*132), H = top*2 + n*sp;
+    const yOf = r => top + sp/2 + (hi - r)*sp, edge = r => yOf(r - 0.5);
+    let g = "";
+    [["captain",Infinity,17],["foreman",17,14],["mechanic",14,11],["hand",11,-Infinity]].forEach(([k,a,b])=>{
+      const R = RANK[k], y1 = Math.max(top, a===Infinity ? top : edge(a)), y2 = Math.min(H-top, b===-Infinity ? H-top : edge(b));
+      if(y2 - y1 < 2) return;
+      g += `<rect x="2" y="${y1}" width="${W-4}" height="${y2-y1}" fill="${R.color}" opacity=".2"/>`;
+      if(y2 - y1 >= 22) g += `<rect x="8" y="${(y1+y2)/2-6}" width="10" height="10" rx="2" fill="${R.color}"/><text class="lab" x="23" y="${(y1+y2)/2+3}" font-size="12" font-weight="700">${R.name}</text>`;
+    });
+    g += `<rect x="${tx-5}" y="${top-3}" width="46" height="${n*sp+6}" rx="9" style="fill:var(--bar);stroke:var(--line)"/>`;
+    for(let i=0; i<n; i++){ const r = hi - i, y = yOf(r);
+      g += `<rect x="${tx}" y="${y-sp/2+3}" width="36" height="${sp-6}" rx="5" style="fill:var(--card-2);stroke:var(--line)"/><text class="tk" x="${tx+18}" y="${y+4}" text-anchor="middle" font-weight="${r%5===0?700:400}">${r}</text>`; }
+    regs.forEach(p=>{
+      const s = slot[p.name], x = tx + 54 + s*132, y = yOf(Math.floor(p.elo));
+      g += `<g class="hmark" data-n="${escHtml(p.name)}" data-x="${x}" data-y="${y}" style="transform:translate(${x}px,${y}px)" ${tipAttr(`${p.name} · ${p.rank.name}\nRating ${fmt1(p.elo)} · ${p.wins} win${p.wins===1?"":"s"} in ${p.games} games`)}>`
+        + (s===0 ? `<line class="lead" x1="${tx+40-x}" x2="0" y1="0" y2="0"/>` : "")
+        + `<g transform="translate(0,-12)">${emblem(p.fav, 24)}</g><text class="lab" x="30" y="5" font-weight="700" style="fill:var(--ink)">${escHtml(short(p.name, 10))}${p.rank.key==="marshal" ? " ♛" : ""}<tspan dx="6" class="tk" font-weight="400">${fmt1(p.elo)}</tspan></text></g>`;
+    });
+    const old = {}; $$("g.hmark", box).forEach(e=>old[e.dataset.n] = { x:+e.dataset.x, y:+e.dataset.y });
+    box.innerHTML = svgEl(W, H, g, "Renown track: each regular's rating and rank band");
+    if(!matchMedia("(prefers-reduced-motion: reduce)").matches) $$("g.hmark", box).forEach(e=>{
+      const o = old[e.dataset.n], x = +e.dataset.x, y = +e.dataset.y;
+      if(!o){ if(Object.keys(old).length) e.animate([{ opacity:0 },{ opacity:1 }], { duration:500 }); return; }
+      if(o.x!==x || o.y!==y) e.animate([{ transform:`translate(${o.x}px,${o.y}px)` },{ transform:`translate(${x}px,${y}px)` }], { duration:700, easing:"cubic-bezier(.2,.7,.2,1)" });
+    });
+  }
+  const drift = view.filter(p=>p.prov).map(p=>p.name);
+  $("#rtTiers").innerHTML = RANKS.map(R=>{
+    const who = R.key==="drifter" ? drift : regs.filter(p=>p.rank===R).map(p=>p.name);
+    return `<div class="tier">${seal(R)}<div>${escHtml(R.desc)}${who.length ? `<br><b>Now:</b> ${escHtml(names(who))}` : ""}</div></div>`;
+  }).join("");
+}
+function setupRenown(){ rtK = GV.length; replayCtl("rt", { min:1, max:GV.length, get:()=>rtK, set:k=>{ rtK = k; renderRenown(); } }); renderRenown(); }
+
+/* ---------- 5. demerits (light-hearted; each copes with few games) ---------- */
+const DEMERIT_ICON = {
+  spoon:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#6e6252"/><ellipse cx="26" cy="17" rx="7" ry="9" fill="#f1e6cc"/><rect x="24" y="24" width="4" height="18" rx="2" fill="#f1e6cc"/></svg>`,
+  snail:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#57514a"/><path d="M12 36 h26 q4 0 4-4" stroke="#f1e6cc" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="25" cy="27" r="9" fill="none" stroke="#d3a24c" stroke-width="3"/><circle cx="25" cy="27" r="3.5" fill="#d3a24c"/><path d="M38 31 l3-9 M41 31 l3-8" stroke="#f1e6cc" stroke-width="2" stroke-linecap="round"/></svg>`,
+  star:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#5c3b30"/><path d="M26 10l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L26 33.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="none" stroke="#f1e6cc" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 12 l-4 10 5 4 -4 10" stroke="#5c3b30" stroke-width="3" fill="none"/></svg>`,
+};
+function renderDemerits(){
+  const gv = GV.filter(v=>!v.g.automa), D = [];
+  // Wooden Spoon: most last-place finishes (complete games, 2+ people)
+  const last = {}; gv.filter(v=>v.complete && v.humans.length>=2).forEach(v=>{ const mx = Math.max(...v.humans.map(r=>r.place ?? 0)); if(mx > 1) v.humans.filter(r=>r.place===mx).forEach(r=>last[r.name] = (last[r.name]||0) + 1); });
+  const sp = pick(Object.entries(last), e=>e[1]);
+  D.push({ icon:"spoon", title:"Wooden Spoon", what:"most last places", res: sp && { who:names(sp.items.map(e=>e[0])), det:`finished last ${sp.value} time${sp.value===1?"":"s"}` } });
+  // Slow and Steady: the longest win (needs 2+ wins with turns, or it'd just be the fastest win again)
+  const wins = gv.flatMap(v=>v.humans.filter(r=>r.won && r.turns).map(r=>({ v, r })));
+  const sl = wins.length >= 2 ? pick(wins, x=>x.r.turns) : null;
+  D.push({ icon:"snail", title:"Slow and Steady", what:"the longest win", res: sl && { who:names(sl.items.map(x=>x.r.name)), det:`took ${sl.value} turns to win · game ${sl.items[0].v.n}` } });
+  // Sixth Star, No Cigar: placed the 6th star but didn't win
+  const nc = {}; gv.filter(v=>v.complete && v.ender).forEach(v=>{ const e = v.humans.find(r=>r.name===v.ender); if(e && !e.won) nc[e.name] = (nc[e.name]||0) + 1; });
+  const ns = pick(Object.entries(nc), e=>e[1]);
+  D.push({ icon:"star", title:"Sixth Star, No Cigar", what:"ended the game and still lost", res: ns && { who:names(ns.items.map(e=>e[0])), det:`${ns.value} time${ns.value===1?"":"s"}` } });
+  $("#demerits").innerHTML = D.map(a=>`<div class="award">${DEMERIT_ICON[a.icon]}<div><b class="serif">${a.title}</b><span class="det">${a.what}</span>
+    ${a.res ? `<div class="who">${escHtml(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Nobody yet</i></div>`}</div></div>`).join("");
+}
+
+/* ---------- 6. average coins and coins per turn (horizontal bars) ---------- */
+function hbars(box, items, { max, fmt, step, cls="bar1", label }){
+  if(!items.length){ box.innerHTML = `<p class="empty">No games with this recorded yet.</p>`; return; }
+  const W = chartW(box), lw = W < 420 ? 84 : 110, vw = 52, bar = 18, rh = 32, ax = 22, H = items.length*rh + ax + 4, X = v => lw + v * (W - lw - vw) / max;
+  let g = "";
+  while((W - lw - vw) / (max/step) < 40) step *= 2;
+  for(let v=0; v<=max+1e-9; v+=step) g += `<line class="ax" x1="${X(v)}" x2="${X(v)}" y1="2" y2="${H-ax}"/><text class="tk" x="${X(v)}" y="${H-6}" text-anchor="middle">${fmt(v, true)}</text>`;
+  items.forEach((it,i)=>{
+    const y = 4 + i*rh + (rh-bar)/2, w = X(it.v) - lw;
+    g += `<text class="lab" x="${lw-8}" y="${y+bar/2+4}" text-anchor="end">${escHtml(short(it.label, lw < 100 ? 10 : 13))}</text>`;
+    g += `<path class="${cls}" opacity="${it.dim ? .45 : 1}" d="${w > 5 ? `M${lw} ${y} h${w-4} a4 4 0 0 1 4 4 v${bar-8} a4 4 0 0 1 -4 4 h${-(w-4)}z` : `M${lw} ${y} h${Math.max(1,w)} v${bar} h${-Math.max(1,w)}z`}"/>`;
+    if(it.lo!=null && it.hi > it.lo) g += `<path class="whisk" d="M${X(it.lo)} ${y+bar/2} H${X(it.hi)} M${X(it.lo)} ${y+4} v${bar-8} M${X(it.hi)} ${y+4} v${bar-8}"/>`;
+    g += `<text class="lab num" x="${Math.max(X(it.v), it.hi!=null ? X(it.hi) : 0) + 6}" y="${y+bar/2+4}">${fmt(it.v)}</text>`;
+    g += `<rect class="hit" x="0" y="${4+i*rh}" width="${W}" height="${rh}" ${tipAttr(it.tip)}/>`;
+  });
+  box.innerHTML = svgEl(W, H, g, label);
+}
+function renderBars(){
+  const ac = PLAYERS.filter(p=>p.coins.length).sort((a,b)=>b.avgCoins-a.avgCoins);
+  const cmax = Math.max(10, ...ac.map(p=>Math.max(...p.coins)));
+  hbars($("#avgCoinsChart"), ac.map(p=>({ label:p.name + (p.coins.length<2 ? " *" : ""), v:p.avgCoins, lo:Math.min(...p.coins), hi:Math.max(...p.coins), dim:p.coins.length<2,
+    tip:`${p.name}\nAverage ${fmt1(p.avgCoins)} coins\nWorst ${Math.min(...p.coins)} · best ${Math.max(...p.coins)}\n${p.coins.length} complete game${p.coins.length===1?"":"s"}` })),
+    { max:Math.ceil(cmax/10)*10, step:10, fmt:v=>fmt0(v), label:"Average coins per player, with each player's range" });
+  $("#avgCoinsTable").innerHTML = ac.length ? `<table class="t"><thead><tr><th>Player</th><th class="r">Games</th><th class="r">Average</th><th class="r">Worst</th><th class="r">Best</th></tr></thead><tbody>${ac.map(p=>`<tr><td>${escHtml(p.name)}</td><td class="r">${p.coins.length}</td><td class="r"><b>${fmt1(p.avgCoins)}</b></td><td class="r">${Math.min(...p.coins)}</td><td class="r">${Math.max(...p.coins)}</td></tr>`).join("")}</tbody></table>` : "";
+  const ef = PLAYERS.filter(p=>p.cpt!=null).sort((a,b)=>b.cpt-a.cpt);
+  const emax = Math.max(1, ...ef.map(p=>p.cpt));
+  hbars($("#cptChart"), ef.map(p=>({ label:p.name + (p.turns.length<2 ? " *" : ""), v:p.cpt, dim:p.turns.length<2,
+    tip:`${p.name}\n${p.cpt.toFixed(2)} coins per turn\n${p.cptC} coins in ${p.cptT} turns` })),
+    { max:Math.ceil(emax*2)/2, step:.5, fmt:(v,tick)=>tick ? (Number.isInteger(v) ? String(v) : v.toFixed(1)) : v.toFixed(2), cls:"bar3", label:"Coins per turn per player" });
+  $("#cptTable").innerHTML = ef.length ? `<table class="t"><thead><tr><th>Player</th><th class="r">Coins</th><th class="r">Turns</th><th class="r">Coins / turn</th></tr></thead><tbody>${ef.map(p=>`<tr><td>${escHtml(p.name)}</td><td class="r">${p.cptC}</td><td class="r">${p.cptT}</td><td class="r"><b>${p.cpt.toFixed(2)}</b></td></tr>`).join("")}</tbody></table><p class="note">Only games with both the coins and the turns recorded.</p>` : "";
+}
+
+/* ---------- 7. faction cards ---------- */
+function renderFactionCards(F){
+  const fl = FACTION_NAMES.filter(f=>F[f]?.games).sort((a,b)=>F[b].wins/F[b].games - F[a].wins/F[a].games || F[b].games-F[a].games || a.localeCompare(b));
+  $("#factionCards").innerHTML = fl.length ? fl.map(f=>{ const s = F[f], c = mean(s.coins), t = mean(s.turns);
+    return `<div class="fcard${s.games < FEW ? " thin" : ""}" style="--fc:${FACTIONS[f].color}">${emblem(f, 48)}<div style="flex:1;min-width:0"><h4 class="serif">${f}</h4>
+      <div class="st">${s.games} game${s.games===1?"":"s"} · <b>${s.wins}</b> win${s.wins===1?"":"s"} (${pct(s.wins, s.games)})</div>
+      <div class="st">${c!=null ? `Avg ${fmt0(c)} coins` : "Coins not recorded"}${t!=null ? ` · ${fmt1(t)} turns` : ""}</div>
+      <div class="wr" style="width:${Math.max(2, Math.round(s.wins/s.games*100))}%" title="Win rate"></div></div></div>`; }).join("")
+    : `<p class="empty">No factions recorded yet.</p>`;
+}
+
+/* ---------- 8. turn order: results by turn position ---------- */
+function renderSeats(){
+  const el = $("#seatStats"), used = GV.filter(v=>v.complete && !v.g.automa && v.rows.length >= 2);
+  if(!used.length){ el.innerHTML = `<p class="empty">Needs a complete game with 2 or more players.</p>`; return; }
+  const S = {};
+  used.forEach(v=>v.rows.forEach(r=>{ const s = S[r.seat] ??= { seat:r.seat, plays:0, wins:0, coins:[], places:[], chance:0 };
+    s.plays++; if(r.won) s.wins++; if(r.coins!=null) s.coins.push(r.coins); if(r.place!=null) s.places.push(r.place); s.chance += 1/v.rows.length; }));
+  const seats = Object.values(S).sort((a,b)=>a.seat-b.seat), f = S[1];
+  const rate = f.wins/f.plays, chance = f.chance/f.plays;
+  const tone = f.plays < 5 ? "Too few games to tell yet." : rate >= chance*1.5 ? "So far, going first looks like a real advantage." : rate <= chance*0.6 ? "So far, going first looks like a disadvantage." : "So far, going first doesn't make much difference.";
+  el.innerHTML = `<p class="verdict"><b>Going 1st has won ${f.wins} of ${f.plays} game${f.plays===1?"":"s"} (${pct(f.wins, f.plays)}).</b> By pure chance it would win about ${Math.round(chance*100)}%. ${tone}</p>`
+    + `<div class="tscroll"><table class="t"><thead><tr><th>Turn position</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th><th></th><th class="r">Avg coins</th><th class="r">Avg place</th></tr></thead><tbody>`
+    + seats.map(s=>`<tr class="${s.plays < FEW ? "thin" : ""}"><td><b>${ordinal(s.seat)}</b> to play</td><td class="r num">${s.plays}</td><td class="r num">${s.wins}</td><td class="r num">${pct(s.wins, s.plays)}</td><td><span class="wbar" style="width:${Math.max(2, Math.round(s.wins/s.plays*90))}px"></span></td><td class="r num">${fmt0(mean(s.coins))}</td><td class="r num">${fmt1(mean(s.places))}</td></tr>`).join("")
+    + `</tbody></table></div><p class="note">${used.length} complete game${used.length===1?"":"s"}. Later positions only exist at bigger tables, so they have fewer games.</p>`;
+}
+
+/* ---------- 10. faction matchmaker ---------- */
+function renderMatch(){
+  const el = $("#matchmaker"), regs = regularsOf(PLAYERS), F = groupStats(r=>r.faction);
+  const per = {};
+  GV.filter(v=>v.g.partial !== "unknownOrder").forEach(v=>v.humans.forEach(r=>{ if(!r.faction) return;
+    const s = (per[r.name] ??= {})[r.faction] ??= { f:r.faction, plays:0, wins:0, coins:[] }; s.plays++; if(r.won) s.wins++; if(v.complete && r.coins!=null) s.coins.push(r.coins); }));
+  if(!regs.length){ el.innerHTML = `<p class="empty">Needs a rated game.</p>`; return; }
+  const overallRate = f => F[f]?.games ? F[f].wins/F[f].games : -1;
+  const line = (k, f, stat) => `<div class="mline"><span class="k">${k}</span>${emblem(f, 26)}<span class="v"><b>${f}</b><br><span class="s3">${stat}</span></span></div>`;
+  const stat = x => `${x.wins} win${x.wins===1?"":"s"} in ${x.plays} game${x.plays===1?"":"s"}${x.coins.length ? ` · avg ${fmt0(mean(x.coins))} coins` : ""}`;
+  el.innerHTML = regs.map(p=>{
+    const mine = Object.values(per[p.name] || {}).sort((a,b)=>b.wins/b.plays - a.wins/a.plays || b.wins-a.wins || (mean(b.coins)??0) - (mean(a.coins)??0));
+    const best = mine[0], worst = mine.length > 1 ? mine.at(-1) : null;
+    const tried = new Set(mine.map(x=>x.f));
+    const seen = FACTION_NAMES.filter(f=>!tried.has(f) && F[f]?.games >= FEW), pool = (seen.length ? seen : FACTION_NAMES.filter(f=>!tried.has(f) && (F[f]?.games || !FACTIONS[f].exp))).sort((a,b)=>overallRate(b)-overallRate(a) || a.localeCompare(b));
+    const nx = pool[0];
+    return `<div class="mcard"><h4 class="serif">${seal(p.rank)}${escHtml(p.name)}</h4>
+      ${best ? line("Best", best.f, stat(best)) : `<div class="mline"><span class="k">Best</span><span class="v s3">No factions recorded</span></div>`}
+      ${worst ? line("Toughest", worst.f, stat(worst)) : ""}
+      ${nx ? line("Try next", nx, F[nx]?.games ? `Untried · wins ${pct(F[nx].wins, F[nx].games)} for the group` : "Untried · nobody has played it yet") : `<div class="mline"><span class="k">Try next</span><span class="v s3">Has played every faction!</span></div>`}
+    </div>`;
+  }).join("");
+}
+
+/* ---------- 11–12. head to head matrix + nemesis & prey ---------- */
+// H2H[a][b] = { w: a finished ahead of b, l: behind }, from rated games (as the ratings see them)
+const H2H = (()=>{
+  const R = {}, add = (a,b) => { ((R[a] ??= {})[b] ??= { w:0, l:0 }).w++; ((R[b] ??= {})[a] ??= { w:0, l:0 }).l++; };
+  GV.filter(v=>v.rated).forEach(v=>{
+    const h = v.humans;
+    if(v.g.partial === "winnerOnly"){ const w = h.find(r=>r.won); if(w) h.forEach(r=>{ if(r!==w) add(w.name, r.name); }); return; }
+    for(let i=0;i<h.length;i++) for(let j=i+1;j<h.length;j++){ const a=h[i], b=h[j]; if(a.place!=null && b.place!=null && a.place!==b.place){ if(a.place<b.place) add(a.name,b.name); else add(b.name,a.name); } }
+  });
+  return R;
+})();
+function renderH2H(){
+  const ps = regularsOf(PLAYERS).map(p=>p.name).filter(n=>H2H[n]).slice(0, 12), el = $("#h2h");
+  if(ps.length < 2){ el.innerHTML = `<p class="empty">Needs 2 players who have met in a rated game.</p>`; $("#h2hKey").innerHTML = $("#h2hTable").innerHTML = ""; return; }
+  const cell = 44, lw = 84, th = 64, W = lw + ps.length*cell + 6, H = th + ps.length*cell + 4;
+  let g = "";
+  ps.forEach((n,i)=>{
+    g += `<text class="lab" x="${lw-8}" y="${th+i*cell+cell/2+4}" text-anchor="end">${escHtml(short(n, 10))}</text>`;
+    g += `<text class="lab" transform="translate(${lw+i*cell+cell/2-2},${th-8}) rotate(-45)">${escHtml(short(n, 8))}</text>`;
+  });
+  ps.forEach((a,i)=>ps.forEach((b,j)=>{
+    const x = lw + j*cell, y = th + i*cell;
+    if(a===b){ g += `<rect x="${x+2}" y="${y+2}" width="${cell-4}" height="${cell-4}" rx="5" style="fill:var(--ink)" opacity=".07"/>`; return; }
+    const r = H2H[a]?.[b];
+    if(!r){ g += `<rect x="${x+2}" y="${y+2}" width="${cell-4}" height="${cell-4}" rx="5" style="fill:none;stroke:var(--grid)"/>`; return; }
+    const p = r.w/(r.w+r.l), t = Math.abs(p-.5)*2, pole = p >= .5 ? "--div-pos" : "--div-neg";
+    g += `<rect class="hc" x="${x+1}" y="${y+1}" width="${cell-2}" height="${cell-2}" rx="5" style="fill:color-mix(in srgb, var(${pole}) ${Math.round(t*100)}%, var(--div-mid))" ${tipAttr(`${a} vs ${b}\n${a} finished ahead ${r.w} time${r.w===1?"":"s"}\n${b} finished ahead ${r.l} time${r.l===1?"":"s"}`)}/>`
+      + `<text x="${x+cell/2}" y="${y+cell/2+4}" text-anchor="middle" font-size="12" font-weight="600" pointer-events="none" style="fill:${t > .55 ? "#fff" : "var(--ink)"}">${r.w}–${r.l}</text>`;
+  }));
+  el.innerHTML = svgEl(W, H, g, "Head to head: row player's wins and losses against each column player");
+  $("#h2hKey").innerHTML = `<span>Row usually behind</span><span class="ramp" aria-hidden="true"></span><span>Row usually ahead</span><span class="s3">· cells read wins–losses · empty: never met</span>`;
+  $("#h2hTable").innerHTML = `<table class="t grid-mx"><thead><tr><th></th>${ps.map(n=>`<th class="r">${escHtml(n.slice(0,6))}</th>`).join("")}</tr></thead><tbody>${ps.map(a=>`<tr><td><b>${escHtml(a)}</b></td>${ps.map(b=>{
+    if(a===b) return `<td class="c none">—</td>`;
+    const r = H2H[a]?.[b]; return r ? `<td class="c">${r.w}–${r.l}</td>` : `<td class="c none">·</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
+}
+function renderRivals(){
+  const el = $("#rivals"), regs = regularsOf(PLAYERS).filter(p=>H2H[p.name]);
+  if(!regs.length){ el.innerHTML = `<p class="empty">Needs 2 players who have met in a rated game.</p>`; return; }
+  const elo = n => PLAYERS.find(p=>p.name===n)?.elo ?? 0;
+  el.innerHTML = regs.map(p=>{
+    const opp = Object.entries(H2H[p.name]), min = opp.some(([,r])=>r.w+r.l >= 2) ? 2 : 1;
+    const best = key => opp.filter(([,r])=>r.w+r.l >= min && r[key] > 0).sort((x,y)=>y[1][key]-x[1][key] || y[1][key]/(y[1].w+y[1].l) - x[1][key]/(x[1].w+x[1].l) || elo(y[0])-elo(x[0]))[0];
+    const nem = best("l"), prey = best("w");
+    const row = (ic, label, o, key) => `<div class="mline"><span class="ic" aria-hidden="true">${ic}</span><span class="v"><b>${label}: ${o ? escHtml(o[0]) : "none"}</b><br><span class="s3">${o ? (key==="l" ? `Finished ahead of ${escHtml(p.name)} ${o[1].l} of ${o[1].w+o[1].l} times` : `${escHtml(p.name)} finished ahead ${o[1].w} of ${o[1].w+o[1].l} times`) : (key==="l" ? "No one has their number yet" : "Hasn't finished ahead of anyone yet")}</span></span></div>`;
+    return `<div class="mcard"><h4 class="serif">${seal(p.rank)}${escHtml(p.name)}</h4>${row("⚔", "Nemesis", nem, "l")}${row("🎯", "Prey", prey, "w")}</div>`;
+  }).join("");
+}
+
+/* ---------- 13. the chronicle of games (compact cards; the Ledger keeps gameCard) ---------- */
+function chronCard(v){
+  const g = v.g, rows = [...v.rows].sort((a,b)=>(a.place ?? 99) - (b.place ?? 99) || a.seat - b.seat);
+  const li = rows.map(r=>{ const d = deltaOf(v.n, r.name);
+    return `<li><span class="pl">${r.place ?? "–"}</span>${emblem(r.faction, 22)}<span class="nm"><b>${escHtml(r.name)}</b>${r.bot ? " 🤖" : ""}${r.won ? `<span class="stamp" title="Winner">WIN</span>` : ""}${r.name===v.ender ? `<span class="end" title="Placed the 6th star and ended the game">6★</span>` : ""}${r.faction ? ` <span class="fx">· ${escHtml(r.faction)}</span>` : ""}</span>`
+      + `<span class="sc num">${r.coins ?? "?"}${r.turns ? `<small> · ${r.turns} t</small>` : ""}</span><span class="de ${d==null ? "" : d >= 0 ? "up" : "down"}">${d==null ? "" : fmtD(d)}</span></li>`; }).join("");
+  const auto = g.partial==="winnerOnly" ? "Only the winner's coins were recorded." : g.partial==="unknownOrder" ? "The finishing order wasn't recorded, so this game isn't rated." : "";
+  const note = g.note || auto;
+  const chips = [gameBadges(v).replace(`<span class="chip">sample</span>`, "").trim(), g.round ? `<span class="chip">${g.round} rounds</span>` : ""].filter(Boolean).join(" ");
+  return `<article class="cg" data-n="${v.n}"><div class="hd"><b class="serif">Game ${v.n}</b><span>${v.rows.length} player${v.rows.length===1?"":"s"}${g.date ? " · " + fmtDate(g.date) : ""}</span></div><ol aria-label="Players in finishing order">${li}</ol>
+    <div class="ft">${note ? `<p class="gnote${g.partial ? " partial" : ""}">${escHtml(note)}${g.note && auto && g.note !== auto ? ` <span class="s3">(${auto})</span>` : ""}</p>` : ""}${chips ? `<div class="chips">${chips}</div>` : ""}
+    <div class="acts"><button type="button" data-copy="${v.n}">📋 Copy as text</button>${v.rows.some(r=>r.starLog) ? `<button type="button" data-tl="${v.n}">★ Star timeline</button>` : ""}</div></div></article>`;
+}
+
+/* ---------- 14. field notes ---------- */
+function renderNotes(){
+  const wo = GV.filter(v=>v.g.partial==="winnerOnly").length, uo = GV.filter(v=>v.g.partial==="unknownOrder").length, au = GV.filter(v=>v.g.automa).length;
+  const L = [
+    `<b>Turns:</b> each player takes one turn per round. When the 6th star goes down in round R, everyone up to and including that player took R turns, and everyone after them R − 1.`,
+    `<b>Coins per turn</b> is total coins ÷ total turns, from games with both recorded.`,
+    `<b>Ratings</b> start at ${fmt1(START)} and only use finishing order. Ties on coins use the tiebreak winner when it's recorded.`,
+    wo || uo || au ? `<b>Partial records:</b> ${[wo && `${wo} game${wo===1?"":"s"} with only the winner (counts as the winner beating everyone)`, uo && `${uo} with an unknown finishing order (not rated)`, au && `${au} Automa game${au===1?"":"s"} (not rated)`].filter(Boolean).join("; ")}.` : "",
+    SAMPLE ? `<b>Sample data:</b> these are fictional games so every chart has something to show. Press <b>Start fresh</b> in the banner, or connect the group's sheet, to use real ones.` : "",
+    `With this few games, these numbers are for bragging rights, not proof.`,
+  ].filter(Boolean);
+  $("#fieldNotes").innerHTML = L.map(t=>`<li>${t}</li>`).join("");
+}
+
+/* ---------- section reveal, and redrawing charts at their real width ---------- */
+function setupReveal(){
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
+  const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("rev"); e.target.classList.remove("pre"); io.unobserve(e.target); } }), { rootMargin:"0px 0px -30px 0px" });
+  $$("section.ss").forEach(s=>{ const r = s.getBoundingClientRect(); if(r.height && r.top > innerHeight){ s.classList.add("pre"); io.observe(s); } });
+}
+function redrawCharts(){ if(!GV.length) return; renderPace(); renderCoins(); renderTimeline(); renderRise(); renderRenown(); renderBars(); }
+{
+  // charts drawn while the Stats screen was hidden measured nothing: redraw them once it shows
+  let lastW = 0;
+  addEventListener("hashchange", ()=>setTimeout(()=>{
+    const w = $("#rfChart")?.clientWidth || 0;
+    if(document.body.dataset.screen === "stats" && GV.length && w && Math.abs(w - lastW) > 10){ lastW = w; redrawCharts(); }
+  }, 0));
+}
+/* ===== end STATS SECTIONS (script) ===== */
+
 function renderStats(){
   if(!GV.length){
     $("#statsBody").innerHTML = `<div class="welcome card"><h2 class="serif">No games yet</h2><p>Record your first game and the ratings, turn stats, awards and charts fill in from there.</p><div class="btnrow" style="justify-content:center"><a class="primary" href="#record">⚙ Record a game</a><a class="ghost" href="#ledger">📒 Load games.json</a></div></div>`;
     return;
   }
-  renderTiles(); setupBoard(); renderPace(); renderFactionMat(); renderCoins(); renderEnding(); renderTimeline(); renderAwards(); renderH2H(); renderGameList();
+  // same order as the screen (Rising Sun's order, Scythe-flavoured)
+  renderTiles(); renderPodium(); setupBoard(); renderTsHow(); setupRise(); setupRenown(); renderAwards(); renderDemerits(); renderBars();
+  renderFactionMat(); renderSeats(); renderEnding(); renderPace(); renderCoins(); renderTimeline(); renderMatch(); renderH2H(); renderRivals(); renderGameList(); renderNotes();
+  setupReveal();
 }
 renderStats();
 {
   // charts measure their box: redraw when the width changes (rotating the phone)
   let w = innerWidth, t;
-  addEventListener("resize", ()=>{ clearTimeout(t); t = setTimeout(()=>{ if(Math.abs(innerWidth - w) > 20 && GV.length){ w = innerWidth; renderPace(); renderCoins(); renderTimeline(); } }, 200); });
+  addEventListener("resize", ()=>{ clearTimeout(t); t = setTimeout(()=>{ if(Math.abs(innerWidth - w) > 20 && GV.length){ w = innerWidth; redrawCharts(); } }, 200); });
 }
 
 /* =========================================================
@@ -2209,6 +3109,209 @@ if(standalone()) keepStorage();
 
 // for tests
 Object.assign(window, { SY: { store, GAMES, GV, PLAYERS, SHEET, validateGame, cleanGame, get live(){ return live; }, setWake, wake } });
+</script>
+<script>
+/* ===== CINEMATICS =====
+   Decoration only, independent of the main module: the hero scene's generated details, the parallax
+   countryside behind the page, and the falling leaves (day) / rising embers (night).
+   It watches <html data-theme> and <body data-screen / class="inplay"> and never touches the app's data.
+   During a live game (body.inplay) everything is hidden by CSS and the particle loop is stopped. */
+(function(){
+  const root = document.documentElement, body = document.body;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const isNight = () => root.dataset.theme !== "day";
+  let seed = 11; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const f1 = n => Math.round(n * 10) / 10;
+
+  /* ---- hero scene: stars, sun rays, sails, birches, pines, lit windows, foreground wheat ---- */
+  const hero = document.getElementById("hero");
+  if(hero){
+    const put = (id, html) => { const g = document.getElementById(id); if(g) g.innerHTML = html; };
+    seed = 5; let s = "";
+    for(let i = 0; i < 90; i++){ const x = f1(rnd() * 1200), y = f1(rnd() * 350 - 120), r = f1(.5 + rnd() * rnd() * 1.6); s += `<circle cx="${x}" cy="${y}" r="${r}" opacity="${f1(.35 + rnd() * .6)}"/>`; }
+    put("hzStars", s);
+    s = ""; for(let i = 0; i < 20; i++){ const a = i * 18 * Math.PI / 180, b = 2.2 * Math.PI / 180, R = 700;
+      s += `<path d="M1010 40 L${f1(1010 + Math.cos(a - b) * R)} ${f1(40 + Math.sin(a - b) * R)} L${f1(1010 + Math.cos(a + b) * R)} ${f1(40 + Math.sin(a + b) * R)}Z"/>`; }
+    put("hzRays", s);
+    s = ""; for(let i = 0; i < 4; i++) s += `<g transform="rotate(${i * 90 + 20} 362 238)"><rect x="359" y="194" width="5" height="44"/><path d="M364 196 h10 v36 h-10 M364 205 h10 M364 214 h10 M364 223 h10 M369 196 v36" fill="none" style="stroke:var(--hz-sil)" stroke-width="1.4"/></g>`;
+    put("hzSails", s);
+    seed = 8; s = "";
+    for(const [x0, n] of [[228, 6], [1020, 0]]) for(let i = 0; i < n; i++){
+      const x = x0 + i * 15 + rnd() * 6, y = 292 + rnd() * 6, h = 34 + rnd() * 18;
+      s += `<ellipse cx="${f1(x + 1)}" cy="${f1(y - h * .7)}" rx="${f1(8 + rnd() * 4)}" ry="${f1(h * .42)}" style="fill:var(--hz-mid)" opacity=".9"/><ellipse cx="${f1(x + 1)}" cy="${f1(y - h * .72)}" rx="${f1(7 + rnd() * 3)}" ry="${f1(h * .38)}" style="fill:var(--hz-sil2)"/>`;
+      s += `<rect x="${f1(x)}" y="${f1(y - h)}" width="2.4" height="${f1(h)}" style="fill:var(--hz-bark)"/>`;
+      for(let k = 0; k < 3; k++) s += `<rect x="${f1(x)}" y="${f1(y - h * (.25 + k * .22))}" width="2.4" height="1.4" style="fill:var(--hz-sil)"/>`;
+    }
+    put("hzBirch", s);
+    s = ""; seed = 9;
+    for(let x = 930; x < 1210; x += 9 + rnd() * 9){ const y = 292 - rnd() * 4, h = 26 + rnd() * 30, w = h * .32;
+      s += `<path d="M${f1(x)} ${f1(y - h)} L${f1(x + w)} ${f1(y - h * .3)} L${f1(x + w * .45)} ${f1(y - h * .34)} L${f1(x + w * 1.25)} ${f1(y + 8)} L${f1(x - w * 1.25)} ${f1(y + 8)} L${f1(x - w * .45)} ${f1(y - h * .34)} L${f1(x - w)} ${f1(y - h * .3)}Z"/>`; }
+    for(let x = 4; x < 140; x += 10 + rnd() * 8){ const y = 300, h = 22 + rnd() * 22, w = h * .3;
+      s += `<path d="M${f1(x)} ${f1(y - h)} L${f1(x + w * 1.2)} ${f1(y + 4)} L${f1(x - w * 1.2)} ${f1(y + 4)}Z"/>`; }
+    put("hzPines", s);
+    s = ""; for(let x = 797; x < 910; x += 13) s += `<rect x="${x}" y="279" width="7" height="9" opacity="${f1(.55 + rnd() * .45)}"/>`;
+    put("hzFactoryWin", s);
+    seed = 13; s = "";
+    for(let x = 0; x < 1206; x += 4 + rnd() * 6){
+      const h = 14 + rnd() * 26, lean = (rnd() - .5) * 8, tx = x + lean, ty = 402 - h;
+      s += `<path d="M${f1(x)} 402 Q${f1(x + lean * .2)} ${f1(402 - h / 2)} ${f1(tx)} ${f1(ty)}" fill="none" stroke-width="1.3"/>`;
+      if(rnd() < .55) s += `<ellipse cx="${f1(tx)}" cy="${f1(ty - 3)}" rx="1.6" ry="4.4" transform="rotate(${f1(lean * 3)} ${f1(tx)} ${f1(ty)})" stroke="none"/>`;
+    }
+    put("hzWheat", s);
+    // stop the scene's CSS animations while the hero is scrolled out of view
+    if("IntersectionObserver" in window) new IntersectionObserver(es => es.forEach(e => hero.classList.toggle("paused", !e.isIntersecting))).observe(hero);
+  }
+
+  /* ---- parallax countryside behind the page: three repeating SVG tiles, moved with transforms ---- */
+  const host = document.getElementById("landscape");
+  const W = 1400;
+  const farm = (x, y, s, c, lit) => { const w = 54 * s, h = 26 * s;
+    return `<rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${c.sil}"/><path d="M${x - 6 * s} ${y - h + 2} L${x + w / 2} ${y - h - 22 * s} L${x + w + 6 * s} ${y - h + 2}Z" fill="${c.roof}"/>` +
+      `<rect x="${x + w * .72}" y="${y - h - 18 * s}" width="${5 * s}" height="${12 * s}" fill="${c.roof}"/>` +
+      `<rect x="${x + w * .16}" y="${y - h * .66}" width="${8 * s}" height="${8 * s}" fill="${lit ? c.win : c.dim}"/><rect x="${x + w * .6}" y="${y - h * .66}" width="${8 * s}" height="${8 * s}" fill="${lit ? c.win : c.dim}"/>` +
+      (lit && c.glow ? `<circle cx="${x + w * .4}" cy="${y - h * .5}" r="${30 * s}" fill="${c.glow}" opacity=".07"/>` : ""); };
+  const barn = (x, y, s, c) => { const w = 60 * s, h = 30 * s;
+    return `<path d="M${x - 4 * s} ${y - h} L${x + w * .18} ${y - h - 16 * s} L${x + w / 2} ${y - h - 24 * s} L${x + w * .82} ${y - h - 16 * s} L${x + w + 4 * s} ${y - h}Z" fill="${c.roof}"/><rect x="${x}" y="${y - h}" width="${w}" height="${h}" fill="${c.sil}"/>` +
+      `<path d="M${x + w * .36} ${y} V${y - h * .7} H${x + w * .64} V${y} M${x + w * .36} ${y - h * .7} L${x + w * .64} ${y} M${x + w * .64} ${y - h * .7} L${x + w * .36} ${y}" stroke="${c.roof}" stroke-width="${2 * s}" fill="none"/>`; };
+  const mill = (x, y, s, c) => { let o = `<path d="M${x - 12 * s} ${y} L${x - 6 * s} ${y - 62 * s} L${x + 6 * s} ${y - 62 * s} L${x + 12 * s} ${y}Z" fill="${c.sil}"/><path d="M${x - 9 * s} ${y - 60 * s} L${x} ${y - 72 * s} L${x + 9 * s} ${y - 60 * s}Z" fill="${c.roof}"/>`;
+    for(let i = 0; i < 4; i++){ const a = (i * 90 + 30) * Math.PI / 180, ex = x + Math.cos(a) * 46 * s, ey = y - 64 * s + Math.sin(a) * 46 * s;
+      o += `<path d="M${x} ${y - 64 * s} L${f1(ex)} ${f1(ey)}" stroke="${c.roof}" stroke-width="${7 * s}"/>`; }
+    return o; };
+  const pine = (x, y, s, c) => `<path d="M${x} ${y - 50 * s} L${x + 12 * s} ${y - 20 * s} L${x + 5 * s} ${y - 20 * s} L${x + 16 * s} ${y} L${x - 16 * s} ${y} L${x - 5 * s} ${y - 20 * s} L${x - 12 * s} ${y - 20 * s}Z" fill="${c.tree}"/>`;
+  const birch = (x, y, s, c) => `<ellipse cx="${x + 1}" cy="${y - 34 * s}" rx="${11 * s}" ry="${20 * s}" fill="${c.tree}"/><rect x="${x}" y="${y - 46 * s}" width="${2.6 * s}" height="${46 * s}" fill="${c.bark}"/>`;
+  const factory = (x, y, c) => { let o = `<defs><radialGradient id="sm"><stop offset="0" stop-color="${c.smoke}" stop-opacity=".55"/><stop offset="1" stop-color="${c.smoke}" stop-opacity="0"/></radialGradient></defs>`;
+    [[14, 96], [44, 120], [76, 84]].forEach(([dx, h]) => { o += `<rect x="${x + dx}" y="${y - h}" width="12" height="${h}" fill="${c.sil}"/>`;
+      for(let k = 0; k < 5; k++) o += `<circle cx="${x + dx + 6 + k * 13}" cy="${y - h - 8 - k * 15}" r="${10 + k * 6}" fill="url(#sm)" opacity="${f1(.9 - k * .15)}"/>`; });
+    let saw = `M${x} ${y - 30}`; for(let i = 0; i < 7; i++) saw += ` L${x + i * 16 + 16} ${y - 46} L${x + i * 16 + 16} ${y - 30}`;
+    o += `<path d="${saw} L${x + 124} ${y} L${x} ${y}Z" fill="${c.sil}"/>`;
+    for(let i = 0; i < 8; i++) o += `<rect x="${x + 8 + i * 14}" y="${y - 22}" width="6" height="8" fill="${c.win}" opacity=".8"/>`;
+    return o; };
+  const mech = (x, y, s, c) => `<g fill="${c.sil}" stroke="${c.sil}" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M${x} ${y - 46 * s} L${x - 8 * s} ${y - 24 * s} L${x + 3 * s} ${y - 3 * s} M${x + 8 * s} ${y - 46 * s} L${x + 18 * s} ${y - 24 * s} L${x + 10 * s} ${y - 3 * s}" stroke-width="${5 * s}" fill="none"/><path d="M${x - 4 * s} ${y} h${15 * s} M${x + 4 * s} ${y} h${15 * s}" stroke-width="${4 * s}"/><circle cx="${x + 4 * s}" cy="${y - 46 * s}" r="${6 * s}" stroke="none"/>` +
+    `<path d="M${x - 22 * s} ${y - 60 * s} Q${x - 20 * s} ${y - 74 * s} ${x - 6 * s} ${y - 74 * s} L${x + 20 * s} ${y - 74 * s} Q${x + 30 * s} ${y - 72 * s} ${x + 31 * s} ${y - 58 * s} L${x + 30 * s} ${y - 46 * s} L${x - 20 * s} ${y - 44 * s}Z" stroke="none"/>` +
+    `<rect x="${x - 16 * s}" y="${y - 90 * s}" width="${5 * s}" height="${18 * s}" stroke="none"/><path d="M${x + 24 * s} ${y - 52 * s} L${x + 50 * s} ${y - 48 * s}" stroke-width="${4 * s}"/></g>` +
+    `<circle cx="${x + 24 * s}" cy="${y - 62 * s}" r="${3.4 * s}" fill="${c.eye}"/>` + (c.glow ? `<circle cx="${x + 24 * s}" cy="${y - 62 * s}" r="${12 * s}" fill="${c.glow}" opacity=".16"/>` : "");
+  const giant = (x, y, c) => `<g stroke="${c.far2}" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M${x - 14} ${y - 150} L${x - 40} ${y - 80} L${x - 26} ${y}M${x + 14} ${y - 150} L${x + 42} ${y - 84} L${x + 24} ${y}"/></g>` +
+    `<path d="M${x - 46} ${y - 148} Q${x - 44} ${y - 196} ${x} ${y - 200} Q${x + 44} ${y - 196} ${x + 46} ${y - 148} L${x + 36} ${y - 138} L${x - 36} ${y - 138}Z M${x - 3} ${y - 200} h6 v-22 h-6Z" fill="${c.far2}"/>` +
+    (c.glow ? `<circle cx="${x + 22}" cy="${y - 172}" r="3" fill="${c.eye}" opacity=".7"/>` : "");
+  const ship = (x, y, c) => `<ellipse cx="${x}" cy="${y}" rx="96" ry="22" fill="${c.ship}"/><path d="M${x - 92} ${y} L${x - 118} ${y - 24} L${x - 104} ${y}Z M${x - 92} ${y} L${x - 118} ${y + 24} L${x - 104} ${y}Z" fill="${c.ship}"/><rect x="${x - 22}" y="${y + 20}" width="44" height="10" rx="4" fill="${c.ship}"/>` +
+    `<path d="M${x - 60} ${y - 16} Q${x - 66} ${y} ${x - 60} ${y + 16} M${x - 20} ${y - 21} Q${x - 26} ${y} ${x - 20} ${y + 21} M${x + 20} ${y - 21} Q${x + 14} ${y} ${x + 20} ${y + 21} M${x + 60} ${y - 16} Q${x + 54} ${y} ${x + 60} ${y + 16}" stroke="${c.rib}" stroke-width="1.5" fill="none"/>` +
+    (c.glow ? `<rect x="${x - 16}" y="${y + 23}" width="32" height="3" fill="${c.win}" opacity=".8"/>` : "");
+  const crows = (x, y, c) => [[0, 0, 1], [22, 10, .8], [-18, 14, .7]].map(([dx, dy, s]) => `<path d="M${x + dx} ${y + dy} q${5 * s} -6 ${10 * s} 0 q${5 * s} -6 ${10 * s} 0" stroke="${c.sil}" stroke-width="1.8" fill="none"/>`).join("");
+  const hay = (x, y, s, c) => `<path d="M${x - 16 * s} ${y} Q${x - 16 * s} ${y - 26 * s} ${x} ${y - 30 * s} Q${x + 16 * s} ${y - 26 * s} ${x + 16 * s} ${y}Z" fill="${c.hay}"/>`;
+  const wrap = (h, inner) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${W}' height='${h}' viewBox='0 0 ${W} ${h}'>${inner}</svg>`)}")`;
+  function tiles(night){
+    const c = night
+      ? { far:"#31313c", far2:"#2b2b36", mid:"#2c2a23", near:"#25231d", sil:"#141310", roof:"#100f0c", tree:"#16150f", bark:"#4a4843", win:"#eaa94a", dim:"#24221c", glow:"#ffb85a",
+          eye:"#ffcf70", smoke:"#3d3a44", ship:"#33333f", rib:"#44444f", hay:"#2e2b22", furrow:"#1f1d17" }
+      : { far:"#e2d8be", far2:"#d8cdb1", mid:"#dacca8", near:"#d1c097", sil:"#c3ae84", roof:"#b9a479", tree:"#c6b48a", bark:"#f6f1e4", win:"#ece1c2", dim:"#ece1c2", glow:null,
+          eye:"#b98f48", smoke:"#f7f2e6", ship:"#d6caad", rib:"#e6dcc4", hay:"#d6bb7c", furrow:"#c6b48c" };
+    // the ground of every band fades out towards the tile's bottom edge, so repeats never show a hard seam
+    const fade = (id, col, y0, y1) => `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="${y0}" y2="${y1}"><stop offset="0" stop-color="${col}"/><stop offset=".45" stop-color="${col}" stop-opacity=".85"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>`;
+    // the tile is centred on the screen; x 60-200 and 1200-1340 are the margins beside the 1000px content on a 1280px screen
+    // far: hazy hills, a colossus striding the ridge, an airship
+    const FH = 1500; seed = 3;
+    let far = fade("f", c.far, 1200, FH) + `<path d="M0 ${FH} L0 1250`; for(let x = 0; x <= W; x += 100) far += ` L${x} ${f1(1200 + rnd() * 70)}`; far += ` L${W} ${FH}Z" fill="url(#f)"/>`;
+    for(let x = 20; x < W; x += 34 + rnd() * 30) far += pine(x, 1262 + rnd() * 10, .5, { tree:c.far2 });
+    far += giant(1270, 1250, c) + giant(640, 1262, c).replace(/stroke-width="6"/, 'stroke-width="5"') + ship(150, 1010, c);
+    // mid: hills, a walker in the fields, birch copse, windmill, farmhouse, a factory
+    const MH = 1150; seed = 4;
+    let mid = fade("m", c.mid, 900, MH) + `<path d="M0 ${MH} L0 930 C 200 880, 380 960, 560 910 S 900 870, 1080 925 S 1300 900, ${W} 915 L${W} ${MH}Z" fill="url(#m)"/>`;
+    for(let k = 0; k < 4; k++) mid += `<path d="M300 ${980 + k * 16} Q620 ${950 + k * 16} 980 ${985 + k * 16}" stroke="${c.furrow}" stroke-width="2" fill="none" opacity=".8"/>`;
+    for(let i = 0; i < 5; i++) mid += birch(14 + i * 15 + rnd() * 5, 934 + rnd() * 6, .9, c);
+    mid += mech(130, 968, 1.1, c) + mill(700, 912, 1, c) + farm(430, 916, .9, c, true) + factory(1206, 914, c);
+    mid += crows(1250, 760, c) + crows(260, 820, c);
+    // near: the wheat field, barn and haystacks, a fence, pines
+    const NH = 900; seed = 6;
+    let near = fade("n", c.near, 760, NH) + `<path d="M0 ${NH} L0 770 C 300 740, 600 795, 900 760 S 1250 750, ${W} 770 L${W} ${NH}Z" fill="url(#n)"/>`;
+    for(let k = 0; k < 3; k++) near += `<path d="M0 ${806 + k * 20} Q350 ${794 + k * 20} 700 ${812 + k * 20} T${W} ${806 + k * 20}" stroke="${c.furrow}" stroke-width="3" fill="none" opacity="${f1(.8 - k * .25)}"/>`;
+    near += barn(70, 778, 1.1, c) + farm(1222, 770, 1.1, c, true) + farm(860, 764, .9, c, false);
+    near += hay(330, 790, 1, c) + hay(372, 794, .8, c) + hay(1000, 778, 1.1, c) + hay(168, 790, .7, c);
+    for(let x = 1312; x < 1400; x += 22) near += pine(x, 770 + rnd() * 4, 1.1, c);
+    for(let x = 470; x < 640; x += 26) near += pine(x, 778 + rnd() * 6, .9, c);
+    for(let x = 10; x < W; x += 52) near += `<rect x="${x}" y="784" width="3" height="20" fill="${c.sil}" opacity=".7"/>`;
+    near += `<rect x="0" y="789" width="${W}" height="2" fill="${c.sil}" opacity=".6"/><rect x="0" y="797" width="${W}" height="2" fill="${c.sil}" opacity=".6"/>`;
+    return [ { img:wrap(FH, far), h:FH, speed:.1 }, { img:wrap(MH, mid), h:MH, speed:.24 }, { img:wrap(NH, near), h:NH, speed:.42 } ];
+  }
+  let set = null, layers = [];
+  function paint(){
+    if(!host) return;
+    if(!layers.length) layers = [0, 1, 2].map(i => { const d = document.createElement("div"); d.className = "lsc"; host.appendChild(d); return d; });
+    set = tiles(isNight());
+    set.forEach((t, i) => { const d = layers[i]; d.style.backgroundImage = t.img; d.style.backgroundSize = `${W}px ${t.h}px`; d.style.backgroundPosition = "50% 0"; d.style.height = `calc(100% + ${t.h}px)`; });
+    move();
+  }
+  // compositor-only: each layer is taller than the screen by one tile and slides up modulo its tile height
+  function move(){ if(!set) return; const y = still ? 0 : scrollY; set.forEach((t, i) => { layers[i].style.transform = `translate3d(0,${-Math.round((y * t.speed) % t.h)}px,0)`; }); }
+  let queued = false;
+  if(!still) addEventListener("scroll", () => { if(queued || body.classList.contains("inplay")) return; queued = true; requestAnimationFrame(() => { queued = false; move(); }); }, { passive:true });
+  paint();
+
+  /* ---- falling leaves (day) / rising embers (night) on a canvas behind the content ---- */
+  const cv = document.getElementById("particles"), btn = document.getElementById("particleBtn");
+  let saved = null; try { saved = localStorage.getItem("sy-particles"); } catch(e){}
+  let on = saved ? saved === "on" : !still;
+  let ctx = cv && cv.getContext("2d"), CW = 0, CH = 0, parts = [], raf = 0, last = 0, running = false, mode = isNight();
+  const LEAF = ["#d9a441", "#c4862f", "#e6c070", "#b5652e", "#a8432b", "#cfa356"];
+  // one pre-rendered glow sprite instead of a gradient per ember per frame
+  const sprite = document.createElement("canvas"); sprite.width = sprite.height = 32;
+  { const g = sprite.getContext("2d"), r = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+    r.addColorStop(0, "rgba(255,236,180,1)"); r.addColorStop(.18, "rgba(255,190,90,.95)"); r.addColorStop(.45, "rgba(240,120,50,.35)"); r.addColorStop(1, "rgba(200,80,30,0)");
+    g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  function resize(){ if(!cv) return; const dpr = Math.min(devicePixelRatio || 1, 1.5); CW = innerWidth; CH = innerHeight; cv.width = Math.round(CW * dpr); cv.height = Math.round(CH * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  function spawnX(){ const gut = (CW - 1000) / 2; return gut > 60 && Math.random() < .8 ? (Math.random() < .5 ? Math.random() * gut : CW - Math.random() * gut) : Math.random() * CW; }
+  function make(fresh){
+    if(mode) return { x:spawnX(), y: fresh ? Math.random() * CH : CH + 10 + Math.random() * 40, s:3 + Math.random() * 5, vy:-(.18 + Math.random() * .42), sw:Math.random() * 6.3, sws:.01 + Math.random() * .02, f:Math.random() * 6.3, fs:.03 + Math.random() * .06, life:1 };
+    return { x:spawnX(), y: fresh ? Math.random() * CH : -20 - Math.random() * 60, s:4 + Math.random() * 6, vy:.35 + Math.random() * .6, sw:Math.random() * 6.3, sws:.008 + Math.random() * .014,
+             rot:Math.random() * 6.3, vr:(Math.random() - .5) * .04, f:Math.random() * 6.3, fs:.02 + Math.random() * .04, c:LEAF[Math.floor(Math.random() * LEAF.length)], chaff:Math.random() < .35 };
+  }
+  function count(){ return Math.max(12, Math.min(mode ? 34 : 28, Math.round(CW * CH / (mode ? 26000 : 30000)))); }
+  function reseed(){ parts = Array.from({ length:count() }, () => make(true)); }
+  function draw(p){
+    if(mode){ const a = (.55 + .45 * Math.sin(p.f)) * Math.min(1, p.y / (CH * .25)), d = p.s * 2.4; if(a <= 0) return; ctx.globalAlpha = a; ctx.drawImage(sprite, p.x - d, p.y - d, d * 2, d * 2); return; }
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.scale(1, .3 + .7 * Math.abs(Math.cos(p.f)));
+    ctx.globalAlpha = .85; ctx.fillStyle = p.c; const s = p.s;
+    ctx.beginPath();
+    if(p.chaff){ ctx.ellipse(0, 0, s * .28, s * .9, 0, 0, 6.283); }
+    else { ctx.moveTo(0, -s); ctx.quadraticCurveTo(s * .75, -s * .1, 0, s); ctx.quadraticCurveTo(-s * .75, -s * .1, 0, -s); }
+    ctx.fill(); ctx.restore();
+  }
+  // ~30 fps is plenty for slow drifting flakes and halves the canvas work on phones
+  function tick(now){
+    if(now - last < 28){ raf = requestAnimationFrame(tick); return; }
+    const k = Math.min(4, (now - last) / 16.67 || 1); last = now;
+    ctx.clearRect(0, 0, CW, CH);
+    for(const p of parts){
+      p.sw += p.sws * k; p.f += p.fs * k; p.y += p.vy * k; p.x += Math.sin(p.sw) * (mode ? .35 : .6) * k;
+      if(!mode) p.rot += p.vr * k;
+      if(mode ? p.y < -20 : p.y > CH + 20) Object.assign(p, make(false));
+      draw(p);
+    }
+    ctx.globalAlpha = 1;
+    raf = requestAnimationFrame(tick);
+  }
+  const want = () => on && !!ctx && document.visibilityState === "visible" && body.dataset.screen === "stats" && !body.classList.contains("inplay");
+  function sync(){
+    const w = want();
+    if(w && !running){ running = true; if(!parts.length) reseed(); last = performance.now(); raf = requestAnimationFrame(tick); }
+    else if(!w && running){ running = false; cancelAnimationFrame(raf); ctx.clearRect(0, 0, CW, CH); }
+  }
+  function label(){ if(!btn) return; btn.textContent = `${isNight() ? "✨ Embers" : "🍂 Leaves"}: ${on ? "on" : "off"}`; btn.setAttribute("aria-pressed", String(on));
+    btn.title = on ? "Stop the falling leaves / embers" : "Show falling leaves by day, embers by night"; }
+  if(btn) btn.onclick = () => { on = !on; try { localStorage.setItem("sy-particles", on ? "on" : "off"); } catch(e){} label(); sync(); };
+  let rz = 0; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { resize(); if(parts.length) reseed(); }, 150); });
+  document.addEventListener("visibilitychange", sync);
+  new MutationObserver(sync).observe(body, { attributes:true, attributeFilter:["class", "data-screen"] });
+  // theme switch: repaint the countryside, swap leaves for embers, raise the sun or moon
+  new MutationObserver(() => {
+    const n = isNight(); if(n === mode && set) return;
+    mode = n; paint(); label(); if(parts.length) reseed();
+    if(!still && hero && hero.offsetParent){ const b = hero.querySelector(n ? ".hz-sky-body.hz-night" : ".hz-sky-body.hz-day");
+      if(b && b.animate) b.animate([{ transform:"translateY(170px)", opacity:0 }, { transform:"none", opacity:1 }], { duration:1600, easing:"cubic-bezier(.2,.7,.2,1)" }); }
+  }).observe(root, { attributes:true, attributeFilter:["data-theme"] });
+  resize(); label(); sync();
+})();
+/* ===== /CINEMATICS ===== */
 </script>
 </body>
 </html>
