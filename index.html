@@ -5,16 +5,18 @@
   script. Installable as an app (manifest.webmanifest + sw.js) and works offline.
 
   Where things live (search for these markers):
-    <style>                       all styling: day theme, night overrides, phone tweaks at the end
-    <header class="bar">          app bar: name, offline/sample banners, theme toggle
+    <style>                       all styling: day theme, night overrides, charts, live counter, phone tweaks at the end
+    <header class="bar">          app bar: name, theme toggle, tabs
     <nav class="tabs">            the screens: #stats, #record, #ledger, #rules, #faq
     data-screen="..."             the markup for each screen
-    data/games.json               THE GAME DATA (a separate file, one game per line; see README.md)
-    main <script>, in order:      storage keys, app plumbing (service worker, install, persistent
-                                  storage, wake lock), themes, screen router
+    data/games.json               THE GAME DATA (one game per line; the format is in README.md)
+    main <script>, in order:      storage keys + helpers, game facts (factions, mats, scoring), loading data
+                                  (sheet → offline copy → games.json → file → own), working copy + saving,
+                                  compute (turns, places, TrueSkill, stats), Stats sections, the game form,
+                                  the live counter, ledger + Data menu, banners, welcome, app plumbing, router
 
   Storage: this site shares tomfilbey.github.io with other apps, so every localStorage key starts with
-  "sy-" (use store.get/set/remove below) and nothing ever calls localStorage.clear().
+  "sy-" (use store.get/set/remove) and nothing ever calls localStorage.clear().
   Previewing: node tools/serve.mjs, then open the address it prints.
   Checking:   node tools/check.mjs
 -->
@@ -28,6 +30,7 @@
 <meta name="theme-color" content="#1f1d17">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Iron Almanac">
 <title>Iron Almanac · Scythe game nights</title>
 <script>
@@ -37,24 +40,33 @@
 </script>
 <style>
   :root{
-    --bg:#efe6d0; --card:#fbf6ea; --ink:#211d18; --ink-2:#554d42; --ink-3:#857a6a; --line:#d9cbb0;
-    --rust:#a8432b; --rust-2:#c4583c; --brass:#b0802e; --olive:#56633a; --steel:#4c5a66;
+    --bg:#efe6d0; --card:#fbf6ea; --card-2:#f4ecda; --ink:#211d18; --ink-2:#554d42; --ink-3:#7a6f60; --line:#d9cbb0; --grid:#e6dcc6;
+    --rust:#a8432b; --rust-ink:#fff; --brass:#9a6f22; --olive:#4f5c33; --good:#2f7a3a; --bad:#b0372a;
     --bar:#1f1d17; --bar-ink:#f1e6cc;
+    --warn-bg:#f8e7a6; --warn-ink:#3b2f12; --warn-line:#d7bd57;
     --tap:48px;
+    /* chart series: the validated reference palette (dataviz skill), light steps */
+    --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac;
   }
   [data-theme="night"]{
-    --bg:#1f1d17; --card:#2a2720; --ink:#f1e6cc; --ink-2:#c9bda3; --ink-3:#958a76; --line:#403b31;
-    --rust:#d06a4c; --rust-2:#e07d5e; --brass:#d3a24c; --olive:#8a9a5e; --steel:#8c9daa;
+    --bg:#1f1d17; --card:#2a2720; --card-2:#332f27; --ink:#f1e6cc; --ink-2:#c9bda3; --ink-3:#a0947e; --line:#433d32; --grid:#3a352b;
+    --rust:#d06a4c; --rust-ink:#1a120d; --brass:#d3a24c; --olive:#9aab6c; --good:#6cc07a; --bad:#ee7a68;
     --bar:#17150f;
+    --warn-bg:#4a3d17; --warn-ink:#f6e7b8; --warn-line:#7d6624;
+    --s1:#338ced; --s2:#e76624; --s3:#00a888; --s4:#d28e05; --s5:#e24d8b;
+    color-scheme:dark;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
-  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.45;
-    padding-bottom:env(safe-area-inset-bottom)}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.45;padding-bottom:env(safe-area-inset-bottom)}
   .serif{font-family:"Rockwell","Roboto Slab","Georgia",serif}
   a{color:var(--rust)}
-  button{font:inherit}
+  button{font:inherit;color:inherit}
   [hidden]{display:none !important}
+  .muted{color:var(--ink-3)}
+  .num{font-variant-numeric:tabular-nums}
+  code{font-size:.92em;background:var(--card-2);padding:1px 5px;border-radius:5px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
   /* ---------- app bar ---------- */
   header.bar{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--bar-ink);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
@@ -63,20 +75,29 @@
   .bar h1{font-size:20px;margin:0;letter-spacing:.04em;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bar h1 small{font-family:"Segoe UI",system-ui,sans-serif;font-weight:400;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c9bda3;margin-left:6px}
   .iconbtn{min-width:var(--tap);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;font-size:20px;border-radius:10px;cursor:pointer}
-  .iconbtn:focus-visible{outline:2px solid var(--brass)}
+  .iconbtn:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 
   /* ---------- tabs ---------- */
   nav.tabs{display:flex;gap:2px;max-width:1000px;margin:6px auto 0;overflow-x:auto;scrollbar-width:none}
   nav.tabs::-webkit-scrollbar{display:none}
   nav.tabs a{flex:1 0 auto;min-height:var(--tap);display:flex;align-items:center;justify-content:center;padding:0 14px;color:#c9bda3;text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
-  nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:var(--brass)}
+  nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:#d3a24c}
   nav.tabs a i{font-style:normal;margin-right:4px}
+  body.inplay header.bar,body.inplay #banners,body.inplay #recMode{display:none}
+  body.inplay main{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
 
   /* ---------- banners ---------- */
-  .banner{max-width:1000px;margin:10px auto 0;padding:10px 14px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  #banners{max-width:1000px;margin:0 auto;padding:0 14px}
+  .banner{margin:10px 0 0;padding:10px 14px;border-radius:12px;font-size:14px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap}
+  .banner .grow{flex:1 1 220px}
+  .banner button,.banner a.btn{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid currentColor;background:transparent;cursor:pointer;font-weight:600;font-size:14px;text-decoration:none;color:inherit;display:inline-flex;align-items:center}
   .banner.offline{background:#3a3428;color:#f1e6cc;border:1px solid #5a5040}
-  .banner.sample{background:#f3e2b5;color:#3b2f12;border:1px solid #d7bd77}
-  [data-theme="night"] .banner.sample{background:#3d3420;color:#f1e3bd;border-color:#6b5a2e}
+  .banner.sample{background:var(--card-2);color:var(--ink);border:1px dashed var(--brass)}
+  .banner.pending{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line)}
+  .banner.error{background:#5a1f17;color:#fde3dc;border:1px solid #8a3a2c}
+  .banner.resume{background:var(--rust);color:var(--rust-ink);border:0;font-weight:600}
+  .banner.resume a{color:inherit}
+  body.inplay .banner.resume{display:none}
 
   /* ---------- screens ---------- */
   main{max-width:1000px;margin:0 auto;padding:16px 14px 40px}
@@ -87,39 +108,255 @@
   body[data-screen="rules"]  .screen[data-screen="rules"],
   body[data-screen="faq"]    .screen[data-screen="faq"]{display:block}
   h2{font-size:24px;margin:4px 0 8px}
+  h3{font-size:18px;margin:0 0 6px}
   .lede{color:var(--ink-2);margin:0 0 16px}
   .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 14px}
-  .soon{color:var(--ink-3);font-style:italic}
+  .card > h3{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .card > h3 .sub{font-size:13px;font-weight:400;color:var(--ink-3)}
+  .note{font-size:13px;color:var(--ink-3);margin:8px 0 0}
 
-  /* ---------- buttons ---------- */
-  .primary,.ghost{min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;border-radius:12px;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none}
-  .primary{background:var(--rust);color:#fff;border:0}
+  /* ---------- buttons & inputs ---------- */
+  .primary,.ghost,.danger{min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 18px;border-radius:12px;font-weight:600;font-size:16px;cursor:pointer;text-decoration:none;touch-action:manipulation}
+  .primary{background:var(--rust);color:var(--rust-ink);border:0}
   .ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .danger{background:transparent;color:var(--bad);border:1px solid var(--bad)}
+  .primary:disabled{opacity:.45;cursor:default}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  input[type=text],input[type=number],input[type=date],input[type=url],input[type=password],input:not([type]),select,textarea{
+    font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%;min-width:0}
+  textarea{min-height:70px;resize:vertical}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);font-weight:600;min-width:0}
+  .chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;cursor:pointer;font-size:15px;background:var(--card)}
+  .chk input{width:20px;height:20px;margin:0;accent-color:var(--rust)}
+  .chk:has(input:checked){border-color:var(--rust);background:var(--card-2)}
+  .seg{display:flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 14px}
+  .seg button{flex:1;min-height:var(--tap);border:0;background:var(--card);cursor:pointer;font-weight:600;font-size:16px}
+  .seg button[aria-pressed="true"]{background:var(--rust);color:var(--rust-ink)}
 
-  /* ---------- FAQ ---------- */
-  details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 8px}
-  details summary{min-height:var(--tap);display:flex;align-items:center;padding:8px 14px;font-weight:600;cursor:pointer}
-  details > div{padding:0 14px 14px;color:var(--ink-2)}
+  /* ---------- stat tiles ---------- */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin:0 0 14px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}
+  .tile .lbl{font-size:13px;color:var(--ink-3)}
+  .tile .val{font-size:28px;font-weight:700;line-height:1.15;margin:2px 0}
+  .tile .det{font-size:13px;color:var(--ink-2)}
+  .trend-up{color:var(--good);font-weight:600}
+  .trend-down{color:var(--bad);font-weight:600}
+
+  /* ---------- tables ---------- */
+  .tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+  table.t{border-collapse:collapse;width:100%;font-size:14px}
+  table.t th,table.t td{padding:8px 8px;text-align:left;border-bottom:1px solid var(--grid);white-space:nowrap}
+  table.t th{font-size:12px;color:var(--ink-3);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+  table.t td.r,table.t th.r{text-align:right}
+  table.t tr.thin td{color:var(--ink-3)}
+  /* the leaderboard scrolls sideways on phones: keep the names in view */
+  #board th:nth-child(2),#board td:nth-child(2){position:sticky;left:0;background:var(--card);z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.35)}
+  table.t td .who{display:inline-flex;align-items:center;gap:8px}
+  .seal{display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;white-space:nowrap}
+  .grid-mx td.c{text-align:center;min-width:54px}
+  .grid-mx td.c.few{color:var(--ink-3);background:transparent}
+  .grid-mx td.c.none{color:var(--line)}
+
+  /* ---------- emblems & chips ---------- */
+  .emb{display:inline-block;vertical-align:middle;flex:none}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px;background:var(--card-2);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+  .chip.warn{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-ink)}
+
+  /* ---------- charts ---------- */
+  .chart{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .chart svg{display:block;font-family:"Segoe UI",system-ui,sans-serif}
+  .chart .ax{stroke:var(--grid);stroke-width:1}
+  .chart .tk{fill:var(--ink-3);font-size:12px}
+  .chart .lab{fill:var(--ink-2);font-size:13px}
+  .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink-2);margin:0 0 8px}
+  .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+  .legend i.line{height:3px;border-radius:2px;vertical-align:3px}
+  .legend i.dot{border-radius:50%}
+  details.tv{margin:8px 0 0}
+  details.tv summary{font-size:13px;color:var(--ink-3);cursor:pointer;min-height:40px;display:flex;align-items:center}
+  .tip{position:fixed;z-index:60;pointer-events:none;background:#111;color:#fff;font-size:13px;line-height:1.35;padding:7px 10px;border-radius:8px;max-width:240px;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  [data-tip]{cursor:default}
+
+  /* ---------- awards ---------- */
+  .awards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+  .award{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .award svg{flex:none}
+  .award b{display:block}
+  .award .who{font-size:17px;font-weight:700}
+  .award .det{font-size:13px;color:var(--ink-2)}
+
+  /* ---------- game cards (replay / ledger) ---------- */
+  .gcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px}
+  .gcard header{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-bottom:6px}
+  .gcard header b{font-size:16px}
+  .gcard ol{list-style:none;margin:0;padding:0}
+  .gcard li{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--grid);font-size:14px}
+  .gcard li:first-child{border-top:0}
+  .gcard li .pl{display:flex;align-items:center;gap:8px;min-width:0}
+  .gcard li .pl > span{min-width:0}
+  .gcard li .sc{text-align:right;white-space:nowrap}
+  .gcard .won{font-weight:700}
+  .gcard .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .gcard .acts button{min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+
+  /* ---------- welcome / intro ---------- */
+  .intro{position:relative;background:var(--card);border:2px solid var(--brass);border-radius:16px;padding:16px;margin:0 0 14px}
+  .intro .ix{position:absolute;top:4px;right:4px}
+  .intro h2{padding-right:44px}
+  .ich{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;margin:10px 0}
+  .ico{text-align:left;min-height:var(--tap);padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card-2);cursor:pointer}
+  .ico b{display:block;margin-bottom:2px}
+  .ico span{font-size:13px;color:var(--ink-2)}
+  .welcome{text-align:center;padding:30px 16px}
+
+  /* ---------- game form ---------- */
+  .gform .grow2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+  .prow{position:relative;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--fc,var(--line));border-radius:12px;padding:10px 10px 10px 12px;margin:0 0 8px}
+  .prow .l1{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
+  .prow .l2{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px}
+  .prow .seat{font-weight:700;font-size:18px;text-align:center;color:var(--ink-2);align-self:center}
+  .prow .mv{display:flex;flex-direction:column;gap:2px}
+  .prow .mv button,.prow .xbtn{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-size:16px}
+  .prow .more{grid-column:1/-1}
+  .prow details.dx{margin-top:8px}
+  .prow details.dx summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--rust);cursor:pointer;font-weight:600}
+  .prow .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:4px}
+  .prow .sum{font-size:13px;margin-top:6px}
+  .prow .sum.bad{color:var(--bad);font-weight:600}
+  .prow .sum.ok{color:var(--good)}
+  .cats{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .cats button{min-height:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:14px}
+  .cats button[aria-pressed="true"]{background:var(--olive);color:#fff;border-color:var(--olive)}
+  .fmsg{margin:10px 0;font-size:14px}
+  .fmsg ul{margin:4px 0 0;padding-left:20px}
+  .fmsg.err{color:var(--bad)}
+  .fmsg .w{color:var(--ink-2)}
+  .fmsg.ok{color:var(--good);font-weight:600}
+  .ban{font-size:13px;margin-top:6px;color:var(--warn-ink);background:var(--warn-bg);border-radius:8px;padding:4px 8px;display:inline-block}
+  .stickybar{position:sticky;bottom:0;z-index:5;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:8px;border-top:1px solid var(--line);display:flex;gap:8px}
+  .stickybar .primary{flex:1}
+  .gform fieldset{border:0;padding:0;margin:0 0 12px;min-width:0}
+  .gform legend{font-size:13px;color:var(--ink-2);font-weight:600;margin-bottom:6px;padding:0}
+  .chkrow{display:flex;flex-wrap:wrap;gap:8px}
+
+  /* ---------- live counter: setup ---------- */
+  .who-pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+  .who-pick button{min-height:var(--tap);padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:16px}
+  .who-pick button[aria-pressed="true"]{background:var(--rust);color:var(--rust-ink);border-color:var(--rust)}
+  .addname{display:flex;gap:8px;margin:0 0 12px}
+  .addname input{flex:1}
+  .srow{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--fc,var(--line));border-radius:12px;padding:8px;margin:0 0 8px;touch-action:pan-y}
+  .srow .nm{font-weight:700;font-size:17px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+  .srow .sel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .srow .drag{min-height:var(--tap);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink-3);cursor:grab;touch-action:none;user-select:none;border-radius:10px}
+  .srow.dragging{opacity:.85;box-shadow:0 6px 20px rgba(0,0,0,.35);position:relative;z-index:3}
+  .srow .mv{display:flex;flex-direction:column;gap:4px}
+  .srow .mv button{min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer}
+
+  /* ---------- live counter: play ---------- */
+  .play{display:flex;flex-direction:column;min-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));gap:10px}
+  .turnbar{border-radius:16px;padding:14px 16px;color:#fff;background:var(--fc,#555);position:relative}
+  .turnbar .rnd{font-size:14px;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+  .turnbar .nm{font-size:clamp(30px,9vw,46px);font-weight:800;line-height:1.1;margin:2px 0;overflow-wrap:anywhere}
+  .turnbar .fx{font-size:15px;opacity:.95}
+  .turnbar .st{position:absolute;top:12px;right:14px;font-size:20px;font-weight:700;letter-spacing:1px}
+  .turnbar.dark-ink{color:#1b1914}
+  .seats{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0}
+  .seats::-webkit-scrollbar{display:none}
+  .seats .seatchip{flex:1 0 auto;min-height:var(--tap);min-width:64px;border-radius:12px;border:1px solid var(--line);border-top:4px solid var(--fc,var(--line));background:var(--card);cursor:pointer;padding:4px 8px;font-size:13px;line-height:1.2;text-align:center}
+  .seats .seatchip[aria-current="true"]{outline:2px solid var(--ink);outline-offset:1px;font-weight:700}
+  .seats .seatchip .s{display:block;font-size:12px;color:var(--ink-3)}
+  .pctl{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .step{display:grid;grid-template-columns:var(--tap) 1fr var(--tap);align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+  .step button{min-height:var(--tap);border:0;background:var(--card-2);font-size:22px;cursor:pointer;touch-action:manipulation}
+  .step span{text-align:center;font-size:13px;color:var(--ink-2);line-height:1.15}
+  .step span b{display:block;font-size:20px;color:var(--ink)}
+  .playacts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .playacts button{min-height:56px;border-radius:14px;font-size:18px;font-weight:700;cursor:pointer;touch-action:manipulation}
+  .btn-star{background:var(--brass);color:#1b1914;border:0}
+  .btn-combat{background:var(--card);border:1px solid var(--line)}
+  .nextbtn{margin-top:auto;min-height:84px;border-radius:18px;border:0;background:var(--rust);color:var(--rust-ink);font-size:30px;font-weight:800;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;width:100%}
+  .nextbtn small{display:block;font-size:14px;font-weight:600;opacity:.9;letter-spacing:0}
+  .minor{display:flex;gap:8px;justify-content:space-between}
+  .minor button{flex:1;min-height:var(--tap);border-radius:12px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:15px;touch-action:manipulation}
+  .minor button:disabled{opacity:.4}
+  .lastact{font-size:13px;color:var(--ink-3);text-align:center;min-height:19px}
+  /* star picker: a sheet that replaces the controls (no typing, nothing floating over the buttons) */
+  .picker{display:flex;flex-direction:column;gap:10px}
+  .picker .catgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .picker .catgrid button{min-height:60px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:17px;font-weight:600;cursor:pointer;text-align:left;padding:8px 12px;touch-action:manipulation}
+  .picker .catgrid button small{display:block;font-size:12px;font-weight:400;color:var(--ink-3)}
+  .picker .catgrid button:disabled{opacity:.4}
+  .picker .forwho{display:flex;gap:6px;flex-wrap:wrap}
+  .picker .forwho button{min-height:44px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+  .picker .forwho button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+
+  /* ---------- dialogs ---------- */
+  .lightbox{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+  .cbx{background:var(--card);color:var(--ink);border-radius:16px;padding:18px;max-width:520px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:10px}
+  .cbx .x{position:absolute;top:6px;right:6px}
+
+  /* ---------- menus ---------- */
+  details.menu{position:relative;display:inline-block}
+  details.menu > summary{list-style:none}
+  details.menu > summary::-webkit-details-marker{display:none}
+  details.menu .mlist{position:absolute;right:0;top:calc(100% + 4px);z-index:15;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.25);padding:6px;min-width:260px;display:flex;flex-direction:column}
+  details.menu .mlist button,details.menu .mlist label{min-height:var(--tap);text-align:left;padding:0 12px;border:0;background:transparent;border-radius:8px;cursor:pointer;font-size:15px;display:flex;align-items:center;gap:8px}
+  details.menu .mlist .mnote{font-size:12px;color:var(--ink-3);padding:2px 12px 6px}
+
+  /* ---------- FAQ / rules ---------- */
+  details.q{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 8px}
+  details.q summary{min-height:var(--tap);display:flex;align-items:center;padding:8px 14px;font-weight:600;cursor:pointer}
+  details.q > div{padding:0 14px 14px;color:var(--ink-2)}
   .installed{color:var(--olive);font-weight:600}
+  .rules table.t td{white-space:normal}
+  .rules ul{padding-left:20px;margin:6px 0}
 
   /* ---------- toast ---------- */
-  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:50;max-width:calc(100vw - 32px)}
+  .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:80;max-width:calc(100vw - 32px)}
+  .loadfail{background:var(--card);border:2px solid var(--bad);border-radius:14px;padding:16px;margin:0 0 14px}
 
   /* ---------- phones (no user-agent sniffing: width and pointer only) ---------- */
   @media (max-width:700px){
     main{padding:12px 10px 32px}
+    #banners{padding:0 10px}
     .bar h1 small{display:none}
     nav.tabs a{padding:0 10px;font-size:14px}
+    h2{font-size:21px}
+    .card{padding:12px}
+    .tiles{grid-template-columns:1fr 1fr}
+    .tile .val{font-size:23px}
+    .prow .l1{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr)}
+    .prow .l1 .nmf{grid-column:2/-1}
+    .prow .l1 .fcf{grid-column:2}
+    .prow .l2{grid-template-columns:30px minmax(0,1fr) minmax(0,1fr) auto}
+    .gform .gcols{grid-template-columns:1fr 1fr}
   }
   @media (max-width:480px){
     /* all five tabs fit at 360px: icon above the label */
     nav.tabs a{flex:1 1 0;min-width:0;flex-direction:column;gap:0;padding:4px 2px;font-size:12.5px;line-height:1.2;min-height:52px}
     nav.tabs a i{margin:0;font-size:17px}
-    h2{font-size:21px}
+    .tiles{grid-template-columns:1fr}
+    .tile{display:grid;grid-template-columns:1fr auto;align-items:baseline;column-gap:10px}
+    .tile .lbl{grid-column:1}.tile .val{grid-column:2;grid-row:1/3;text-align:right}.tile .det{grid-column:1}
   }
   @media (pointer:coarse){
     input,select,textarea{font-size:16px}   /* iPhone zooms in on anything smaller */
   }
+  /* phone landscape during a live game: controls side by side so Next stays in reach */
+  @media (orientation:landscape) and (max-height:500px){
+    .play{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto 1fr;column-gap:12px;row-gap:8px;min-height:calc(100dvh - 16px)}
+    .play > .turnbar{grid-column:1;grid-row:1}
+    .play > .seats{grid-column:1;grid-row:2}
+    .play > .pctl{grid-column:1;grid-row:3;align-self:start}
+    .play > .playacts{grid-column:2;grid-row:1}
+    .play > .ctl2{grid-column:2;grid-row:2/4;display:flex;flex-direction:column;gap:8px}
+    .turnbar .nm{font-size:30px}
+    .nextbtn{min-height:72px}
+    header.bar{position:static}
+  }
+  .ctl2{display:contents}
+  @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
 </style>
 </head>
 <body data-screen="stats">
@@ -139,62 +376,195 @@
   </nav>
 </header>
 
-<div id="banners"></div>
+<div id="banners" aria-live="polite"></div>
 
 <main>
+  <!-- ======================= STATS ======================= -->
   <section class="screen" data-screen="stats" aria-label="Stats">
-    <h2 class="serif">Stats</h2>
-    <p class="lede">Ratings, turns, factions and awards will appear here.</p>
-    <div class="card soon">Coming in the next step: sample games and the stats screen.</div>
+    <div id="statsBody">
+      <div class="tiles" id="tiles"></div>
+
+      <div class="card" id="boardCard">
+        <h3 class="serif">Leaderboard <span class="sub" id="boardSub"></span></h3>
+        <div class="tscroll"><table class="t" id="board"></table></div>
+        <div class="btnrow" style="margin-top:10px">
+          <label class="f" style="flex:1 1 220px"><span id="boardAtLbl">Standings after every game</span>
+            <input type="range" id="boardAt" min="1" max="1" value="1" aria-describedby="boardAtLbl"></label>
+          <button type="button" class="ghost" id="boardPlay">▶ Replay the season</button>
+        </div>
+        <p class="note">Rating = TrueSkill on finishing order (most coins wins), shown as μ − 2σ, so it rises as you prove yourself. Players need 2 rated games for a rank. Automa games aren't rated.</p>
+      </div>
+
+      <div class="card" id="paceCard">
+        <h3 class="serif">Are we getting faster? <span class="sub">final round of each game</span></h3>
+        <div class="legend" id="paceLegend"></div>
+        <div class="chart" id="paceChart"></div>
+        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="paceTable"></div></details>
+      </div>
+
+      <div class="card"><h3 class="serif">Factions <span class="sub">greyed out: fewer than 3 games</span></h3><div class="tscroll" id="factionTable"></div></div>
+      <div class="card"><h3 class="serif">Player mats <span class="sub">in turn order · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
+      <div class="card"><h3 class="serif">Faction × mat <span class="sub">wins / games · faint: only 1 game</span></h3><div class="tscroll" id="gridTable"></div></div>
+
+      <div class="card" id="coinsCard">
+        <h3 class="serif">Where the coins come from <span class="sub">average per game, games with a breakdown</span></h3>
+        <div class="legend" id="coinsLegend"></div>
+        <div class="chart" id="coinsChart"></div>
+        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="coinsTable"></div></details>
+      </div>
+
+      <div class="card"><h3 class="serif">Ending vs. winning</h3><div class="tiles" id="endTiles" style="margin:0"></div></div>
+
+      <div class="card" id="timelineCard">
+        <h3 class="serif">Star timeline <span class="sub">live-counted games</span></h3>
+        <div class="tiles" id="starTiles" style="margin:0 0 10px"></div>
+        <label class="f" style="max-width:420px">Game<select id="tlGame"></select></label>
+        <div class="chart" id="tlChart" style="margin-top:10px"></div>
+        <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="tlTable"></div></details>
+      </div>
+
+      <h3 class="serif" style="margin:18px 0 8px">Awards</h3>
+      <div class="awards" id="awards"></div>
+
+      <div class="card" style="margin-top:14px"><h3 class="serif">Head-to-head <span class="sub">row player finished ahead of column player (wins–losses)</span></h3><div class="tscroll" id="h2h"></div></div>
+
+      <h3 class="serif" style="margin:18px 0 8px">Every game <span class="muted" style="font-size:13px;font-weight:400">newest first</span></h3>
+      <div id="gameList"></div>
+    </div>
   </section>
 
+  <!-- ======================= RECORD ======================= -->
   <section class="screen" data-screen="record" aria-label="Record a game">
-    <h2 class="serif">Record a game</h2>
-    <p class="lede">Count a game live at the table, or enter the results afterward.</p>
-    <div class="card soon">Coming soon: the live turn counter and the results form.</div>
+    <div class="seg" role="group" aria-label="How to record" id="recMode">
+      <button type="button" data-mode="live" aria-pressed="true">⏱ Live game</button>
+      <button type="button" data-mode="form" aria-pressed="false">📝 Enter results</button>
+    </div>
+    <div id="liveArea"></div>
+    <div id="formArea" hidden>
+      <p class="lede" id="recordLede">Add each player's coins and stars in <b>turn order</b> (lowest mat number first, then clockwise), then press <b>Record game</b>. The details are optional.</p>
+      <div id="recordForm"></div>
+    </div>
   </section>
 
+  <!-- ======================= LEDGER ======================= -->
   <section class="screen" data-screen="ledger" aria-label="Ledger">
-    <h2 class="serif">Ledger</h2>
-    <p class="lede">Every game played, editable.</p>
-    <div class="card soon">Coming soon.</div>
+    <div class="btnrow" style="justify-content:space-between;margin-bottom:8px">
+      <h2 class="serif" style="margin:0">Ledger</h2>
+      <details class="menu" id="dataMenu">
+        <summary class="ghost" role="button">Data ▾</summary>
+        <div class="mlist">
+          <div class="mnote" id="sheetMenuNote">No Google Sheet connected</div>
+          <button type="button" data-act="sheet">🔗 Google Sheet…</button>
+          <button type="button" data-act="json">⬇ Download games.json</button>
+          <button type="button" data-act="csv">📊 Export spreadsheet (CSV)</button>
+          <button type="button" data-act="copy">📋 Copy all as text</button>
+          <label>📂 Load games.json…<input type="file" accept=".json,application/json" hidden id="loadFile"></label>
+          <button type="button" data-act="clear">🗑 Clear data…</button>
+        </div>
+      </details>
+    </div>
+    <p class="lede" id="ledgerLede">Every game, newest first. Tap <b>✏ Edit</b> to fix a game or <b>🗑</b> to delete it. Changes are kept in this browser until you download <code>games.json</code> (or save to the Google Sheet).</p>
+    <div id="ledger"></div>
   </section>
 
-  <section class="screen" data-screen="rules" aria-label="Rules">
+  <!-- ======================= RULES ======================= -->
+  <section class="screen rules" data-screen="rules" aria-label="Rules">
     <h2 class="serif">Rules quick reference</h2>
-    <div class="card soon">Coming soon.</div>
+    <p class="lede">A reminder for the table, written for this app. The rulebook always wins.</p>
+    <details class="q" open><summary>Turn order and the end of the game</summary><div>
+      <ul>
+        <li>The player mat with the <b>lowest number goes first</b>: Industrial 1, Engineering 2, Innovative 2A, Patriotic 3, Militant 3A, Mechanical 4, Agricultural 5. Play then goes <b>clockwise</b>.</li>
+        <li>The game ends <b>immediately</b> when anyone places their <b>6th star</b>, even in the middle of someone else's turn (a defender can earn a combat star).</li>
+        <li>Then everyone scores. <b>Most coins wins.</b></li>
+      </ul></div></details>
+    <details class="q"><summary>The stars</summary><div>
+      <table class="t"><tbody>
+        <tr><td>All 6 upgrades</td><td>All 4 mechs</td></tr>
+        <tr><td>All 4 structures</td><td>All 4 recruits</td></tr>
+        <tr><td>All 8 workers</td><td>1 objective card</td></tr>
+        <tr><td>Each combat victory (up to 2)</td><td>18 popularity · 16 power</td></tr>
+      </tbody></table>
+      <p>Saxony may place any number of combat and objective stars.</p></div></details>
+    <details class="q"><summary>End-game scoring</summary><div>
+      <table class="t"><thead><tr><th>Popularity</th><th class="r">Each star</th><th class="r">Each territory</th><th class="r">Each 2 resources</th></tr></thead><tbody>
+        <tr><td>0–6</td><td class="r">3</td><td class="r">2</td><td class="r">1</td></tr>
+        <tr><td>7–12</td><td class="r">4</td><td class="r">3</td><td class="r">2</td></tr>
+        <tr><td>13–18</td><td class="r">5</td><td class="r">4</td><td class="r">3</td></tr>
+      </tbody></table>
+      <ul><li>Plus the <b>structure bonus</b> tile and the <b>coins in hand</b>.</li>
+          <li>The Factory counts as 3 territories.</li></ul></div></details>
+    <details class="q"><summary>Ties</summary><div>
+      <p>Tied on coins? In order: the most workers, mechs and structures combined; then power; popularity; resources controlled; territories controlled; stars placed. Check your rulebook edition. The app just asks who won the tiebreak.</p></div></details>
+    <details class="q"><summary>Commonly banned combos</summary><div>
+      <p>For competitive play, the <i>Invaders from Afar</i> rules suggest not pairing <b>Rusviet + Industrial</b> or <b>Crimea + Patriotic</b>. The app shows a note but never blocks them.</p></div></details>
+    <details class="q"><summary>How the app counts turns</summary><div>
+      <p>Each player takes one turn per round, so the round number is the turn number. When the game ends in round <b>R</b>, everyone up to and including the player whose turn it was took <b>R</b> turns, and everyone after them took <b>R − 1</b>.</p></div></details>
   </section>
 
+  <!-- ======================= FAQ ======================= -->
   <section class="screen" data-screen="faq" aria-label="FAQ">
     <h2 class="serif">FAQ</h2>
     <h3>The app</h3>
-    <details id="faqInstall">
+    <details class="q" id="faqInstall">
       <summary>📲 Install it on your phone</summary>
       <div>
         <p class="installed" id="installedNote" hidden>✔ You're using the installed app.</p>
         <p><b>Android (Chrome):</b> tap <b>⋮ → Install app</b> (or <b>Add to Home screen</b>).<br>
-           <b>iPhone (Safari):</b> tap <b>Share → Add to Home Screen</b>.<br>
+           <b>iPhone (Safari):</b> tap <b>Share → Add to Home Screen</b>. It has to be Safari.<br>
            <b>Computer (Chrome or Edge):</b> click the install icon in the address bar.</p>
         <p><button type="button" class="primary" id="installBtn" hidden>📲 Install the app</button></p>
       </div>
     </details>
-    <details>
-      <summary>Does it work without signal?</summary>
-      <div><p>Yes. Once you've opened it, the app works with no connection. The live counter never needs
-      the internet. Games finished offline stay on your phone, and the app offers <b>⬆ Save to sheet</b>
-      once you're back online.</p></div>
-    </details>
-    <details>
-      <summary>How do I get updates?</summary>
-      <div><p>Nothing to do: each time you open the app with a connection it loads the latest version.
-      If the signal is slow, it opens the saved copy after 4 seconds and updates next time.</p></div>
-    </details>
+    <details class="q"><summary>Does it work without signal?</summary><div>
+      <p>Yes. Once you've opened it, the app works with no connection. The live counter never needs the
+      internet. Without signal you see the games from the last time the sheet was read, with a 📴 banner
+      saying how old they are. Games finished offline stay on your phone, and the app offers
+      <b>⬆ Save to sheet</b> once you're back online.</p></div></details>
+    <details class="q"><summary>How do I get updates?</summary><div>
+      <p>Nothing to do. Each time you open the app with a connection it loads the latest version. On a slow
+      signal it opens the saved copy after 4 seconds and updates next time.</p></div></details>
+    <details class="q"><summary>Will my game survive a locked phone or a closed app?</summary><div>
+      <p>Yes. The live counter saves after every tap. Lock the screen, swipe the app away, or let the battery
+      die: open it again and it goes straight back to the game. The screen stays awake while a game is
+      running (where the phone allows it).</p></div></details>
+
+    <h3 style="margin-top:16px">Turns and the live counter</h3>
+    <details class="q"><summary>Why count turns?</summary><div>
+      <p>Scythe is a game of efficiency. "6 stars in 18 turns" says more than the coins alone, so turns are
+      the headline here: average turns, coins per turn, and the fastest win.</p></div></details>
+    <details class="q"><summary>How are turns worked out?</summary><div>
+      <p>The app only needs the final round, the turn order, and whose turn it was when the 6th star went
+      down. Everyone up to and including that player took as many turns as the final round; everyone after
+      them took one fewer. The live counter tracks all of this for you.</p></div></details>
+    <details class="q"><summary>How do I use the live counter?</summary><div>
+      <ol>
+        <li><b>⚙ Record → ⏱ Live game.</b> Tap who's playing and pick each faction and mat. Turn order follows the mat numbers; drag (or ↑ ↓) to match your seats clockwise.</li>
+        <li>Pass the phone or keep it by the board. Press <b>Next ▶</b> at the end of each turn.</li>
+        <li>When someone places a star, press <b>★ Star</b> and pick what it was for. A defender who wins combat? Pick their name at the top of the star list.</li>
+        <li>The 6th star ends the game and opens the results, already filled in. Type the coins and press <b>Record game</b>.</li>
+      </ol>
+      <p>Made a mistake? <b>↶ Undo</b> takes back the last tap, as many times as you need.</p></div></details>
+
+    <h3 style="margin-top:16px">Saving and sharing</h3>
+    <details class="q"><summary>Where are the games kept?</summary><div>
+      <p>In the group's private Google Sheet, once it's connected (<b>Ledger → Data → 🔗 Google Sheet</b>).
+      Until then, the games come from <code>data/games.json</code> on the website, and anything you record
+      stays in this browser until you download <code>games.json</code>.</p></div></details>
+    <details class="q"><summary>What's the passphrase?</summary><div>
+      <p>Saving to the sheet needs the group's passphrase. Ask whoever set up the sheet. It's remembered on
+      this device. Without it you can still record: the game is saved in this browser only, and the yellow
+      banner lets you add it to the sheet later.</p></div></details>
+    <details class="q"><summary>What are the sample games?</summary><div>
+      <p>Fictional games so every chart has something to show. Press <b>Start fresh</b> in the banner (or
+      connect the group's sheet) to use real games instead.</p></div></details>
+    <details class="q"><summary>Found a problem or have an idea?</summary><div>
+      <p><a id="issueLink" target="_blank" rel="noopener" href="https://github.com/tomfilbey/scythe/issues/new">Open an issue on GitHub</a> (never paste the passphrase there).</p>
+      <p><button type="button" class="ghost" id="showIntro">Show the welcome prompt again</button></p></div></details>
   </section>
 </main>
-
 <script type="module">
 /* =========================================================
-   STORAGE KEYS: everything this app keeps starts with "sy-"
+   STORAGE: everything this app keeps starts with "sy-"
    (the domain is shared with other apps, so never clear() and never touch other prefixes)
    ========================================================= */
 const KEY = p => "sy-" + p;
@@ -205,42 +575,1094 @@ const store = {
   getJSON(k, fallback=null){ try{ const v = JSON.parse(this.get(k) ?? "null"); return v ?? fallback; }catch(e){ return fallback; } },
   setJSON(k, v){ return this.set(k, JSON.stringify(v)); },
 };
-// The group's Google Sheet script link. Empty until the group deploys its own sheet (see README).
-const GROUP_SHEET = "";
-
-const escHtml = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function toast(text, ms=2600){
+// one-shot messages that survive the reload after a save
+const flash = {
+  set(k, v){ try{ sessionStorage.setItem(KEY(k), v); }catch(e){} },
+  take(k){ try{ const v = sessionStorage.getItem(KEY(k)); sessionStorage.removeItem(KEY(k)); return v; }catch(e){ return null; } },
+};
+const escHtml = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $ = (sel, root=document) => root.querySelector(sel);
+const $$ = (sel, root=document) => [...root.querySelectorAll(sel)];
+function toast(text, ms=2800){
+  $$(".toast").forEach(t=>t.remove());
   const t = document.createElement("div"); t.className = "toast"; t.setAttribute("role","status"); t.textContent = text;
   document.body.appendChild(t); setTimeout(()=>t.remove(), ms);
 }
+const todayIso = () => { const t=new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
+const fmtDate = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d||""); if(!m) return d||""; return new Date(+m[1], m[2]-1, +m[3]).toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" }); };
+const fmtShort = d => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d||""); if(!m) return d||""; return new Date(+m[1], m[2]-1, +m[3]).toLocaleDateString(undefined, { month:"short", day:"numeric" }); };
+const fmt1 = v => v==null || !isFinite(v) ? "–" : (Math.round(v*10)/10).toFixed(1);
+const fmt0 = v => v==null || !isFinite(v) ? "–" : String(Math.round(v));
+const pct = (a,b) => b ? Math.round(a/b*100)+"%" : "–";
+const mean = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : null;
+const ordinal = n => { const s=["th","st","nd","rd"], v=n%100; return n+(s[(v-20)%10]||s[v]||s[0]); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 
 /* =========================================================
-   APP PLUMBING: service worker, install, persistent storage, wake lock
+   GAME FACTS (Scythe rules summary; see README and the Rules tab)
+   ========================================================= */
+// colors are identity stripes only (never chart series); ink = text color on top of the stripe color
+const FACTIONS = {
+  Albion:  { color:"#4f8a3c", ink:"#fff", exp:"ifa" },
+  Crimea:  { color:"#d1a91f", ink:"#1b1914", exp:null },
+  Fenris:  { color:"#6d727c", ink:"#fff", exp:"rof" },
+  Nordic:  { color:"#3a6fb5", ink:"#fff", exp:null },
+  Polania: { color:"#e7e0cf", ink:"#1b1914", exp:null },
+  Rusviet: { color:"#b4352c", ink:"#fff", exp:null },
+  Saxony:  { color:"#34322e", ink:"#fff", exp:null },
+  Togawa:  { color:"#7a4fa3", ink:"#fff", exp:"ifa" },
+  Vesna:   { color:"#2a978c", ink:"#fff", exp:"rof" },
+};
+const FACTION_NAMES = Object.keys(FACTIONS);                  // alphabetical in the dropdowns
+// player mats in number order (= turn order: lowest goes first)
+const MATS = [
+  { name:"Industrial",   num:"1",  ord:1,   exp:null },
+  { name:"Engineering",  num:"2",  ord:2,   exp:null },
+  { name:"Innovative",   num:"2A", ord:2.5, exp:"ifa" },
+  { name:"Patriotic",    num:"3",  ord:3,   exp:null },
+  { name:"Militant",     num:"3A", ord:3.5, exp:"ifa" },
+  { name:"Mechanical",   num:"4",  ord:4,   exp:null },
+  { name:"Agricultural", num:"5",  ord:5,   exp:null },
+];
+const MAT = Object.fromEntries(MATS.map(m=>[m.name,m]));
+const EXPANSIONS = [
+  { code:"ifa", name:"Invaders from Afar" },
+  { code:"wg",  name:"The Wind Gambit" },
+  { code:"rof", name:"The Rise of Fenris" },
+  { code:"mod", name:"Modular Board" },
+  { code:"enc", name:"Encounters" },
+];
+const EXP = Object.fromEntries(EXPANSIONS.map(e=>[e.code,e]));
+const BONUS = {
+  tunnels:"Adjacent to tunnels", lakes:"Adjacent to lakes", encounters:"Adjacent to encounters",
+  tunnelsStr:"Structures on tunnels", row:"Structures in a row", farms:"Structures on farms or tundras",
+};
+const CATS = [
+  { key:"upgrades",   label:"Upgrades",   icon:"⬆", hint:"all 6" },
+  { key:"mechs",      label:"Mechs",      icon:"🤖", hint:"all 4" },
+  { key:"structures", label:"Structures", icon:"🏭", hint:"all 4" },
+  { key:"recruits",   label:"Recruits",   icon:"🎖", hint:"all 4" },
+  { key:"workers",    label:"Workers",    icon:"👷", hint:"all 8" },
+  { key:"objective",  label:"Objective",  icon:"📜", hint:"1 card" },
+  { key:"combat",     label:"Combat",     icon:"⚔", hint:"a victory" },
+  { key:"pop",        label:"Popularity", icon:"❤", hint:"18" },
+  { key:"power",      label:"Power",      icon:"⚡", hint:"16" },
+];
+const CAT = Object.fromEntries(CATS.map(c=>[c.key,c]));
+// coins per star / territory / 2 resources, by popularity tier
+const tierOf = pop => pop == null ? null : pop <= 6 ? 0 : pop <= 12 ? 1 : 2;
+const RATES = [[3,2,1],[4,3,2],[5,4,3]];
+const TIER_LABEL = ["0–6","7–12","13–18"];
+const BANNED = [["Rusviet","Industrial"],["Crimea","Patriotic"]];
+const isBanned = (f,m) => BANNED.some(([bf,bm])=>bf===f && bm===m);
+const catLimit = (cat, faction) => cat==="combat" ? (faction==="Saxony" ? 6 : 2) : cat==="objective" ? (faction==="Saxony" ? 2 : 1) : 1;
+const ALIASES = {};   // nickname → the name used everywhere else, e.g. { "Kris":"Krysanne" }
+const canon = n => ALIASES[n] || n;
+
+/* =========================================================
+   LOADING THE GAMES, in priority order:
+   1. the Google Sheet (through its Apps Script), from sy-sheet or the group link
+   2. data/sheet.json overrides the built-in group link on the website
+   3. the sheet can't be reached: the last sheet read (sy-sheet-cache), with a 📴 Offline banner
+   4. data/games.json
+   5. a picked file when opened from file://
+   6. "own games" mode (Start fresh)
+   7. the load-failed panel
+   ========================================================= */
+const DATA_FILE = "data/games.json";
+const isGameList = l => Array.isArray(l) && l.every(g=>g && typeof g==="object" && Array.isArray(g.results));
+let BUILTIN_GAMES = null;
+const SHEET = { url:"", shared:false, active:false, version:"", error:"", warnings:[], offline:0 };
+// The group's Google Sheet script link. Empty until the group deploys its own sheet (see README);
+// data/sheet.json on the website overrides it.
+const GROUP_SHEET = "";
+let groupSheet = GROUP_SHEET;
+// only Google's script host (or this computer, for testing) ever receives the passphrase
+const sheetUrlOk = u => /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u) || /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(u);
+const sheetPass = () => store.get("sheet-key") || "";
+async function sheetCall(url, body, ms=20000){
+  if(!sheetUrlOk(url)) return { ok:false, error:"url", message:"That doesn't look like a Google Apps Script web app link (https://script.google.com/macros/s/…/exec)." };
+  const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), ms);
+  try{
+    // plain-text body: Apps Script can't answer the "preflight" request a JSON content type would trigger
+    const r = await fetch(url, { method:"POST", body:JSON.stringify(body), signal:ctl.signal });
+    return await r.json();
+  }catch(e){ return { ok:false, error:"network", message: e.name==="AbortError" ? "The sheet took too long to answer." : "Couldn't reach the sheet. Check the link and your connection." }; }
+  finally{ clearTimeout(timer); }
+}
+{
+  const local = store.getJSON("sheet");
+  try{
+    const r = await fetch("data/sheet.json", { cache:"no-cache" });
+    if(r.ok){ const j = await r.json(); if(j && typeof j.url === "string") groupSheet = j.url; }
+  }catch(e){ /* offline, or opened straight from a file: use the built-in link */ }
+  if(local && typeof local.url === "string") SHEET.url = local.url;          // "" means "not using a sheet here"
+  else if(groupSheet){ SHEET.url = groupSheet; SHEET.shared = true; }
+  if(SHEET.url && SHEET.url === groupSheet) SHEET.shared = true;
+}
+const sheetCache = () => { const c = store.getJSON("sheet-cache"); return c && c.url===SHEET.url && isGameList(c.games) ? c : null; };
+if(SHEET.url){
+  const cached = sheetCache();
+  // no signal at all: don't wait for the sheet, open the offline copy straight away
+  const res = navigator.onLine === false && cached ? { ok:false, error:"network", message:"No connection." }
+    : await sheetCall(SHEET.url, { action:"read", key:sheetPass() }, cached ? 8000 : 20000);
+  if(res.ok && isGameList(res.games)){
+    BUILTIN_GAMES = res.games; SHEET.active = true; SHEET.version = String(res.version||""); SHEET.warnings = Array.isArray(res.warnings) ? res.warnings : [];
+    store.setJSON("sheet-cache", { url:SHEET.url, at:Date.now(), version:SHEET.version, games:res.games });
+  }else{
+    SHEET.error = res.message || "The sheet didn't answer.";
+    if(res.error==="network" && cached){ BUILTIN_GAMES = cached.games; SHEET.offline = cached.at || 1; SHEET.version = String(cached.version||""); }
+  }
+}
+if(!BUILTIN_GAMES) try{
+  const r = await fetch(DATA_FILE, { cache:"no-cache" });
+  if(r.ok){ const list = await r.json(); if(isGameList(list)) BUILTIN_GAMES = list; }
+}catch(e){ /* offline without a saved copy, or the page was opened straight from a file */ }
+const OWN = store.get("own-data") === "1";       // "Start fresh": this browser keeps its own list
+const fromFile = location.protocol === "file:";
+if(!BUILTIN_GAMES && fromFile){ const l = store.getJSON("picked-data"); if(isGameList(l)) BUILTIN_GAMES = l; }
+if(!BUILTIN_GAMES && OWN) BUILTIN_GAMES = [];
+if(!BUILTIN_GAMES){
+  $("main").insertAdjacentHTML("afterbegin", `<div class="loadfail" role="alert"><b>The games couldn't be loaded.</b> ${fromFile
+    ? "This page was opened straight from a file, so the browser won't read <code>data/games.json</code> by itself. Choose the file below (it's in the <code>data</code> folder), or run <code>node tools/serve.mjs</code>."
+    : "Check your connection and refresh. If it keeps happening, <code>data/games.json</code> may be missing or broken (run <code>node tools/check.mjs</code>). You can also choose a copy of the file."}
+    <div class="btnrow" style="margin-top:10px"><label class="ghost">📂 Choose games.json<input type="file" accept=".json,application/json" hidden></label>
+    <button type="button" class="ghost" id="lfFresh">Start with no games</button> <span class="lferr muted"></span></div>
+    ${SHEET.error ? `<p class="note">The sheet didn't load: ${escHtml(SHEET.error)}</p>` : ""}</div>`);
+  const box = $("main .loadfail");
+  $("#lfFresh", box).onclick = () => { store.set("own-data","1"); store.setJSON("working-copy", { base:"own", games:[] }); location.reload(); };
+  BUILTIN_GAMES = await new Promise(resolve=>{
+    $("input", box).onchange = async ev=>{
+      const f = ev.target.files[0]; if(!f) return;
+      let list = null; try{ list = JSON.parse(await f.text()); }catch(e){}
+      if(!isGameList(list)){ $(".lferr", box).textContent = "That file isn't a games.json from this app."; ev.target.value = ""; return; }
+      if(fromFile) store.setJSON("picked-data", list);
+      box.remove(); resolve(list);
+    };
+  });
+}
+
+/* =========================================================
+   CLEAN GAME: the one shape every game is kept in (README "Data model")
+   typed text is shown inside the page's HTML, so characters that could be read as markup are stripped
+   ========================================================= */
+const plain = s => typeof s === "string" ? s.replace(/[<>"`]/g, "").trim() : "";
+const intOr = (v, lo, hi) => { const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v; return typeof n === "number" && isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : null; };
+const isoDate = d => {
+  d = plain(String(d ?? ""));
+  if(/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  const m = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(d);   // M/D/YY from older notes
+  if(m){ const y = m[3].length===2 ? "20"+m[3] : m[3]; return `${y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}`; }
+  return d;
+};
+function cleanResult(r){
+  const o = { name:plain(r.name), faction: FACTIONS[r.faction] ? r.faction : null, mat: MAT[r.mat] ? r.mat : null,
+              coins:intOr(r.coins,0,999), stars:intOr(r.stars,0,6) };
+  const pop = intOr(r.pop,0,18); if(pop!=null) o.pop = pop;
+  const power = intOr(r.power,0,16); if(power!=null) o.power = power;
+  if(r.coinsFrom && typeof r.coinsFrom === "object"){
+    const cf = {}; let any = false;
+    for(const k of ["stars","terr","res","bonus","hand"]){ const v = intOr(r.coinsFrom[k],0,999); cf[k] = v ?? 0; if(v!=null) any = true; }
+    if(any) o.coinsFrom = cf;
+  }
+  if(Array.isArray(r.cats)){ const c = r.cats.filter(k=>CAT[k]); if(c.length) o.cats = c; }
+  const combat = intOr(r.combat,0,99); if(combat!=null && combat>0) o.combat = combat;
+  if(Array.isArray(r.starLog)){ const l = r.starLog.filter(e=>Array.isArray(e) && intOr(e[0],1,99)!=null && CAT[e[1]]).map(e=>[intOr(e[0],1,99), e[1]]); if(l.length) o.starLog = l; }
+  const place = intOr(r.place,1,7); if(place!=null) o.place = place;
+  if(r.bot) o.bot = true;
+  return o;
+}
+function cleanGame(g){
+  const o = {};
+  if(g.id) o.id = plain(String(g.id));
+  o.date = isoDate(g.date);
+  const round = intOr(g.round,1,60); if(round!=null) o.round = round;
+  if(plain(g.ender)) o.ender = plain(g.ender);
+  if(plain(g.endTurn) && plain(g.endTurn) !== plain(g.ender)) o.endTurn = plain(g.endTurn);
+  o.exp = Array.isArray(g.exp) ? [...new Set(g.exp.filter(c=>EXP[c]))] : [];
+  if(BONUS[g.bonus]) o.bonus = g.bonus;
+  if(g.wind && typeof g.wind === "object"){
+    const a = (Array.isArray(g.wind.airship) ? g.wind.airship : []).map(plain).slice(0,2), res = plain(g.wind.res);
+    if(a.some(Boolean) || res){ o.wind = { airship:[a[0]||"", a[1]||""] }; if(res) o.wind.res = res; }
+  }
+  if(Array.isArray(g.fenris)){ const f = g.fenris.map(plain).filter(Boolean); if(f.length) o.fenris = f; }
+  if(g.automa) o.automa = true;
+  if(g.live) o.live = true;
+  if(g.partial === "winnerOnly" || g.partial === "unknownOrder") o.partial = g.partial;
+  if(g.sample) o.sample = true;
+  o.results = (g.results||[]).map(cleanResult).filter(r=>r.name);
+  if(plain(g.note)) o.note = plain(g.note).slice(0,500);
+  return o;
+}
+// games.json style: one game per line
+const gamesJson = list => "[\n" + list.map(g=>"  " + JSON.stringify(cleanGame(g))).join(",\n") + "\n]\n";
+
+/* =========================================================
+   WORKING COPY + SAVING
+   Games recorded or edited here are kept in this browser (sy-working-copy) first. With a sheet connected
+   they're then saved to the sheet, and the local copy is cleared once that works.
+   ========================================================= */
+const BUILTIN_IDS = new Set(BUILTIN_GAMES.map(g=>g.id).filter(Boolean));
+const hashText = s => { let h=5381; for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36); };
+const BASE = hashText(JSON.stringify(BUILTIN_GAMES.map(cleanGame)));
+// With a sheet, a working copy is kept even if the sheet has changed since (STALE), so nothing is lost;
+// saving it then asks before overwriting the newer sheet. A copy made offline is marked as belonging to the sheet.
+let STALE = false;
+function loadWorking(){
+  const w = store.getJSON("working-copy");
+  if(w && Array.isArray(w.games)){
+    if(w.base===BASE || OWN) return w.games;
+    if(SHEET.url && w.sheet === SHEET.url){ STALE = true; return w.games; }
+  }
+  return null;
+}
+// returns false when the browser has no room left
+function saveWorking(games){ return store.setJSON("working-copy", { base:BASE, sheet: SHEET.active || SHEET.offline ? SHEET.url : "", at:Date.now(), games:games.map(cleanGame) }); }
+const clearWorking = () => store.remove("working-copy");
+async function persist(list, { force=false, fromBanner=false }={}){
+  const before = store.get("working-copy");   // put back if the save is cancelled
+  if(!saveWorking(list)) return { ok:false, message:"This browser is out of storage space. Download games.json, then try again." };
+  keepStorage();
+  if(!SHEET.active){
+    if(SHEET.offline) flash.set("flash", "✔ Saved on this phone. It goes to the sheet when you're back online (⬆ Save to sheet).");
+    return { ok:true, local:true };
+  }
+  const res = await sheetWrite(list, force, fromBanner);
+  if(res.cancelled){ if(before===null) clearWorking(); else store.set("working-copy", before); return { ok:false, cancelled:true }; }
+  if(res.ok){ clearWorking(); flash.set("flash", "✔ Saved to the Google Sheet."); return { ok:true }; }
+  if(res.skipped){ flash.set("flash", "✔ Saved in this browser only. It isn't in the Google Sheet yet."); return { ok:true, kept:true }; }
+  flash.set("sheet-msg", res.message || "Couldn't save to the sheet.");
+  if(res.error==="conflict") flash.set("sheet-conflict", "1");
+  return { ok:true, kept:true, message:res.message };
+}
+async function sheetWrite(list, force, fromBanner){
+  let key = sheetPass();
+  if(!key){ key = await askPassphrase(fromBanner); if(key===null) return { ok:false, cancelled:true }; if(!key) return { ok:false, skipped:true }; }
+  const res = await sheetCall(SHEET.url, { action:"write", key, games:list.map(cleanGame), baseVersion:SHEET.version, force:!!force }, 45000);
+  if(res.error==="passphrase") store.remove("sheet-key");
+  return res;
+}
+// small password dialog (the passphrase is remembered on this device once it works)
+function askPassphrase(fromBanner){
+  return new Promise(resolve=>{
+    const box = document.createElement("div"); box.className = "lightbox"; box.id = "passBox"; box.setAttribute("role","dialog"); box.setAttribute("aria-label","Sheet passphrase");
+    box.innerHTML = `<form class="cbx" style="position:relative"><button type="button" class="iconbtn x" data-cancel aria-label="Cancel">✕</button>
+      <b class="serif" style="font-size:19px;padding-right:40px">Save to the Google Sheet?</b>
+      <p style="margin:0;color:var(--ink-2);font-size:14px">Enter the group's passphrase to add this to the shared sheet, so everyone sees it. It's remembered on this device.</p>
+      ${fromBanner ? "" : `<p style="margin:0;color:var(--ink-2);font-size:14px"><b>No passphrase?</b> That's fine: save in this browser only. It still shows in your stats, and the yellow banner can add it to the sheet later.</p>`}
+      <input type="password" autocomplete="current-password" aria-label="Passphrase" placeholder="${fromBanner ? "Passphrase" : "Passphrase (optional)"}" enterkeyhint="done">
+      <div class="btnrow" style="justify-content:flex-end"><button type="button" class="ghost" data-cancel style="margin-right:auto">Cancel</button>
+      ${fromBanner ? "" : `<button type="button" class="ghost" data-local>Save in this browser only</button>`}<button type="submit" class="primary">Save to sheet</button></div></form>`;
+    document.body.appendChild(box);
+    const inp = $("input", box), done = v => { box.remove(); resolve(v); };
+    $("form", box).onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if(v){ store.set("sheet-key", v); done(v); } else inp.focus(); };
+    $$("[data-cancel]", box).forEach(b=>b.onclick = ()=>done(null));
+    const local = $("[data-local]", box); if(local) local.onclick = ()=>done("");
+    box.addEventListener("click", e=>{ if(e.target===box) done(null); });
+    box.addEventListener("keydown", e=>{ if(e.key==="Escape") done(null); });
+    inp.focus();
+  });
+}
+const WORKING = loadWorking();
+const sameData = (a,b) => JSON.stringify(a.map(cleanGame)) === JSON.stringify(b.map(cleanGame));
+const HAS_CHANGES = !!WORKING && !sameData(WORKING, BUILTIN_GAMES);
+// GAMES: what every screen shows. Stored fields only; the computed ones live in GV (below).
+const GAMES = (WORKING || BUILTIN_GAMES).map(cleanGame);
+const SAMPLE = GAMES.some(g=>g.sample);
+const stored = () => GAMES.map(g=>cleanGame(g));
+const byDate = (a,b) => (a.date||"").localeCompare(b.date||"");
+function insertByDate(list, g){ const i = list.findIndex(x => (x.date||"") > (g.date||"")); if(i<0) list.push(g); else list.splice(i,0,g); return list; }
+
+/* =========================================================
+   COMPUTE: turns, finishing places, ratings, stats
+   ========================================================= */
+// Turn rule: the game stops the moment the 6th star goes down, so players at or before the player
+// whose turn it was took R turns, and players after them took R − 1.
+function prep(g, i){
+  const rows = g.results.map((r, s) => ({ ...r, name:canon(r.name), seat:s+1, matOrd: MAT[r.mat]?.ord ?? null }));
+  const endName = canon(g.endTurn || g.ender || "");
+  const endIdx = rows.findIndex(r=>r.name===endName);
+  if(g.round && endIdx >= 0) rows.forEach((r, s) => { r.turns = s <= endIdx ? g.round : g.round - 1; });
+  if(g.partial === "winnerOnly"){
+    const w = rows.filter(r=>r.coins!=null).sort((a,b)=>b.coins-a.coins)[0];
+    rows.forEach(r=>{ r.place = r===w ? 1 : null; });
+  }else if(g.partial === "unknownOrder"){
+    rows.forEach(r=>{ r.place = null; });
+  }else{
+    rows.forEach(r=>{
+      r.place = r.coins==null ? null : 1 + rows.filter(o => o.coins!=null && (o.coins > r.coins || (o.coins===r.coins && o.place!=null && r.place!=null && o.place < r.place))).length;
+    });
+  }
+  rows.forEach(r=>{
+    r.won = r.place === 1;
+    if(r.coins!=null && r.turns) r.cpt = r.coins / r.turns;
+    r.tier = tierOf(r.pop);
+    r.combatWins = r.combat ?? (r.cats ? r.cats.filter(c=>c==="combat").length : null);
+  });
+  const humans = rows.filter(r=>!r.bot);
+  return { g, n:i+1, rows, humans, endIdx, ender: canon(g.ender||""), date:g.date,
+    winner: rows.find(r=>r.won) || null, complete: !g.partial, hasTurns: !!(g.round && endIdx>=0),
+    rated: !g.automa && g.partial !== "unknownOrder" && humans.filter(r=>r.place!=null).length >= 1 && humans.length >= 2 };
+}
+const GV = GAMES.map(prep);
+
+// ---- ratings: TrueSkill (simplified), as in Rising Sun ----
+// Each player has a skill estimate mu and an uncertainty sigma; the shown rating is mu − 2σ: "skill we're
+// ~97.5% sure you have at least". It starts at 25 − 2×8.33 = 8.3 and rises as you prove yourself.
+const TS = { MU0:25, SIG0:25/3, Z:2 }; TS.BETA = TS.SIG0/2; TS.TAU = TS.SIG0/100;
+const tsPdf = x => Math.exp(-x*x/2)/Math.sqrt(2*Math.PI);
+const tsCdf = x => { const t=1/(1+0.2316419*Math.abs(x)), d=0.3989423*Math.exp(-x*x/2); const p=d*t*(0.3193815+t*(-0.3565638+t*(1.781478+t*(-1.821256+t*1.330274)))); return x>0?1-p:p; };
+const tsV = t => tsPdf(t)/Math.max(tsCdf(t),1e-12), tsW = t => { const v=tsV(t); return v*(v+t); };
+const PROVISIONAL = 2;   // 2+ rated games earns a rank; fewer = Drifter
+function standings(gvs){
+  const P = {};
+  const get = n => P[n] ??= { name:n, mu:TS.MU0, sig:TS.SIG0, elo:TS.MU0-TS.Z*TS.SIG0, games:0, wins:0, coins:[], turns:[], cptC:0, cptT:0, factions:{}, last:null };
+  for(const v of gvs){
+    if(!v.rated) continue;
+    const rows = v.humans;
+    rows.forEach(r=>{
+      const p = get(r.name); p.games++; if(r.won) p.wins++;
+      if(v.complete && r.coins!=null) p.coins.push(r.coins);
+      if(r.turns) p.turns.push(r.turns);
+      if(v.complete && r.coins!=null && r.turns){ p.cptC += r.coins; p.cptT += r.turns; }
+      if(r.faction) p.factions[r.faction] = (p.factions[r.faction]||0) + 1;
+    });
+    // split the game into winner/loser pairs, apply the two-player update to each, scaled so the game counts once
+    const pairs = [];
+    if(v.g.partial === "winnerOnly"){ const w = rows.find(r=>r.won); if(w) rows.forEach(r=>{ if(r!==w) pairs.push([w.name, r.name]); }); }
+    else for(let i=0;i<rows.length;i++) for(let j=i+1;j<rows.length;j++){
+      const a=rows[i], b=rows[j];
+      if(a.place!=null && b.place!=null && a.place!==b.place) pairs.push(a.place<b.place ? [a.name,b.name] : [b.name,a.name]);
+    }
+    if(!pairs.length) continue;
+    const names = [...new Set(pairs.flat())];
+    const shownBefore = Object.fromEntries(names.map(n=>[n,P[n].elo]));
+    names.forEach(n=>{ const p=P[n]; p.sig = Math.sqrt(p.sig**2 + TS.TAU**2); });
+    const before = Object.fromEntries(names.map(n=>[n,{mu:P[n].mu, sig:P[n].sig}])), dmu={}, sf={}, k=1/Math.max(1, rows.length-1);
+    pairs.forEach(([w,l])=>{
+      const A=before[w], B=before[l], c=Math.sqrt(2*TS.BETA**2+A.sig**2+B.sig**2), t=(A.mu-B.mu)/c;
+      dmu[w]=(dmu[w]||0)+k*A.sig**2/c*tsV(t);  dmu[l]=(dmu[l]||0)-k*B.sig**2/c*tsV(t);
+      sf[w]=(sf[w]||1)*(1-k*A.sig**2/c**2*tsW(t)); sf[l]=(sf[l]||1)*(1-k*B.sig**2/c**2*tsW(t));
+    });
+    names.forEach(n=>{ const p=P[n]; p.mu += dmu[n]||0; p.sig *= Math.sqrt(Math.max(sf[n]||1, 0.01)); p.elo = p.mu - TS.Z*p.sig; p.last = { n:v.n, delta:p.elo - shownBefore[n] }; });
+  }
+  const list = Object.values(P).map(p=>({ ...p, avgCoins:mean(p.coins), avgTurns:mean(p.turns), cpt: p.cptT ? p.cptC/p.cptT : null,
+    prov: p.games < PROVISIONAL, fav: Object.entries(p.factions).sort((a,b)=>b[1]-a[1])[0]?.[0] || null })).sort((a,b)=>b.elo-a.elo || b.wins-a.wins);
+  const top = list.find(p=>!p.prov);
+  list.forEach(p=> p.rank = rankFor(p, p===top));
+  return list;
+}
+/* ---------- rank titles (a dieselpunk 1920s countryside, original names) ---------- */
+const RANKS = [
+  { key:"marshal",  name:"Iron Marshal", color:"#8a5a12", min:null, desc:"The single highest-rated regular." },
+  { key:"captain",  name:"Captain",      color:"#9b3d26", min:17,   desc:"Rating 17+. Commands the mechs." },
+  { key:"foreman",  name:"Foreman",      color:"#36618f", min:14,   desc:"Rating 14–17. Runs the factory floor." },
+  { key:"mechanic", name:"Mechanic",     color:"#4b6b33", min:11,   desc:"Rating 11–14. Keeps the engines turning." },
+  { key:"hand",     name:"Field Hand",   color:"#6e6252", min:-Infinity, desc:"Below 11. Works the land… for now." },
+  { key:"drifter",  name:"Drifter",      color:"#57514a", min:null, desc:"Fewer than 2 rated games. No rank yet." },
+];
+const RANK = Object.fromEntries(RANKS.map(r=>[r.key,r]));
+function rankFor(p, isTop){
+  if(p.prov) return RANK.drifter;
+  if(isTop) return RANK.marshal;
+  return [RANK.captain, RANK.foreman, RANK.mechanic, RANK.hand].find(t=>p.elo>=t.min);
+}
+const seal = r => `<span class="seal" style="background:${r.color}" title="${escHtml(r.desc)}">${escHtml(r.name)}</span>`;
+const PLAYERS = standings(GV);
+
+/* ---------- faction emblems: original roundels with the faction's initial ---------- */
+function emblem(f, size=24){
+  const F = FACTIONS[f]; if(!F) return `<svg class="emb" width="${size}" height="${size}" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" style="fill:var(--card-2);stroke:var(--line)" stroke-width="2"/></svg>`;
+  return `<svg class="emb" width="${size}" height="${size}" viewBox="0 0 40 40" role="img" aria-label="${f}"><circle cx="20" cy="20" r="19" fill="${F.color}"/>`
+    + `<circle cx="20" cy="20" r="15.5" fill="none" stroke="${F.ink}" stroke-opacity=".45" stroke-width="1.2"/>`
+    + `<path d="M20 4.5 l1.6 3 h-3.2z M20 35.5 l1.6 -3 h-3.2z M4.5 20 l3 1.6 v-3.2z M35.5 20 l-3 1.6 v-3.2z" fill="${F.ink}" fill-opacity=".55"/>`
+    + `<text x="20" y="25.5" text-anchor="middle" font-family="Rockwell,Georgia,serif" font-weight="700" font-size="16" fill="${F.ink}">${f[0]}</text></svg>`;
+}
+const fm = r => [r.faction, r.mat ? `${r.mat} ${MAT[r.mat]?.num ?? ""}`.trim() : ""].filter(Boolean).join(" · ");
+
+/* =========================================================
+   TOOLTIPS: any element with data-tip (hover, focus, or tap on phones)
+   ========================================================= */
+{
+  const tip = document.createElement("div"); tip.className = "tip"; tip.hidden = true; tip.setAttribute("role","tooltip"); document.body.appendChild(tip);
+  let cur = null;
+  const show = (el, x, y) => {
+    cur = el; tip.textContent = el.dataset.tip; tip.style.whiteSpace = "pre-line"; tip.hidden = false;
+    const r = el.getBoundingClientRect(), tw = tip.offsetWidth, th = tip.offsetHeight;
+    const px = x ?? (r.left + r.width/2), py = y ?? r.top;
+    tip.style.left = Math.max(6, Math.min(innerWidth - tw - 6, px - tw/2)) + "px";
+    tip.style.top = (py - th - 10 < 6 ? py + 18 : py - th - 10) + "px";
+  };
+  const hide = () => { tip.hidden = true; cur = null; };
+  document.addEventListener("pointerover", e => { if(e.pointerType==="touch") return; const el = e.target.closest?.("[data-tip]"); if(el) show(el, e.clientX, e.clientY); else if(cur) hide(); });
+  document.addEventListener("pointermove", e => { if(cur && e.pointerType!=="touch") show(cur, e.clientX, e.clientY); });
+  document.addEventListener("pointerdown", e => { if(e.pointerType!=="touch") return; const el = e.target.closest?.("[data-tip]"); if(el && el!==cur) show(el); else hide(); });
+  document.addEventListener("focusin", e => { const el = e.target.closest?.("[data-tip]"); if(el) show(el); });
+  document.addEventListener("focusout", hide);
+  addEventListener("scroll", hide, { passive:true });
+}
+const tipAttr = s => `data-tip="${escHtml(s)}" tabindex="0"`;
+
+/* =========================================================
+   STATS SCREEN
+   ========================================================= */
+const completeGV = GV.filter(v=>v.complete);
+const turnGV = GV.filter(v=>v.hasTurns);
+// pick(): the best value and everyone who shares it. Returns null when there's nothing to compare,
+// so every award copes with 0, 1 or 2 games.
+function pick(items, val, dir="max"){
+  const scored = items.map(it=>({ it, v:val(it) })).filter(x=>x.v!=null && isFinite(x.v));
+  if(!scored.length) return null;
+  const best = dir==="max" ? Math.max(...scored.map(x=>x.v)) : Math.min(...scored.map(x=>x.v));
+  return { value:best, items: scored.filter(x=>Math.abs(x.v-best) < 1e-9).map(x=>x.it) };
+}
+const names = list => { const n = [...new Set(list)]; return n.length <= 2 ? n.join(" & ") : n.slice(0,-1).join(", ") + " & " + n.at(-1); };
+
+function renderTiles(){
+  const el = $("#tiles");
+  const people = new Set(GV.flatMap(v=>v.humans.map(r=>r.name)));
+  const first = GV[0]?.date, tiles = [];
+  tiles.push({ lbl:"Games played", val:String(GV.length), det: GV.length ? `${people.size} players · since ${fmtShort(first)}` : "None yet" });
+  const wins = GV.filter(v=>!v.g.automa).map(v=>v.winner && v.winner.turns ? { v, r:v.winner } : null).filter(Boolean);
+  const fast = pick(wins, x=>x.r.turns, "min");
+  if(fast){
+    const f = fast.items.sort((a,b)=>b.r.coins-a.r.coins)[0];
+    tiles.push({ lbl:"Fastest win", val:`${f.r.turns} turns`, det:`${escHtml(f.r.name)} · ${escHtml(fm(f.r))} · ${f.r.coins} coins, game ${f.v.n}` });
+  }else tiles.push({ lbl:"Fastest win", val:"–", det:"Needs a game with its final round and ender" });
+  const rounds = turnGV.map(v=>v.g.round);
+  const turnsEach = turnGV.flatMap(v=>v.humans.map(r=>r.turns));
+  tiles.push({ lbl:"Average game", val: rounds.length ? `${fmt1(mean(rounds))} rounds` : "–", det: rounds.length ? `≈ ${fmt1(mean(turnsEach))} turns each · ${rounds.length} game${rounds.length===1?"":"s"}` : "Record a game's final round to see this" });
+  const pace = paceTrend();
+  tiles.push({ lbl:"Getting faster?", val: pace ? (pace.diff > 0.5 ? `<span class="trend-up">Yes ▼</span>` : pace.diff < -0.5 ? `<span class="trend-down">Slower ▲</span>` : "Steady") : "–",
+    det: pace ? `${Math.abs(pace.diff) > 0.5 ? `${fmt1(Math.abs(pace.diff))} ${pace.diff > 0 ? "fewer" : "more"} rounds a game. ` : ""}Last ${pace.k} games avg ${fmt1(pace.late)} rounds, first ${pace.k} avg ${fmt1(pace.early)}` : "Needs 4 games with a final round" });
+  el.innerHTML = tiles.map(t=>`<div class="tile"><div class="lbl">${t.lbl}</div><div class="val num">${t.val}</div><div class="det">${t.det}</div></div>`).join("");
+}
+function paceTrend(){
+  const r = turnGV.map(v=>v.g.round); if(r.length < 4) return null;
+  const k = Math.floor(r.length/2), early = mean(r.slice(0,k)), late = mean(r.slice(-k));
+  return { k, early, late, diff: early - late };
+}
+
+/* ---------- leaderboard (with "standings after game N") ---------- */
+let boardN = GV.length, boardTimer = null;
+function renderBoard(){
+  const list = boardN === GV.length ? PLAYERS : standings(GV.slice(0, boardN));
+  const prev = boardN > 1 ? standings(GV.slice(0, boardN-1)) : [];
+  const prevPos = Object.fromEntries(prev.map((p,i)=>[p.name,i]));
+  const v = GV[boardN-1];
+  $("#boardSub").textContent = GV.length ? `after game ${boardN}${v?.date ? " · " + fmtDate(v.date) : ""}` : "";
+  $("#boardAtLbl").textContent = GV.length ? `Standings after game ${boardN} of ${GV.length}` : "Standings";
+  if(!list.length){ $("#board").innerHTML = `<tbody><tr><td class="muted">No rated games yet.</td></tr></tbody>`; return; }
+  $("#board").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="r">Rating</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Avg coins</th><th class="r">Avg turns</th><th class="r">Coins / turn</th><th>Rank</th></tr></thead><tbody>`
+    + list.map((p,i)=>{
+      const moved = p.name in prevPos ? prevPos[p.name] - i : null;
+      const mv = boardN>1 && v && v.humans.some(r=>r.name===p.name) && p.last && p.last.n===v.n
+        ? ` <span class="${p.last.delta>=0?"trend-up":"trend-down"}" style="font-size:12px" title="Change in game ${v.n}">${p.last.delta>=0?"▲":"▼"}${fmt1(Math.abs(p.last.delta))}</span>` : "";
+      return `<tr class="${p.prov?"thin":""}"><td class="num">${i+1}${moved>0?` <span class="trend-up" style="font-size:11px" title="Up ${moved}">↑</span>`:""}</td>
+        <td><span class="who">${emblem(p.fav,22)}<b>${escHtml(p.name)}</b></span></td><td class="r num"><b>${fmt1(p.elo)}</b>${mv}</td>
+        <td class="r num">${p.games}</td><td class="r num">${p.wins}</td><td class="r num">${fmt0(p.avgCoins)}</td><td class="r num">${fmt1(p.avgTurns)}</td>
+        <td class="r num">${p.cpt==null?"–":p.cpt.toFixed(2)}</td><td>${seal(p.rank)}</td></tr>`;
+    }).join("") + `</tbody>`;
+}
+function setupBoard(){
+  const range = $("#boardAt"), play = $("#boardPlay");
+  range.max = Math.max(1, GV.length); range.value = boardN = Math.max(1, GV.length);
+  range.disabled = GV.length < 2; play.disabled = GV.length < 2;
+  range.oninput = () => { boardN = +range.value; renderBoard(); };
+  const stop = () => { clearInterval(boardTimer); boardTimer = null; play.textContent = "▶ Replay the season"; };
+  play.onclick = () => {
+    if(boardTimer){ stop(); return; }
+    boardN = 1; range.value = 1; renderBoard(); play.textContent = "⏸ Pause";
+    boardTimer = setInterval(()=>{ if(boardN >= GV.length){ stop(); return; } boardN++; range.value = boardN; renderBoard(); }, 900);
+  };
+  renderBoard();
+}
+
+/* ---------- charts (SVG; colors are CSS variables so day/night switch without redrawing) ---------- */
+const svgEl = (w,h,inner,label) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escHtml(label)}">${inner}</svg>`;
+const niceStep = span => span <= 8 ? 1 : span <= 16 ? 2 : span <= 40 ? 5 : 10;
+function renderPace(){
+  const box = $("#paceChart"), pts = turnGV.map(v=>({ v, y:v.g.round }));
+  if(pts.length < 2){ $("#paceCard").hidden = pts.length===0; box.innerHTML = `<p class="muted">The chart appears after 2 games with a final round.</p>`; $("#paceLegend").innerHTML = ""; $("#paceTable").innerHTML = ""; return; }
+  $("#paceCard").hidden = false;
+  const avg = pts.map((p,i)=>mean(pts.slice(Math.max(0,i-2), i+1).map(q=>q.y)));
+  const cw = Math.max(300, box.clientWidth || 600), W = Math.max(cw, pts.length*36 + 70), H = 230, m = { t:16, r:46, b:36, l:38 };
+  const lo = Math.max(0, Math.floor(Math.min(...pts.map(p=>p.y)) - 2)), hi = Math.ceil(Math.max(...pts.map(p=>p.y)) + 2);
+  const step = niceStep(hi-lo), y0 = Math.floor(lo/step)*step, y1 = Math.ceil(hi/step)*step;
+  const X = i => m.l + (pts.length===1 ? 0 : i * (W-m.l-m.r) / (pts.length-1)), Y = v => m.t + (y1 - v) * (H-m.t-m.b) / (y1-y0);
+  let g = "";
+  for(let v=y0; v<=y1; v+=step) g += `<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${m.l-8}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const every = Math.max(1, Math.ceil(56 / ((W-m.l-m.r)/Math.max(1,pts.length-1))));
+  pts.forEach((p,i)=>{ if(i % every === 0 || i===pts.length-1) g += `<text class="tk" x="${X(i)}" y="${H-12}" text-anchor="middle">${escHtml(fmtShort(p.v.date))}</text>`; });
+  g += `<path d="${avg.map((a,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(a).toFixed(1)}`).join(" ")}" style="fill:none;stroke:var(--s2)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g += `<text class="lab" x="${X(pts.length-1)+8}" y="${Y(avg.at(-1))+4}">${fmt1(avg.at(-1))}</text>`;
+  pts.forEach((p,i)=>{
+    const w = p.v.winner;
+    g += `<circle cx="${X(i)}" cy="${Y(p.y)}" r="5" style="fill:var(--s1);stroke:var(--card)" stroke-width="2"/>`
+      + `<circle cx="${X(i)}" cy="${Y(p.y)}" r="15" fill="transparent" ${tipAttr(`Game ${p.v.n} · ${fmtDate(p.v.date)}\nFinal round ${p.y}${w ? `\nWon by ${w.name} (${w.coins} coins)` : ""}\n3-game average ${fmt1(avg[i])}`)}/>`;
+  });
+  box.innerHTML = svgEl(W, H, g, "Final round of each game over time, with a 3-game average");
+  $("#paceLegend").innerHTML = `<span><i class="dot" style="background:var(--s1)"></i>Final round</span><span><i class="line" style="background:var(--s2)"></i>3-game average</span>`;
+  $("#paceTable").innerHTML = `<table class="t"><thead><tr><th>Game</th><th>Date</th><th class="r">Final round</th><th class="r">3-game avg</th><th>Winner</th></tr></thead><tbody>${pts.map((p,i)=>`<tr><td>${p.v.n}</td><td>${fmtDate(p.v.date)}</td><td class="r">${p.y}</td><td class="r">${fmt1(avg[i])}</td><td>${escHtml(p.v.winner?.name||"–")}</td></tr>`).join("")}</tbody></table>`;
+}
+
+const COIN_PARTS = [["stars","Stars","--s1"],["terr","Territories","--s2"],["res","Resources","--s3"],["bonus","Structure bonus","--s4"],["hand","Coins in hand","--s5"]];
+function renderCoins(){
+  const by = {};
+  GV.forEach(v=>v.humans.forEach(r=>{ if(r.coinsFrom){ (by[r.name] ??= []).push(r.coinsFrom); } }));
+  const rows = Object.entries(by).map(([name, list])=>{ const avg = Object.fromEntries(COIN_PARTS.map(([k])=>[k, mean(list.map(c=>c[k]||0))])); return { name, n:list.length, avg, total: COIN_PARTS.reduce((s,[k])=>s+avg[k],0) }; }).sort((a,b)=>b.total-a.total);
+  const box = $("#coinsChart");
+  if(!rows.length){ box.innerHTML = `<p class="muted">Add the coin breakdown when recording (under "add details") to see this.</p>`; $("#coinsLegend").innerHTML=""; $("#coinsTable").innerHTML=""; return; }
+  const W = Math.max(320, box.clientWidth || 600), lw = 86, vw = 40, bar = 20, rh = 34, H = rows.length*rh + 8;
+  const max = Math.max(...rows.map(r=>r.total)), sc = (W - lw - vw - 8) / max;
+  let g = "";
+  rows.forEach((r,i)=>{
+    const y = 4 + i*rh + (rh-bar)/2; let x = lw;
+    g += `<text class="lab" x="${lw-8}" y="${y+bar/2+4}" text-anchor="end">${escHtml(r.name.length>11 ? r.name.slice(0,10)+"…" : r.name)}</text>`;
+    const parts = COIN_PARTS.filter(([k])=>r.avg[k] > 0);
+    parts.forEach(([k,label,cv], j)=>{
+      const full = r.avg[k]*sc, w = Math.max(1, full - (j<parts.length-1 ? 2 : 0)), last = j===parts.length-1;
+      const tip = tipAttr(`${r.name} · ${label}\n${fmt1(r.avg[k])} coins on average (${Math.round(r.avg[k]/r.total*100)}%)\n${r.n} game${r.n===1?"":"s"} with a breakdown`);
+      g += last && w > 5
+        ? `<path d="M${x} ${y} h${w-4} a4 4 0 0 1 4 4 v${bar-8} a4 4 0 0 1 -4 4 h${-(w-4)}z" style="fill:var(${cv})" ${tip}/>`
+        : `<rect x="${x}" y="${y}" width="${w}" height="${bar}" style="fill:var(${cv})" ${tip}/>`;
+      x += full;
+    });
+    g += `<text class="lab num" x="${x+6}" y="${y+bar/2+4}">${fmt0(r.total)}</text>`;
+  });
+  box.innerHTML = svgEl(W, H, g, "Average coins per game by source, per player");
+  $("#coinsLegend").innerHTML = COIN_PARTS.map(([,l,cv])=>`<span><i style="background:var(${cv})"></i>${l}</span>`).join("");
+  $("#coinsTable").innerHTML = `<table class="t"><thead><tr><th>Player</th>${COIN_PARTS.map(([,l])=>`<th class="r">${l}</th>`).join("")}<th class="r">Total</th><th class="r">Games</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${escHtml(r.name)}</td>${COIN_PARTS.map(([k])=>`<td class="r">${fmt1(r.avg[k])}</td>`).join("")}<td class="r"><b>${fmt1(r.total)}</b></td><td class="r">${r.n}</td></tr>`).join("")}</tbody></table>`;
+}
+
+/* ---------- factions, mats, faction × mat ---------- */
+const FEW = 3;
+function groupStats(keyOf){
+  const S = {};
+  GV.forEach(v=>v.humans.forEach(r=>{
+    const k = keyOf(r); if(!k) return;
+    const s = S[k] ??= { games:0, wins:0, coins:[], turns:[] };
+    if(v.g.partial === "unknownOrder") return;
+    s.games++; if(r.won) s.wins++;
+    if(v.complete && r.coins!=null) s.coins.push(r.coins);
+    if(r.turns) s.turns.push(r.turns);
+  }));
+  return S;
+}
+const statRow = (label, s) => `<tr class="${!s || s.games < FEW ? "thin" : ""}"><td>${label}</td><td class="r num">${s?.games||0}</td><td class="r num">${s?.wins||0}</td><td class="r num">${s?.games ? pct(s.wins, s.games) : "–"}</td><td class="r num">${fmt0(mean(s?.coins||[]))}</td><td class="r num">${fmt1(mean(s?.turns||[]))}</td></tr>`;
+const statHead = first => `<thead><tr><th>${first}</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th><th class="r">Avg coins</th><th class="r">Avg turns</th></tr></thead>`;
+function renderFactionMat(){
+  const F = groupStats(r=>r.faction), M = groupStats(r=>r.mat);
+  const fl = FACTION_NAMES.filter(f=>F[f]).sort((a,b)=>F[b].games-F[a].games || a.localeCompare(b));
+  const unplayed = FACTION_NAMES.filter(f=>!F[f]);
+  $("#factionTable").innerHTML = fl.length ? `<table class="t">${statHead("Faction")}<tbody>${fl.map(f=>statRow(`<span class="who">${emblem(f,22)}${f}</span>`, F[f])).join("")}</tbody></table>${unplayed.length?`<p class="note">Not played yet: ${unplayed.join(", ")}.</p>`:""}` : `<p class="muted">No games yet.</p>`;
+  $("#matTable").innerHTML = GV.length ? `<table class="t">${statHead("Mat")}<tbody>${MATS.filter(m=>M[m.name] || !m.exp).map(m=>statRow(`<b>${m.num}</b> ${m.name}`, M[m.name])).join("")}</tbody></table>` : `<p class="muted">No games yet.</p>`;
+  const C = groupStats(r=>r.faction && r.mat ? r.faction+"|"+r.mat : null);
+  const mats = MATS.filter(m=>M[m.name]);
+  if(!fl.length || !mats.length){ $("#gridTable").innerHTML = `<p class="muted">No games yet.</p>`; return; }
+  $("#gridTable").innerHTML = `<table class="t grid-mx"><thead><tr><th></th>${mats.map(m=>`<th class="r" title="${m.name}">${m.num}<br><span style="font-weight:400;text-transform:none">${m.name.slice(0,5)}</span></th>`).join("")}</tr></thead><tbody>`
+    + fl.map(f=>`<tr><td><span class="who">${emblem(f,20)}${f}</span></td>${mats.map(m=>{
+      const s = C[f+"|"+m.name];
+      if(!s || !s.games) return `<td class="c none">·</td>`;
+      const banned = isBanned(f, m.name) ? " · commonly banned combo" : "";
+      const tip = tipAttr(`${f} + ${m.name}: ${s.wins} win${s.wins===1?"":"s"} in ${s.games} game${s.games===1?"":"s"}${s.coins.length?`\nAvg ${fmt0(mean(s.coins))} coins`:""}${banned}`);
+      if(s.games < 2) return `<td class="c few" ${tip}>${s.wins}/${s.games}</td>`;
+      return `<td class="c" ${tip} style="background:color-mix(in srgb, var(--s1) ${Math.round(12 + 50*s.wins/s.games)}%, transparent)">${s.wins}/${s.games}</td>`;
+    }).join("")}</tr>`).join("") + `</tbody></table><p class="note">Shading shows the win rate once a pairing has 2+ games. ${BANNED.map(b=>b.join(" + ")).join(" and ")} are commonly banned in competitive play.</p>`;
+}
+
+/* ---------- ending vs. winning ---------- */
+function renderEnding(){
+  const T = [];
+  const withEnder = GV.filter(v=>v.complete && !v.g.automa && v.ender && v.rows.some(r=>r.name===v.ender));
+  const enderWon = withEnder.filter(v=>v.rows.find(r=>r.name===v.ender)?.won).length;
+  T.push({ lbl:"The ender won", val: withEnder.length ? pct(enderWon, withEnder.length) : "–", det: withEnder.length ? `${enderWon} of ${withEnder.length} games: placing the 6th star isn't everything` : "Needs games with an ender" });
+  const wp = GV.filter(v=>v.complete && !v.g.automa && v.winner && v.winner.pop!=null);
+  const topWon = wp.filter(v=>v.winner.pop >= 13).length;
+  T.push({ lbl:"Winner had 13+ popularity", val: wp.length ? pct(topWon, wp.length) : "–", det: wp.length ? `${topWon} of ${wp.length} games · winners averaged ${fmt1(mean(wp.map(v=>v.winner.pop)))} popularity` : "Record end popularity to see this" });
+  const fs = GV.filter(v=>v.complete && !v.g.automa && v.humans.length>=2 && v.rows[0] && !v.rows[0].bot);
+  const firstWon = fs.filter(v=>v.rows[0].won).length;
+  T.push({ lbl:"First player won", val: fs.length ? pct(firstWon, fs.length) : "–", det: fs.length ? `${firstWon} of ${fs.length} games (the lowest mat goes first)` : "No games yet" });
+  $("#endTiles").innerHTML = T.map(t=>`<div class="tile"><div class="lbl">${t.lbl}</div><div class="val num">${t.val}</div><div class="det">${t.det}</div></div>`).join("");
+}
+
+/* ---------- star timeline ---------- */
+const liveGV = GV.filter(v=>v.rows.some(r=>r.starLog?.length));
+function renderStarTiles(){
+  const firsts = liveGV.flatMap(v=>v.humans.filter(r=>r.starLog?.length).map(r=>r.starLog[0][0]));
+  const sixth = liveGV.flatMap(v=>v.humans.filter(r=>r.starLog?.length===6).map(r=>({ v, r, t:r.starLog[5][0] })));
+  const fast = pick(sixth, x=>x.t, "min");
+  const T = [
+    { lbl:"First star, on average", val: firsts.length ? `turn ${fmt1(mean(firsts))}` : "–", det: firsts.length ? `each player's first star · ${liveGV.length} live-counted game${liveGV.length===1?"":"s"}` : "Use the live counter to log stars" },
+    { lbl:"6th star, on average", val: sixth.length ? `turn ${fmt1(mean(sixth.map(x=>x.t)))}` : "–", det: sixth.length ? `the turn the game ended` : "–" },
+    { lbl:"Fastest 6 stars", val: fast ? `turn ${fast.value}` : "–", det: fast ? escHtml(names(fast.items.map(x=>x.r.name))) + ` · ${escHtml(fm(fast.items[0].r))}` : "–" },
+  ];
+  $("#starTiles").innerHTML = T.map(t=>`<div class="tile"><div class="lbl">${t.lbl}</div><div class="val num">${t.val}</div><div class="det">${t.det}</div></div>`).join("");
+}
+function renderTimeline(){
+  const sel = $("#tlGame"), card = $("#timelineCard");
+  if(!liveGV.length){ card.querySelector(".chart").innerHTML = `<p class="muted">Games recorded with the ⏱ live counter show when each star went down.</p>`; sel.parentElement.hidden = true; $("#tlTable").innerHTML=""; renderStarTiles(); return; }
+  sel.parentElement.hidden = false;
+  if(!sel.options.length) sel.innerHTML = [...liveGV].reverse().map(v=>`<option value="${v.n}">Game ${v.n} · ${fmtDate(v.date)} · ${v.rows.map(r=>r.name).join(", ")}</option>`).join("");
+  sel.onchange = renderTimeline;
+  const v = GV[+sel.value - 1] || liveGV.at(-1), R = v.g.round || Math.max(...v.rows.flatMap(r=>(r.starLog||[]).map(e=>e[0])), 1);
+  const box = $("#tlChart"), W = Math.max(320, box.clientWidth || 600), lw = 86, rw = 78, rh = 40, m = { t:8, b:30 }, H = m.t + v.rows.length*rh + m.b;
+  const X = t => lw + (t-1) * (W-lw-rw) / Math.max(1, R-1);
+  let g = "";
+  const step = R > 20 ? 5 : R > 10 ? 2 : 1;
+  // ticks on round multiples, plus the final round when it isn't crowded by the last one
+  const ticks = []; for(let t=step; t<=R; t+=step) ticks.push(t); if(step===1 || !ticks.length) ticks.unshift(1);
+  if(ticks.at(-1) !== R){ if(X(R) - X(ticks.at(-1)) < 26) ticks.pop(); ticks.push(R); }
+  for(const t of new Set(ticks)) g += `<line class="ax" x1="${X(t)}" x2="${X(t)}" y1="${m.t}" y2="${H-m.b}"/><text class="tk" x="${X(t)}" y="${H-10}" text-anchor="middle">${t}</text>`;
+  v.rows.forEach((r,i)=>{
+    const y = m.t + i*rh + rh/2;
+    g += `<line class="ax" x1="${lw}" x2="${W-rw}" y1="${y}" y2="${y}"/>`;
+    g += `<text class="lab" x="${lw-8}" y="${y+4}" text-anchor="end">${escHtml(r.name.length>11?r.name.slice(0,10)+"…":r.name)}</text>`;
+    const seen = {};
+    (r.starLog||[]).forEach(([t,c], k)=>{
+      const off = (seen[t] = (seen[t]||0) + 1) - 1, cy = y - 6 + off*12 - (off?0:0), six = k===5;
+      g += `<circle cx="${X(t)}" cy="${off ? y+6 : (r.starLog.filter(e=>e[0]===t).length>1 ? y-6 : y)}" r="${six?7:5}" style="fill:var(--s1);stroke:var(--card)" stroke-width="2" ${tipAttr(`${r.name} · star ${k+1}\n${CAT[c]?.label||c} · turn ${t}`)}/>`;
+    });
+    const n = (r.starLog||[]).length;
+    g += `<text class="lab num" x="${W-rw+10}" y="${y+4}">${n}★${r.turns ? ` · ${r.turns} t` : ""}</text>`;
+  });
+  box.innerHTML = svgEl(W, H, g, `When each player placed their stars in game ${v.n}`);
+  $("#tlTable").innerHTML = `<table class="t"><thead><tr><th>Player</th><th class="r">Turns</th><th>Stars (turn · category)</th></tr></thead><tbody>${v.rows.map(r=>`<tr><td>${escHtml(r.name)}</td><td class="r">${r.turns??"–"}</td><td style="white-space:normal">${(r.starLog||[]).map(([t,c])=>`${t} ${CAT[c]?.label||c}`).join(", ")||"–"}</td></tr>`).join("")}</tbody></table>`;
+  renderStarTiles();
+}
+
+/* ---------- awards (each copes with 0, 1 or 2 games) ---------- */
+const AWARD_ICON = {
+  general:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#8a5a12"/><path d="M26 10l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L26 33.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="#f1e6cc"/></svg>`,
+  speed:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#9b3d26"/><circle cx="26" cy="29" r="13" fill="none" stroke="#f1e6cc" stroke-width="3"/><rect x="23" y="10" width="6" height="5" rx="1" fill="#f1e6cc"/><path d="M26 29 L26 21" stroke="#f1e6cc" stroke-width="3" stroke-linecap="round"/><path d="M26 29 L32 33" stroke="#f1e6cc" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  eff:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#36618f"/><g fill="#f1e6cc">${Array.from({length:8},(_,i)=>`<rect x="23.5" y="10" width="5" height="7" rx="1" transform="rotate(${i*45} 26 26)"/>`).join("")}<circle cx="26" cy="26" r="11"/></g><circle cx="26" cy="26" r="4.5" fill="#36618f"/></svg>`,
+  people:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#a23a5c"/><path d="M26 38 C14 30 12 24 14 19 c2-5 9-6 12 0 c3-6 10-5 12 0 c2 5 0 11-12 19z" fill="#f1e6cc"/></svg>`,
+  war:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#34322e"/><path d="M14 14 L36 36 M38 14 L16 36" stroke="#f1e6cc" stroke-width="3.4" stroke-linecap="round"/><path d="M33 39 l6-6 M13 33 l6 6" stroke="#d3a24c" stroke-width="3.4" stroke-linecap="round"/></svg>`,
+  land:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#4b6b33"/><path d="M10 34 Q26 26 42 34 M10 28 Q26 20 42 28 M12 22 Q26 15 40 22" stroke="#f1e6cc" stroke-width="2.6" fill="none" stroke-linecap="round"/><path d="M26 14 v-5 l6 2.5 -6 2.5" fill="#d3a24c" stroke="#d3a24c" stroke-width="1.4"/></svg>`,
+  miser:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#7a6a2b"/><g fill="#f1e6cc"><ellipse cx="26" cy="35" rx="11" ry="4"/><rect x="15" y="27" width="22" height="8"/><ellipse cx="26" cy="27" rx="11" ry="4"/><rect x="15" y="19" width="22" height="8"/><ellipse cx="26" cy="19" rx="11" ry="4" fill="#d3a24c"/></g></svg>`,
+};
+function renderAwards(){
+  const gv = GV.filter(v=>!v.g.automa);
+  const rows = gv.flatMap(v=>v.humans.map(r=>({ v, r })));
+  const regulars = PLAYERS;
+  const minGames = regulars.some(p=>p.games>=2) ? 2 : 1;
+  const A = [];
+  // Six-Star General: ended the most games
+  const ended = {}; gv.forEach(v=>{ if(v.ender && v.rows.some(r=>r.name===v.ender && !r.bot)) ended[v.ender] = (ended[v.ender]||0)+1; });
+  const gen = pick(Object.entries(ended), e=>e[1]);
+  A.push({ icon:"general", title:"Six-Star General", what:"ended the most games", res: gen && { who:names(gen.items.map(e=>e[0])), det:`placed the 6th star ${gen.value} time${gen.value===1?"":"s"}` } });
+  // Speedrunner: fastest win
+  const sp = pick(rows.filter(x=>x.r.won && x.r.turns), x=>x.r.turns, "min");
+  A.push({ icon:"speed", title:"Speedrunner", what:"fastest win", res: sp && { who:names(sp.items.map(x=>x.r.name)), det:`won in ${sp.value} turns · ${escHtml(fm(sp.items[0].r))}, game ${sp.items[0].v.n}` } });
+  // Efficiency Expert: best coins per turn (career)
+  const eff = pick(regulars.filter(p=>p.cpt!=null && p.games>=minGames), p=>Math.round(p.cpt*100)/100);
+  A.push({ icon:"eff", title:"Efficiency Expert", what:"best coins per turn", res: eff && { who:names(eff.items.map(p=>p.name)), det:`${eff.value.toFixed(2)} coins per turn over ${eff.items[0].cptT} turns` } });
+  // People's Champion: highest popularity (average at the end)
+  const popBy = {}; rows.forEach(x=>{ if(x.r.pop!=null) (popBy[x.r.name] ??= []).push(x.r.pop); });
+  const popMin = Object.values(popBy).some(l=>l.length>=2) ? 2 : 1;
+  const pc = pick(Object.entries(popBy).filter(e=>e[1].length>=popMin), e=>Math.round(mean(e[1])*10)/10);
+  A.push({ icon:"people", title:"People's Champion", what:"highest popularity", res: pc && { who:names(pc.items.map(e=>e[0])), det:`ends on ${fmt1(pc.value)} popularity on average` } });
+  // Warmonger: most combat wins
+  const cw = {}; rows.forEach(x=>{ if(x.r.combatWins) cw[x.r.name] = (cw[x.r.name]||0) + x.r.combatWins; });
+  const war = pick(Object.entries(cw), e=>e[1]);
+  A.push({ icon:"war", title:"Warmonger", what:"most combat wins", res: war && { who:names(war.items.map(e=>e[0])), det:`${war.value} combat win${war.value===1?"":"s"} in all` } });
+  // Land Baron: most territory coins in one game
+  const lb = pick(rows.filter(x=>x.r.coinsFrom), x=>x.r.coinsFrom.terr);
+  A.push({ icon:"land", title:"Land Baron", what:"most territory coins in a game", res: lb && lb.value>0 && { who:names(lb.items.map(x=>x.r.name)), det:`${lb.value} coins from territories · game ${lb.items[0].v.n}` } });
+  // Miser: most coins in hand
+  const mi = pick(rows.filter(x=>x.r.coinsFrom), x=>x.r.coinsFrom.hand);
+  A.push({ icon:"miser", title:"Miser", what:"most coins in hand at the end", res: mi && mi.value>0 && { who:names(mi.items.map(x=>x.r.name)), det:`${mi.value} coins in hand · game ${mi.items[0].v.n}` } });
+  $("#awards").innerHTML = A.map(a=>`<div class="award">${AWARD_ICON[a.icon]}<div><b class="serif">${a.title}</b><span class="det">${a.what}</span>
+    ${a.res ? `<div class="who">${escHtml(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Not awarded yet</i></div>`}</div></div>`).join("");
+}
+
+/* ---------- head-to-head ---------- */
+function renderH2H(){
+  const ps = PLAYERS.map(p=>p.name), W = {};
+  GV.filter(v=>v.rated && v.g.partial !== "winnerOnly").forEach(v=>{
+    v.humans.forEach(a=>v.humans.forEach(b=>{ if(a!==b && a.place!=null && b.place!=null && a.place < b.place){ (W[a.name] ??= {})[b.name] = (W[a.name]?.[b.name]||0) + 1; } }));
+  });
+  if(ps.length < 2){ $("#h2h").innerHTML = `<p class="muted">Needs at least 2 players.</p>`; return; }
+  $("#h2h").innerHTML = `<table class="t grid-mx"><thead><tr><th></th>${ps.map(n=>`<th class="r">${escHtml(n.slice(0,6))}</th>`).join("")}</tr></thead><tbody>${ps.map(a=>`<tr><td><b>${escHtml(a)}</b></td>${ps.map(b=>{
+    if(a===b) return `<td class="c none">—</td>`;
+    const w = W[a]?.[b]||0, l = W[b]?.[a]||0;
+    if(!w && !l) return `<td class="c none">·</td>`;
+    return `<td class="c ${w>l?"":"few"}" ${tipAttr(`${a} finished ahead of ${b} ${w} time${w===1?"":"s"}, behind ${l}`)}>${w>l?"<b>":""}${w}–${l}${w>l?"</b>":""}</td>`;
+  }).join("")}</tr>`).join("")}</tbody></table>`;
+}
+
+/* ---------- every game (cards, newest first) ---------- */
+function gameBadges(v){
+  const g = v.g, b = [];
+  if(g.sample) b.push(`<span class="chip">sample</span>`);
+  if(g.live) b.push(`<span class="chip" title="Recorded with the live counter">⏱ live</span>`);
+  if(g.automa) b.push(`<span class="chip">🤖 Automa · not rated</span>`);
+  if(g.partial==="winnerOnly") b.push(`<span class="chip">winner only</span>`);
+  if(g.partial==="unknownOrder") b.push(`<span class="chip">order unknown</span>`);
+  g.exp.forEach(c=>b.push(`<span class="chip">${EXP[c].name}</span>`));
+  if(g.bonus) b.push(`<span class="chip">Bonus: ${BONUS[g.bonus]}</span>`);
+  return b.join(" ");
+}
+function gameCard(v, { actions="" }={}){
+  const g = v.g;
+  const order = [...v.rows];
+  return `<article class="gcard" data-n="${v.n}"><header><b class="serif">Game ${v.n}</b><span class="muted">${fmtDate(g.date)}${g.round?` · ${g.round} rounds`:""}</span>${gameBadges(v)}</header>
+    <ol aria-label="Players in turn order">${order.map(r=>`<li class="${r.won?"won":""}"><span class="num muted">${r.seat}</span>
+      <span class="pl">${emblem(r.faction,22)}<span>${escHtml(r.name)}${r.bot?" 🤖":""}${r.won?" 🏆":""}<br><span class="muted" style="font-size:12px;font-weight:400">${escHtml(fm(r))}${isBanned(r.faction,r.mat)?" · banned combo":""}</span></span></span>
+      <span class="sc num">${r.coins!=null?`<b>${r.coins}</b> coins`:"–"}<br><span class="muted" style="font-size:12px">${r.stars!=null?`${r.stars}★`:""}${r.turns?` · ${r.turns} turns`:""}${r.place&&!r.won?` · ${ordinal(r.place)}`:""}${r.name===v.ender?" · ended it":""}</span></span></li>`).join("")}</ol>
+    ${g.note?`<p class="note">${escHtml(g.note)}</p>`:""}
+    <div class="acts"><button type="button" data-copy="${v.n}">📋 Copy as text</button>${v.rows.some(r=>r.starLog)?`<button type="button" data-tl="${v.n}">★ Star timeline</button>`:""}${actions}</div></article>`;
+}
+function gameText(v){
+  const g = v.g, L = [`Scythe game ${v.n}${g.date?" · "+fmtDate(g.date):""}${g.round?` · ${g.round} rounds`:""}`];
+  [...v.rows].sort((a,b)=>(a.place??99)-(b.place??99)).forEach(r=>L.push(`${r.place?ordinal(r.place):"–"} ${r.name}${r.bot?" (Automa)":""}: ${r.coins??"?"} coins, ${r.stars??"?"}★${r.turns?` in ${r.turns} turns`:""} (${fm(r)})${r.name===v.ender?" · placed the 6th star":""}`));
+  if(g.note) L.push(g.note);
+  return L.join("\n");
+}
+function renderGameList(){
+  const el = $("#gameList");
+  el.innerHTML = GV.length ? [...GV].reverse().map(v=>gameCard(v)).join("") : `<p class="muted">No games yet.</p>`;
+}
+document.addEventListener("click", e=>{
+  const c = e.target.closest("[data-copy]"); if(c){ copyText(gameText(GV[+c.dataset.copy-1]), "Game copied"); return; }
+  const t = e.target.closest("[data-tl]"); if(t){ location.hash = "stats"; const sel = $("#tlGame"); sel.value = t.dataset.tl; renderTimeline(); $("#timelineCard").scrollIntoView({ behavior:"smooth", block:"start" }); }
+});
+async function copyText(text, label="Copied"){
+  try{ await navigator.clipboard.writeText(text); toast("📋 " + label); }
+  catch(e){
+    const box = document.createElement("div"); box.className = "lightbox";
+    box.innerHTML = `<div class="cbx"><b>Copy this text</b><textarea rows="10" readonly></textarea><div class="btnrow" style="justify-content:flex-end"><button type="button" class="primary">Done</button></div></div>`;
+    $("textarea", box).value = text; document.body.appendChild(box); $("textarea", box).select();
+    $("button", box).onclick = () => box.remove();
+  }
+}
+
+function renderStats(){
+  if(!GV.length){
+    $("#statsBody").innerHTML = `<div class="welcome card"><h2 class="serif">No games yet</h2><p>Record your first game and the ratings, turn stats, awards and charts fill in from there.</p><div class="btnrow" style="justify-content:center"><a class="primary" href="#record">⚙ Record a game</a><a class="ghost" href="#ledger">📒 Load games.json</a></div></div>`;
+    return;
+  }
+  renderTiles(); setupBoard(); renderPace(); renderFactionMat(); renderCoins(); renderEnding(); renderTimeline(); renderAwards(); renderH2H(); renderGameList();
+}
+renderStats();
+{
+  // charts measure their box: redraw when the width changes (rotating the phone)
+  let w = innerWidth, t;
+  addEventListener("resize", ()=>{ clearTimeout(t); t = setTimeout(()=>{ if(Math.abs(innerWidth - w) > 20 && GV.length){ w = innerWidth; renderPace(); renderCoins(); renderTimeline(); } }, 200); });
+}
+
+/* =========================================================
+   VALIDATION (the same rules as tools/check.mjs; README "Validation")
+   ========================================================= */
+function validateGame(g){
+  const E = [], W = [], rows = g.results, partial = !!g.partial;
+  const nm = r => r.name || "A player";
+  if(!g.date) E.push("Add the date.");
+  if(!rows.length) E.push("Add the players.");
+  if(rows.length > 7) E.push("At most 7 players.");
+  const humans = rows.filter(r=>!r.bot);
+  if(rows.length && !humans.length) E.push("At least one player must be a person, not the Automa.");
+  if(rows.length === 1 && !g.automa && !partial) E.push("A game needs at least 2 players (tick Automa for a solo game).");
+  const seen = new Set();
+  rows.forEach((r,i)=>{
+    if(!r.name) E.push(`Player ${i+1} needs a name.`);
+    else { const k = r.name.toLowerCase(); if(seen.has(k)) E.push(`${r.name} is listed twice.`); seen.add(k); }
+    if(!r.faction) E.push(`${nm(r)} needs a faction.`);
+    if(!r.mat) E.push(`${nm(r)} needs a player mat.`);
+    if(!partial && r.coins == null) E.push(`${nm(r)} needs their final coins.`);
+    if(!partial && r.stars == null) E.push(`${nm(r)} needs their stars.`);
+    if(r.pop != null && (r.pop < 0 || r.pop > 18)) E.push(`${nm(r)}: popularity is 0–18.`);
+    if(r.power != null && (r.power < 0 || r.power > 16)) E.push(`${nm(r)}: power is 0–16.`);
+    if(r.coinsFrom && r.coins != null){
+      const sum = ["stars","terr","res","bonus","hand"].reduce((s,k)=>s+(r.coinsFrom[k]||0),0);
+      if(sum !== r.coins) E.push(`${nm(r)}: the coin breakdown adds up to ${sum}, not ${r.coins}.`);
+    }
+    if(r.coinsFrom && r.pop != null && r.stars != null){
+      const [rs, rt, rr] = RATES[tierOf(r.pop)];
+      if(r.coinsFrom.stars !== r.stars*rs) W.push(`${nm(r)}: ${r.stars} stars at ${r.pop} popularity score ${r.stars*rs} coins, not ${r.coinsFrom.stars}.`);
+      if(r.coinsFrom.terr % rt) W.push(`${nm(r)}: territory coins should be a multiple of ${rt} at ${r.pop} popularity.`);
+      if(r.coinsFrom.res % rr) W.push(`${nm(r)}: resource coins should be a multiple of ${rr} at ${r.pop} popularity.`);
+    }
+    if(r.starLog && r.stars != null && r.starLog.length !== r.stars) W.push(`${nm(r)}: ${r.stars} stars, but the live counter logged ${r.starLog.length}.`);
+    if(r.starLog && g.round && r.starLog.some(e=>e[0] > g.round)) W.push(`${nm(r)}: a star is logged after the final round.`);
+    if(r.cats){
+      for(const c of ["combat","objective"]){ const n = r.cats.filter(x=>x===c).length; if(n > catLimit(c, r.faction)) W.push(`${nm(r)}: ${n} ${c} stars (only Saxony may place more than ${catLimit(c, null)}).`); }
+      if(r.cats.includes("pop") && r.pop != null && r.pop < 18) W.push(`${nm(r)}: a popularity star needs 18 popularity.`);
+      if(r.cats.includes("power") && r.power != null && r.power < 16) W.push(`${nm(r)}: a power star needs 16 power.`);
+    }
+    if(r.bot && !g.automa) E.push(`${nm(r)} is marked as the Automa, but the game isn't an Automa game.`);
+    if(isBanned(r.faction, r.mat)) W.push(`${nm(r)}: ${r.faction} + ${r.mat} is a commonly banned combo (fine to record).`);
+  });
+  const dup = (key, label) => { const c = {}; rows.forEach(r=>{ if(r[key]) c[r[key]] = (c[r[key]]||0)+1; }); Object.entries(c).forEach(([k,n])=>{ if(n>1) E.push(`${k} is picked twice: each ${label} can only be used once.`); }); };
+  dup("faction","faction"); dup("mat","mat");
+  if(!partial && !g.round) E.push("Add the final round.");
+  if(g.round != null && (g.round < 1 || g.round > 60)) E.push("The final round should be between 1 and 60.");
+  if(!partial && !g.ender) E.push("Pick who placed the 6th star.");
+  const ender = rows.find(r=>r.name && r.name===g.ender);
+  if(g.ender && !ender) E.push(`The ender (${g.ender}) isn't one of the players.`);
+  if(ender && ender.stars != null && ender.stars !== 6) E.push(`${ender.name} ended the game, so they have 6 stars.`);
+  rows.forEach(r=>{ if(r !== ender && r.stars === 6 && ender) E.push(`${r.name} has 6 stars, but ${ender.name} ended the game. Only one player can reach 6.`); });
+  if(g.endTurn && !rows.some(r=>r.name===g.endTurn)) E.push(`"Whose turn it was" (${g.endTurn}) isn't one of the players.`);
+  // tied coins need a tiebreak place
+  if(!partial){
+    const by = {}; rows.forEach(r=>{ if(r.coins!=null) (by[r.coins] ??= []).push(r); });
+    Object.values(by).forEach(t=>{ if(t.length>1 && t.some(r=>r.place==null)) W.push(`${t.map(r=>r.name).join(" and ")} are tied on ${t[0].coins} coins: pick who won the tiebreak.`); });
+  }
+  return { errors:[...new Set(E)], warnings:[...new Set(W)] };
+}
+
+/* =========================================================
+   THE GAME FORM: Record (results), Ledger edits, and the end of a live game
+   Player rows are in TURN ORDER. Inputs update the state directly; refresh() only touches the parts
+   that are not being typed in (sums, ender list, ties, messages), so phones never lose focus.
+   ========================================================= */
+const knownNames = () => { const c = {}; GV.forEach(v=>v.humans.forEach(r=>c[r.name]=(c[r.name]||0)+1)); (store.getJSON("last-group",[])||[]).forEach(p=>c[p.name] ??= 0); return Object.keys(c).sort((a,b)=>c[b]-c[a] || a.localeCompare(b)); };
+const numOrNull = v => { v = String(v ?? "").trim(); if(v==="") return null; const n = Number(v); return isFinite(n) ? Math.round(n) : null; };
+// Each faction / mat can be used once per game: hide picks another row already made (and disable them,
+// because iPhone dropdowns ignore hidden options).
+function lockPicks(selects){
+  selects.forEach(sel=>{
+    const taken = new Set(selects.filter(o=>o!==sel && o.value).map(o=>o.value));
+    [...sel.options].forEach(opt=>{ if(!opt.value) return; const t = taken.has(opt.value); opt.hidden = t; opt.disabled = t; });
+  });
+}
+const factionOptions = () => `<option value="">Faction…</option>` + FACTION_NAMES.map(f=>`<option value="${f}">${f}${FACTIONS[f].exp?` (${FACTIONS[f].exp==="ifa"?"Invaders":"Fenris"})`:""}</option>`).join("");
+const matOptions = () => `<option value="">Mat…</option>` + MATS.map(m=>`<option value="${m.name}">${m.num} ${m.name}</option>`).join("");
+let formSeq = 0;
+function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", onSubmit, onCancel=null, partialAllowed=false }){
+  const F = ++formSeq;
+  const blank = () => ({ name:"", faction:null, mat:null, coins:null, stars:null });
+  // like cleanGame, but rows without a name yet stay (they're being filled in)
+  const formGame = src => ({ ...cleanGame(src), results:(src.results||[]).map(cleanResult) });
+  let g = formGame(game || { date:todayIso(), exp:[], results:[blank(), blank(), blank()] });
+  // unsaved typing survives a refresh: one draft per kind of form ("new" results, or the live game's)
+  const draftSlot = draftKey ? "draft-" + draftKey.split(":")[0] : null;
+  if(draftSlot){ const d = store.getJSON(draftSlot); if(d && d.key === draftKey && d.g && Array.isArray(d.g.results)) g = formGame(d.g); }
+  if(!g.date) g.date = todayIso();
+  if(!g.results.length) g.results.push(blank());
+  const saveDraft = () => { if(draftSlot) store.setJSON(draftSlot, { key:draftKey, g }); };
+  host.innerHTML = `<form class="gform" novalidate autocomplete="off">
+    <div class="prows"></div>
+    <div class="btnrow" style="margin:0 0 14px"><button type="button" class="ghost" data-add>＋ Add player</button><span class="muted" style="font-size:13px">Players go in turn order: ↑ ↓ to match your seats.</span></div>
+    <div class="grow2 gcols">
+      <label class="f">Date<input type="date" name="date" required></label>
+      <label class="f">Final round<input type="number" name="round" inputmode="numeric" min="1" max="60" placeholder="e.g. 18" enterkeyhint="next"></label>
+      <label class="f">Placed the 6th star<select name="ender"></select></label>
+    </div>
+    <details class="dx" style="margin:-4px 0 12px"><summary class="muted" style="min-height:44px;display:flex;align-items:center;font-size:14px;cursor:pointer">Ended during someone else's turn? (a defender's combat star)</summary>
+      <label class="f" style="max-width:320px">Whose turn it was<select name="endTurn"></select></label></details>
+    <fieldset><legend>Expansions used</legend><div class="chkrow">${EXPANSIONS.map(e=>`<label class="chk"><input type="checkbox" name="exp" value="${e.code}"> ${e.name}</label>`).join("")}</div></fieldset>
+    <details class="dx gmore"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--rust);cursor:pointer">＋ More game details</summary>
+      <div class="grow2" style="margin-top:6px">
+        <label class="f">Structure bonus tile<select name="bonus"><option value="">—</option>${Object.entries(BONUS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
+        <label class="f">Airship tile (aggressive)<input name="air0" autocapitalize="words" placeholder="Wind Gambit"></label>
+        <label class="f">Airship tile (passive)<input name="air1" autocapitalize="words" placeholder="Wind Gambit"></label>
+        <label class="f">Resolution tile<input name="wres" autocapitalize="words" placeholder="Wind Gambit"></label>
+        <label class="f">Rise of Fenris modules<input name="fenris" autocapitalize="words" placeholder="comma-separated"></label>
+        ${partialAllowed || g.partial ? `<label class="f">Record kept<select name="partial"><option value="">Complete</option><option value="winnerOnly">Only the winner's coins</option><option value="unknownOrder">Finishing order unknown</option></select></label>` : ""}
+      </div>
+      <label class="chk" style="margin:0 0 10px"><input type="checkbox" name="automa"> 🤖 Automa game (left out of ratings)</label>
+      <label class="f">Notes<textarea name="note" maxlength="500" autocapitalize="sentences" placeholder="Anything worth remembering"></textarea></label>
+    </details>
+    <div class="fmsg" role="status" aria-live="polite"></div>
+    <div class="stickybar">${onCancel?`<button type="button" class="ghost" data-cancel>Cancel</button>`:""}<button type="submit" class="primary">${submitLabel}</button></div>
+  </form>`;
+  const form = $("form", host), prowsEl = $(".prows", form), msg = $(".fmsg", form);
+  // game-level fields
+  form.date.value = g.date; form.round.value = g.round ?? "";
+  $$('input[name="exp"]', form).forEach(c=>c.checked = g.exp.includes(c.value));
+  form.bonus.value = g.bonus || ""; form.air0.value = g.wind?.airship?.[0] || ""; form.air1.value = g.wind?.airship?.[1] || ""; form.wres.value = g.wind?.res || "";
+  form.fenris.value = (g.fenris||[]).join(", "); form.automa.checked = !!g.automa; form.note.value = g.note || "";
+  if(form.partial) form.partial.value = g.partial || "";
+  if(g.bonus || g.wind || g.fenris || g.automa || g.note || g.partial) $(".gmore", form).open = true;
+  if(g.endTurn) $(".dx", form).open = true;
+  const readGame = () => {
+    g.date = form.date.value; g.round = numOrNull(form.round.value);
+    g.exp = $$('input[name="exp"]:checked', form).map(c=>c.value);
+    g.bonus = form.bonus.value || undefined;
+    const air = [form.air0.value.trim(), form.air1.value.trim()], wres = form.wres.value.trim();
+    g.wind = air.some(Boolean) || wres ? { airship:air, ...(wres?{res:wres}:{}) } : undefined;
+    const fen = form.fenris.value.split(",").map(s=>s.trim()).filter(Boolean); g.fenris = fen.length ? fen : undefined;
+    g.automa = form.automa.checked || undefined;
+    g.note = form.note.value.trim() || undefined;
+    if(form.partial) g.partial = form.partial.value || undefined;
+  };
+  // ---- player rows ----
+  function rowHtml(r, i){
+    const id = `f${F}r${i}`, cats = r.cats || [];
+    return `<div class="prow" data-i="${i}" style="--fc:${FACTIONS[r.faction]?.color||"var(--line)"}">
+      <div class="l1"><div class="seat" title="Seat ${i+1} in turn order">${i+1}</div>
+        <label class="f nmf">Name<input name="name" list="${id}-names" value="${escHtml(r.name)}" autocapitalize="words" enterkeyhint="next" placeholder="Player ${i+1}"><datalist id="${id}-names"></datalist></label>
+        <label class="f fcf">Faction<select name="faction">${factionOptions()}</select></label>
+        <label class="f">Mat<select name="mat">${matOptions()}</select></label></div>
+      <div class="l2"><div class="mv"><button type="button" data-up aria-label="Move up" ${i===0?"disabled":""}>↑</button></div>
+        <label class="f">Coins<input name="coins" type="number" inputmode="numeric" min="0" max="999" value="${r.coins??""}" enterkeyhint="next"></label>
+        <label class="f">Stars<select name="stars"><option value="">–</option>${[0,1,2,3,4,5,6].map(n=>`<option value="${n}">${n}</option>`).join("")}</select></label>
+        <div class="mv"><button type="button" data-down aria-label="Move down">↓</button></div></div>
+      <div class="tiex" hidden><label class="f" style="margin-top:8px;max-width:220px">Won the tiebreak? Place<select name="place2"></select></label></div>
+      <div class="bancombo"></div>
+      <details class="dx"><summary>＋ Add details (popularity, power, coin breakdown, stars)</summary>
+        <div class="dgrid">
+          <label class="f">Popularity<input name="pop" type="number" inputmode="numeric" min="0" max="18" value="${r.pop??""}"></label>
+          <label class="f">Power<input name="power" type="number" inputmode="numeric" min="0" max="16" value="${r.power??""}"></label>
+          <label class="f">Combat wins<input name="combat" type="number" inputmode="numeric" min="0" max="30" value="${r.combat??""}"></label>
+        </div>
+        <div class="muted" style="font-size:13px;margin-top:10px;font-weight:600">Coins from…</div>
+        <div class="dgrid">
+          ${[["stars","Stars"],["terr","Territories"],["res","Resources"],["bonus","Bonus tile"],["hand","In hand"]].map(([k,l])=>`<label class="f">${l}<input name="cf-${k}" type="number" inputmode="numeric" min="0" max="999" value="${r.coinsFrom?.[k]??""}"></label>`).join("")}
+        </div>
+        <div class="sum"></div>
+        <div class="muted" style="font-size:13px;margin-top:10px;font-weight:600">Stars earned</div>
+        <div class="cats">${CATS.map(c=>`<button type="button" data-cat="${c.key}" aria-pressed="${cats.includes(c.key)}">${c.icon} ${c.label}${c.key==="combat"?` <span class="cc">${cats.filter(x=>x==="combat").length||""}</span>`:""}</button>`).join("")}</div>
+        ${r.starLog?`<p class="note">⏱ Star log from the live counter: ${r.starLog.map(([t,c])=>`${CAT[c]?.label||c} (turn ${t})`).join(", ")}</p>`:""}
+        <div class="btnrow" style="margin-top:8px"><label class="chk botchk" ${g.automa?"":"hidden"}><input type="checkbox" name="bot" ${r.bot?"checked":""}> 🤖 This seat is the Automa</label>
+          <button type="button" class="danger" data-remove style="min-height:44px">✕ Remove player</button></div>
+      </details></div>`;
+  }
+  function renderRows(){
+    prowsEl.innerHTML = g.results.map(rowHtml).join("");
+    $$(".prow", prowsEl).forEach((el, i)=>{
+      const r = g.results[i];
+      el.querySelector('[name="faction"]').value = r.faction || "";
+      el.querySelector('[name="mat"]').value = r.mat || "";
+      el.querySelector('[name="stars"]').value = r.stars ?? "";
+      const down = el.querySelector("[data-down]"); if(i===g.results.length-1) down.disabled = true;
+    });
+    $("[data-add]", form).hidden = g.results.length >= 7;
+    refreshNames(-1); lockAll(); refresh();
+  }
+  const lockAll = () => { lockPicks($$('[name="faction"]', prowsEl)); lockPicks($$('[name="mat"]', prowsEl)); };
+  // the name suggestions of every OTHER row (never rebuild the list of the box being typed in)
+  function refreshNames(except){
+    const all = knownNames(), used = new Set(g.results.map(r=>r.name).filter(Boolean));
+    $$(".prow", prowsEl).forEach((el,i)=>{ if(i===except) return; const own = g.results[i].name; el.querySelector("datalist").innerHTML = all.filter(n=>n===own || !used.has(n)).map(n=>`<option value="${escHtml(n)}">`).join(""); });
+  }
+  function rowState(el){
+    const i = +el.dataset.i, r = g.results[i], q = n => el.querySelector(`[name="${n}"]`);
+    r.name = plain(q("name").value); r.faction = q("faction").value || null; r.mat = q("mat").value || null;
+    r.coins = numOrNull(q("coins").value); r.stars = numOrNull(q("stars").value);
+    r.pop = numOrNull(q("pop").value) ?? undefined; r.power = numOrNull(q("power").value) ?? undefined;
+    r.combat = numOrNull(q("combat").value) ?? undefined;
+    const cf = {}; let any = false;
+    for(const k of ["stars","terr","res","bonus","hand"]){ const v = numOrNull(q("cf-"+k).value); cf[k] = v ?? 0; if(v!=null) any = true; }
+    r.coinsFrom = any ? cf : undefined;
+    r.bot = q("bot").checked || undefined;
+    return r;
+  }
+  function refresh(){
+    readGame();
+    // ender and whose-turn lists follow the names
+    const nmList = g.results.map(r=>r.name).filter(Boolean);
+    const fillSel = (sel, val, first) => { const keep = val; sel.innerHTML = `<option value="">${first}</option>` + nmList.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join(""); sel.value = nmList.includes(keep) ? keep : ""; };
+    fillSel(form.ender, g.ender, "Who?");
+    fillSel(form.endTurn, g.endTurn || "", "Their own turn");
+    g.ender = form.ender.value || undefined; g.endTurn = form.endTurn.value && form.endTurn.value !== g.ender ? form.endTurn.value : undefined;
+    // per row: faction stripe, banned-combo note, breakdown sum, tiebreak place
+    const by = {}; g.results.forEach(r=>{ if(r.coins!=null) (by[r.coins] ??= []).push(r); });
+    const sorted = g.results.filter(r=>r.coins!=null).map(r=>r.coins).sort((a,b)=>b-a);
+    $$(".prow", prowsEl).forEach((el,i)=>{
+      const r = g.results[i];
+      el.style.setProperty("--fc", FACTIONS[r.faction]?.color || "var(--line)");
+      el.querySelector(".bancombo").innerHTML = isBanned(r.faction, r.mat) ? `<span class="ban">Note: ${r.faction} + ${r.mat} is a commonly banned combo. Fine to record.</span>` : "";
+      const sum = el.querySelector(".sum");
+      if(r.coinsFrom){
+        const s = ["stars","terr","res","bonus","hand"].reduce((a,k)=>a+(r.coinsFrom[k]||0),0);
+        const rate = r.pop!=null ? RATES[tierOf(r.pop)] : null;
+        sum.className = "sum " + (r.coins==null ? "" : s===r.coins ? "ok" : "bad");
+        sum.textContent = (r.coins==null ? `Breakdown: ${s} coins` : s===r.coins ? `✔ Adds up to ${s} coins` : `Adds up to ${s}, but final coins is ${r.coins}`)
+          + (rate && r.stars!=null ? ` · ${r.stars} stars at ${TIER_LABEL[tierOf(r.pop)]} popularity = ${r.stars*rate[0]} coins` : "");
+      }else{
+        const rate = r.pop!=null ? RATES[tierOf(r.pop)] : null;
+        sum.className = "sum muted"; sum.textContent = rate ? `At ${r.pop} popularity: ${rate[0]} per star, ${rate[1]} per territory, ${rate[2]} per 2 resources.` : "";
+      }
+      const tied = r.coins!=null && !g.partial && by[r.coins].length > 1, box = el.querySelector(".tiex");
+      box.hidden = !tied;
+      if(tied){
+        const first = sorted.indexOf(r.coins) + 1, sel = el.querySelector('[name="place2"]');
+        if(document.activeElement !== sel){
+          sel.innerHTML = `<option value="">Pick…</option>` + by[r.coins].map((_,k)=>`<option value="${first+k}">${ordinal(first+k)}</option>`).join("");
+          sel.value = r.place && r.place >= first && r.place < first + by[r.coins].length ? String(r.place) : "";
+        }
+        r.place = numOrNull(sel.value) ?? undefined;
+      }else r.place = undefined;
+      el.querySelector(".botchk").hidden = !g.automa;
+      if(!g.automa) r.bot = undefined;
+    });
+    // expansions follow the factions and mats picked
+    g.results.forEach(r=>{ const need = [FACTIONS[r.faction]?.exp, MAT[r.mat]?.exp].filter(Boolean); need.forEach(c=>{ const cb = $(`input[name="exp"][value="${c}"]`, form); if(cb && !cb.checked){ cb.checked = true; } }); });
+    g.exp = $$('input[name="exp"]:checked', form).map(c=>c.value);
+    saveDraft();
+  }
+  const pickEnder = () => { g.ender = form.ender.value || undefined; g.endTurn = form.endTurn.value && form.endTurn.value !== g.ender ? form.endTurn.value : undefined; };
+  form.addEventListener("input", e=>{
+    if(e.target === form.ender || e.target === form.endTurn) pickEnder();
+    const el = e.target.closest(".prow");
+    if(el){
+      const r = rowState(el);
+      // breakdown filled in and no coins typed yet: total it up
+      const coinsIn = el.querySelector('[name="coins"]');
+      if(e.target.name?.startsWith("cf-") && r.coinsFrom && (coinsIn.value==="" || coinsIn.dataset.auto)){
+        const s = ["stars","terr","res","bonus","hand"].reduce((a,k)=>a+(r.coinsFrom[k]||0),0);
+        coinsIn.value = s; coinsIn.dataset.auto = "1"; r.coins = s;
+      }
+      if(e.target.name === "coins") delete coinsIn.dataset.auto;
+      if(e.target.name === "name") refreshNames(+el.dataset.i);
+      if(e.target.name === "faction" || e.target.name === "mat") lockAll();
+    }
+    refresh();
+    if(msg.classList.contains("err")) showMessages(false);
+  });
+  form.addEventListener("change", e=>{ if(e.target === form.ender || e.target === form.endTurn) pickEnder(); if(["place2","ender","endTurn","automa"].includes(e.target.name)) refresh(); });
+  form.addEventListener("click", e=>{
+    const b = e.target.closest("button"); if(!b) return;
+    const el = b.closest(".prow"), i = el ? +el.dataset.i : -1;
+    if(b.matches("[data-add]")){ g.results.push(blank()); renderRows(); $$(".prow", prowsEl).at(-1).querySelector('[name="name"]').focus(); return; }
+    if(b.matches("[data-cancel]")){ onCancel?.(); return; }
+    if(i < 0) return;
+    if(b.matches("[data-up]") && i>0){ [g.results[i-1], g.results[i]] = [g.results[i], g.results[i-1]]; renderRows(); $$(".prow", prowsEl)[i-1].querySelector("[data-up]")?.focus(); }
+    else if(b.matches("[data-down]") && i<g.results.length-1){ [g.results[i+1], g.results[i]] = [g.results[i], g.results[i+1]]; renderRows(); $$(".prow", prowsEl)[i+1].querySelector("[data-down]")?.focus(); }
+    else if(b.matches("[data-remove]")){ if(g.results.length<=1) return; g.results.splice(i,1); renderRows(); }
+    else if(b.matches("[data-cat]")){
+      const r = g.results[i], c = b.dataset.cat, cats = r.cats ? [...r.cats] : [];
+      if(c === "combat"){ const n = cats.filter(x=>x==="combat").length, max = catLimit("combat", r.faction);
+        const keep = cats.filter(x=>x!=="combat"); const nn = n >= max ? 0 : n+1; r.cats = [...keep, ...Array(nn).fill("combat")];
+        b.setAttribute("aria-pressed", nn>0); b.querySelector(".cc").textContent = nn || "";
+      }else{ const has = cats.includes(c); r.cats = has ? cats.filter(x=>x!==c) : [...cats, c]; b.setAttribute("aria-pressed", !has); }
+      if(!r.cats.length) r.cats = undefined;
+      refresh();
+    }
+  });
+  function showMessages(scroll){
+    const game = cleanGame(g), { errors, warnings } = validateGame(game);
+    msg.className = "fmsg" + (errors.length ? " err" : "");
+    msg.innerHTML = (errors.length ? `<b>Fix these first:</b><ul>${errors.map(e=>`<li>${escHtml(e)}</li>`).join("")}</ul>` : "")
+      + (warnings.length ? `<div class="w"><b>Worth a look</b> (you can still record):<ul>${warnings.map(e=>`<li>${escHtml(e)}</li>`).join("")}</ul></div>` : "");
+    if(scroll && (errors.length || warnings.length)) msg.scrollIntoView({ block:"center", behavior:"smooth" });
+    return errors.length === 0;
+  }
+  let busy = false;
+  form.addEventListener("submit", async e=>{
+    e.preventDefault(); if(busy) return;
+    $$(".prow", prowsEl).forEach(rowState); refresh();
+    if(!showMessages(true)) return;
+    busy = true; $('[type="submit"]', form).disabled = true;
+    try{ await onSubmit(cleanGame(g)); } finally { busy = false; $('[type="submit"]', form).disabled = false; }
+  });
+  renderRows();
+  return { get game(){ return cleanGame(g); }, clearDraft(){ if(draftSlot) store.remove(draftSlot); } };
+}
+
+/* =========================================================
+   APP PLUMBING: persistent storage, screen wake lock, haptics
    ========================================================= */
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-if("serviceWorker" in navigator && location.protocol !== "file:"){
-  // relative path: the worker's scope is this folder only (/scythe/), never other apps on the domain
-  navigator.serviceWorker.register("sw.js").catch(()=>{});
-}
 // Ask the browser not to evict our data (an in-progress game, unsaved results). Called once a game is
 // recorded or the app is installed. Safari can clear storage for sites that aren't installed.
 async function keepStorage(){
   try{ if(navigator.storage?.persist && !(await navigator.storage.persisted())) await navigator.storage.persist(); }catch(e){}
 }
-let installEvent = null;
-const installBtn = document.getElementById("installBtn"), installedNote = document.getElementById("installedNote");
-function showInstallState(){
-  installedNote.hidden = !standalone();
-  installBtn.hidden = !installEvent || standalone();
-}
-addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; showInstallState(); });
-addEventListener("appinstalled", () => { installEvent = null; showInstallState(); keepStorage(); toast("✔ Installed. Open it from your home screen."); });
-installBtn.onclick = async () => { if(!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(()=>{}); installEvent = null; showInstallState(); };
-showInstallState();
-if(standalone()) keepStorage();
-
-// Screen Wake Lock: keeps the phone awake during a live game. The browser releases it whenever the
-// app is hidden, so it's asked for again when the app comes back.
+// Screen Wake Lock keeps the phone awake during a live game. The browser releases it whenever the app is
+// hidden, so it's asked for again when the app comes back.
 const wake = { want:false, lock:null };
 async function requestWake(){
   if(!wake.want || wake.lock || !("wakeLock" in navigator) || document.visibilityState !== "visible") return;
@@ -248,14 +1670,506 @@ async function requestWake(){
 }
 function setWake(on){ wake.want = on; if(on) requestWake(); else if(wake.lock){ wake.lock.release().catch(()=>{}); wake.lock = null; } }
 document.addEventListener("visibilitychange", requestWake);
-// a short buzz on supported phones (Android); does nothing on iPhone
+// a short buzz where supported (Android); does nothing on iPhone
 const buzz = (ms=15) => { try{ navigator.vibrate?.(ms); }catch(e){} };
 
 /* =========================================================
-   THEMES: day and night; the title bar color follows
+   LIVE GAME COUNTER
+   One phone at the table, one hand, between turns. The whole state is saved (sy-live) after every tap,
+   so a refresh, a locked screen, the back gesture or a killed app resumes exactly where it was.
+   No network calls happen here.
    ========================================================= */
+let live = store.getJSON("live");
+if(live && (live.v !== 1 || !Array.isArray(live.players))) live = null;
+let liveUi = "main";              // "main" | "star" | "more" | "end" (not saved: always reopens on the main controls)
+let starFor = null;               // whose star the picker is for
+const liveArea = $("#liveArea");
+const inProgress = () => !!live && (live.phase === "play" || live.phase === "done");
+function saveLive(){
+  if(!live){ store.remove("live"); return; }
+  if(!store.setJSON("live", live)) toast("⚠ This phone is out of storage: the game can't be saved.");
+}
+function newLive(){
+  const last = store.getJSON("last-group", []) || [];
+  return { v:1, id:uid(), started:Date.now(), date:todayIso(), phase:"setup", players:[], manualOrder:false,
+    exp:[...new Set(last.flatMap(p=>[FACTIONS[p.faction]?.exp, MAT[p.mat]?.exp]).filter(Boolean))], automa:false, round:1, turn:0, last:"", end:null, hist:[] };
+}
+const mkPlayer = (name, bot=false) => ({ name, faction:null, mat:null, bot, pop:null, power:null, log:[], combat:0 });
+const sortByMat = () => { if(!live.manualOrder) live.players.sort((a,b)=>(MAT[a.mat]?.ord ?? 9) - (MAT[b.mat]?.ord ?? 9)); };
+const cur = () => live.players[live.turn];
+// every in-game tap goes through act(): remember the state before it (for Undo), change, save, redraw
+function act(fn, text, ms=15){
+  const snap = JSON.stringify({ ...live, hist:undefined });
+  live.hist.push(snap); if(live.hist.length > 400) live.hist.shift();
+  fn(); live.last = text || ""; saveLive(); buzz(ms); renderLive();
+}
+function undo(){
+  const snap = live.hist.pop(); if(!snap) return;
+  if(live.phase === "done") store.remove("draft-live");   // back into play: the typed coins no longer apply
+  const hist = live.hist; live = { ...JSON.parse(snap), hist }; live.last = "↶ Undone";
+  liveUi = "main"; saveLive(); buzz(8); renderLive();
+}
+function nextTurn(){
+  act(()=>{ live.turn++; if(live.turn >= live.players.length){ live.turn = 0; live.round++; } }, "", 20);
+}
+function logStar(i, cat){
+  const p = live.players[i], whoseTurn = cur().name, round = live.round;
+  liveUi = "main";
+  act(()=>{
+    p.log.push([round, cat]);
+    if(cat === "combat") p.combat++;
+    if(p.log.length >= 6){ live.phase = "done"; live.end = { ender:p.name, endTurn: whoseTurn !== p.name ? whoseTurn : null, round }; }
+  }, `★ ${p.name}: ${CAT[cat].label} (star ${p.log.length + 1})`, 40);
+}
+function combatWin(){
+  const p = cur(), stars = p.log.filter(e=>e[1]==="combat").length;
+  if(stars < catLimit("combat", p.faction) && p.log.length < 6) logStar(live.turn, "combat");
+  else act(()=>{ p.combat++; }, `⚔ ${p.name} won a combat (no star: already ${stars} combat stars)`);
+}
+function stepStat(key, d){
+  const p = cur(), max = key === "pop" ? 18 : 16;
+  act(()=>{ p[key] = Math.max(0, Math.min(max, (p[key] ?? (d > 0 ? 0 : 1)) + d)); }, "", 8);
+}
+function endNow(i){
+  const p = live.players[i], whoseTurn = cur().name;
+  liveUi = "main";
+  act(()=>{ live.phase = "done"; live.end = { ender:p.name, endTurn: whoseTurn !== p.name ? whoseTurn : null, round:live.round }; }, `🏁 Ended: ${p.name} placed the 6th star`);
+}
+function abandon(){
+  if(!confirm("Abandon this game? The turns and stars counted so far are thrown away.")) return;
+  live = null; store.remove("live"); store.remove("draft-live"); liveUi = "main"; setWake(false); renderLive(); toast("Game abandoned");
+}
+function liveToGame(){
+  const L = live, e = L.end || {};
+  return { date:L.date, round:e.round ?? L.round, ender:e.ender, endTurn:e.endTurn || undefined, exp:L.exp, automa:L.automa || undefined, live:true,
+    results: L.players.map(p=>({ name:p.name, faction:p.faction, mat:p.mat, bot:p.bot || undefined, coins:null, stars:p.log.length,
+      pop:p.pop ?? undefined, power:p.power ?? undefined, combat:p.combat || undefined,
+      cats: p.log.length ? p.log.map(x=>x[1]) : undefined, starLog: p.log.length ? p.log.map(x=>[...x]) : undefined })) };
+}
+
+/* ---------- setup: who's playing, factions, mats, seats ---------- */
+function setupProblems(){
+  const P = live.players, out = [];
+  if(P.filter(p=>!p.bot).length < 1) out.push("Tap who's playing.");
+  if(P.length < 2) out.push("Add at least 2 seats (or the Automa for a solo game).");
+  P.forEach(p=>{ if(!p.faction || !p.mat) out.push(`Pick ${p.name}'s ${!p.faction && !p.mat ? "faction and mat" : !p.faction ? "faction" : "mat"}.`); });
+  return out;
+}
+function renderSetup(){
+  const known = knownNames(), chosen = new Set(live.players.map(p=>p.name));
+  const last = store.getJSON("last-group", []) || [];
+  const probs = setupProblems();
+  liveArea.innerHTML = `<div class="card">
+    <h3 class="serif">Who's playing?</h3>
+    ${last.length ? `<p style="margin:0 0 8px"><button type="button" class="ghost" data-same>↺ Same table as last time (${escHtml(last.filter(p=>!p.bot).map(p=>p.name).join(", "))})</button></p>` : ""}
+    <div class="who-pick">${known.slice(0,16).map(n=>`<button type="button" data-who="${escHtml(n)}" aria-pressed="${chosen.has(n)}">${escHtml(n)}</button>`).join("")}
+      <button type="button" data-automa aria-pressed="${live.automa}">🤖 Automa</button></div>
+    <form class="addname" data-addform><input name="nm" placeholder="Someone new? Type a name" autocapitalize="words" enterkeyhint="done" maxlength="40" aria-label="New player's name"><button type="submit" class="ghost">Add</button></form>
+  </div>
+  ${live.players.length ? `<div class="card"><h3 class="serif">Seats in turn order <span class="sub">lowest mat goes first, then clockwise</span></h3>
+    <div class="seatlist">${live.players.map((p,i)=>`<div class="srow" data-i="${i}" style="--fc:${FACTIONS[p.faction]?.color||"var(--line)"}">
+      <div class="drag" aria-hidden="true" title="Drag to reorder">⠿</div>
+      <div><div class="nm"><span class="num muted">${i+1}</span> ${emblem(p.faction,24)} ${escHtml(p.name)}${p.bot?" 🤖":""}</div>
+        <div class="sel"><select data-f aria-label="${escHtml(p.name)}'s faction">${factionOptions()}</select><select data-m aria-label="${escHtml(p.name)}'s mat">${matOptions()}</select></div>
+        ${isBanned(p.faction,p.mat)?`<span class="ban">${p.faction} + ${p.mat} is a commonly banned combo. Fine to play.</span>`:""}</div>
+      <div class="mv"><button type="button" data-up aria-label="Move ${escHtml(p.name)} up" ${i?"":"disabled"}>↑</button><button type="button" data-down aria-label="Move ${escHtml(p.name)} down" ${i<live.players.length-1?"":"disabled"}>↓</button></div>
+    </div>`).join("")}</div>
+    ${live.manualOrder ? `<button type="button" class="ghost" data-sortmat>Sort by mat number again</button>` : `<p class="note">Seats follow the mat numbers. Drag ⠿ or use ↑ ↓ if your table sits differently.</p>`}
+  </div>` : ""}
+  <div class="card"><h3 class="serif">Expansions</h3><div class="chkrow">${EXPANSIONS.map(e=>`<label class="chk"><input type="checkbox" data-exp="${e.code}" ${live.exp.includes(e.code)?"checked":""}> ${e.name}</label>`).join("")}</div></div>
+  <p class="fmsg muted" style="margin:0 0 8px">${probs.length ? escHtml(probs[0]) : `Ready: ${escHtml(live.players[0].name)} goes first.`}</p>
+  <div class="stickybar"><button type="button" class="primary" data-start ${probs.length?"disabled":""} style="min-height:56px;font-size:19px">▶ Start the game</button></div>`;
+  $$(".srow", liveArea).forEach((el,i)=>{ const p = live.players[i]; $("[data-f]", el).value = p.faction || ""; $("[data-m]", el).value = p.mat || ""; });
+  lockPicks($$("[data-f]", liveArea)); lockPicks($$("[data-m]", liveArea));
+}
+function setupChange(fn){ fn(); const need = live.players.flatMap(p=>[FACTIONS[p.faction]?.exp, MAT[p.mat]?.exp]).filter(Boolean); live.exp = [...new Set([...live.exp, ...need])]; saveLive(); renderSetup(); }
+liveArea.addEventListener("click", e=>{
+  if(!live) return;
+  const b = e.target.closest("button"); if(!b) return;
+  if(live.phase === "setup"){
+    if(b.dataset.who !== undefined){ const n = b.dataset.who; setupChange(()=>{ const i = live.players.findIndex(p=>p.name===n); if(i>=0) live.players.splice(i,1); else if(live.players.length < 7){ live.players.push(mkPlayer(n)); sortByMat(); } }); }
+    else if(b.matches("[data-automa]")) setupChange(()=>{ live.automa = !live.automa; live.players = live.players.filter(p=>!p.bot); if(live.automa && live.players.length < 7){ live.players.push(mkPlayer("Automa", true)); sortByMat(); } });
+    else if(b.matches("[data-same]")) setupChange(()=>{ const last = store.getJSON("last-group", []) || []; live.players = last.slice(0,7).map(p=>mkPlayer(p.name, !!p.bot)); live.automa = last.some(p=>p.bot); live.manualOrder = false; });
+    else if(b.matches("[data-up],[data-down]")){ const i = +b.closest(".srow").dataset.i, j = i + (b.matches("[data-up]") ? -1 : 1); setupChange(()=>{ [live.players[i], live.players[j]] = [live.players[j], live.players[i]]; live.manualOrder = true; }); }
+    else if(b.matches("[data-sortmat]")) setupChange(()=>{ live.manualOrder = false; sortByMat(); });
+    else if(b.matches("[data-start]")){ if(setupProblems().length) return; live.phase = "play"; live.started = Date.now(); live.date = todayIso(); live.round = 1; live.turn = 0; live.hist = []; live.last = `Round 1: ${live.players[0].name} goes first`; saveLive(); keepStorage(); renderLive(); scrollTo(0,0); }
+    return;
+  }
+  // in play
+  if(b.matches("[data-next]")) nextTurn();
+  else if(b.matches("[data-undo]")) undo();
+  else if(b.matches("[data-star]")){ liveUi = "star"; starFor = live.turn; renderLive(); }
+  else if(b.matches("[data-combat]")) combatWin();
+  else if(b.matches("[data-step]")) stepStat(b.dataset.step, +b.dataset.d);
+  else if(b.matches("[data-more]")){ liveUi = "more"; renderLive(); }
+  else if(b.matches("[data-back]")){ liveUi = "main"; renderLive(); }
+  else if(b.matches("[data-for]")){ starFor = +b.dataset.for; renderLive(); }
+  else if(b.matches("[data-cat]")) logStar(starFor ?? live.turn, b.dataset.cat);
+  else if(b.matches("[data-endmenu]")){ liveUi = "end"; renderLive(); }
+  else if(b.matches("[data-endby]")) endNow(+b.dataset.endby);
+  else if(b.matches("[data-leave]")){ liveUi = "main"; location.hash = "stats"; }
+  else if(b.matches("[data-abandon]")) abandon();
+});
+liveArea.addEventListener("change", e=>{
+  if(!live || live.phase !== "setup") return;
+  const row = e.target.closest(".srow");
+  if(row && e.target.matches("[data-f],[data-m]")){ const p = live.players[+row.dataset.i]; setupChange(()=>{ if(e.target.matches("[data-f]")) p.faction = e.target.value || null; else { p.mat = e.target.value || null; sortByMat(); } }); }
+  if(e.target.matches("[data-exp]")) setupChange(()=>{ const c = e.target.dataset.exp; live.exp = e.target.checked ? [...new Set([...live.exp, c])] : live.exp.filter(x=>x!==c); });
+});
+liveArea.addEventListener("submit", e=>{
+  if(!e.target.matches("[data-addform]")) return;
+  e.preventDefault();
+  const n = plain(e.target.nm.value).slice(0,40); if(!n) return;
+  if(live.players.some(p=>p.name.toLowerCase()===n.toLowerCase())){ toast(`${n} is already playing`); return; }
+  if(live.players.length >= 7){ toast("At most 7 seats"); return; }
+  setupChange(()=>{ live.players.push(mkPlayer(n)); sortByMat(); });
+  $('[name="nm"]', liveArea)?.focus();
+});
+// drag ⠿ to reorder seats: the row follows the finger, and drops into place on release
+liveArea.addEventListener("pointerdown", e=>{
+  const h = e.target.closest(".drag"); if(!h || !live || live.phase !== "setup") return;
+  const row = h.closest(".srow"), rows = $$(".srow", liveArea), from = +row.dataset.i;
+  const mids = rows.map(r=>{ const b = r.getBoundingClientRect(); return b.top + b.height/2; });
+  const y0 = e.clientY; let to = from;
+  h.setPointerCapture(e.pointerId); row.classList.add("dragging"); e.preventDefault();
+  const move = ev => {
+    const dy = ev.clientY - y0; row.style.transform = `translateY(${dy}px)`;
+    const y = mids[from] + dy; to = mids.reduce((best, m, i)=> Math.abs(m - y) < Math.abs(mids[best] - y) ? i : best, from);
+  };
+  const up = () => {
+    h.removeEventListener("pointermove", move); h.removeEventListener("pointerup", up); h.removeEventListener("pointercancel", up);
+    row.classList.remove("dragging"); row.style.transform = "";
+    if(to !== from) setupChange(()=>{ const [p] = live.players.splice(from, 1); live.players.splice(to, 0, p); live.manualOrder = true; });
+  };
+  h.addEventListener("pointermove", move); h.addEventListener("pointerup", up); h.addEventListener("pointercancel", up);
+});
+
+/* ---------- in play ---------- */
+const starsBar = n => "★".repeat(n) + "☆".repeat(Math.max(0, 6-n));
+function renderPlay(){
+  const p = cur(), F = FACTIONS[p.faction], n = live.players.length;
+  const head = `<div class="turnbar ${F?.ink==="#1b1914"?"dark-ink":""}" style="--fc:${F?.color||"#555"}" aria-live="polite">
+      <div class="rnd">Round ${live.round} · seat ${live.turn+1} of ${n}</div>
+      <div class="nm">${escHtml(p.name)}${p.bot?" 🤖":""}</div>
+      <div class="fx">${escHtml(fm(p))} · turn ${live.round}</div>
+      <div class="st" aria-label="${p.log.length} stars">${starsBar(p.log.length)}</div></div>
+    <div class="seats" aria-label="All seats">${live.players.map((q,i)=>`<div class="seatchip" style="--fc:${FACTIONS[q.faction]?.color||"var(--line)"}" ${i===live.turn?'aria-current="true"':""}>${escHtml(q.name)}<span class="s">${q.log.length}★</span></div>`).join("")}</div>`;
+  let body;
+  if(liveUi === "star"){
+    const who = live.players[starFor ?? live.turn];
+    body = `<div class="picker"><div class="forwho" role="group" aria-label="Whose star">${live.players.map((q,i)=>`<button type="button" data-for="${i}" aria-pressed="${i===(starFor??live.turn)}">${escHtml(q.name)}</button>`).join("")}</div>
+      <div class="catgrid">${CATS.map(c=>{ const have = who.log.filter(e=>e[1]===c.key).length, full = have >= catLimit(c.key, who.faction);
+        return `<button type="button" data-cat="${c.key}" ${full?"disabled":""}>${c.icon} ${c.label}<small>${full?"already placed":c.hint}</small></button>`; }).join("")}</div>
+      <p class="lastact">Star ${who.log.length+1} for ${escHtml(who.name)}, round ${live.round}${who.log.length===5?" · this ends the game":""}</p>
+      <button type="button" class="ghost" data-back style="min-height:56px">Cancel</button></div>`;
+  }else if(liveUi === "more"){
+    body = `<div class="picker">
+      <button type="button" class="ghost" data-endmenu style="min-height:56px">🏁 End the game now…</button>
+      <button type="button" class="ghost" data-leave style="min-height:56px">⏸ Look at the stats (the game keeps running)</button>
+      <button type="button" class="danger" data-abandon style="min-height:56px">🗑 Abandon this game</button>
+      <button type="button" class="ghost" data-back style="min-height:56px">Back to the game</button></div>`;
+  }else if(liveUi === "end"){
+    body = `<div class="picker"><p style="margin:0">Who placed the 6th star? Use this if a star wasn't logged. It ends the game in round ${live.round}.</p>
+      <div class="catgrid">${live.players.map((q,i)=>`<button type="button" data-endby="${i}">${escHtml(q.name)}<small>${q.log.length}★ logged</small></button>`).join("")}</div>
+      <button type="button" class="ghost" data-back style="min-height:56px">Back to the game</button></div>`;
+  }else{
+    const last = live.turn === n-1;
+    body = `<div class="pctl">
+        <div class="step"><button type="button" data-step="pop" data-d="-1" aria-label="Popularity down">−</button><span>Popularity<b class="num">${p.pop ?? "–"}</b></span><button type="button" data-step="pop" data-d="1" aria-label="Popularity up">+</button></div>
+        <div class="step"><button type="button" data-step="power" data-d="-1" aria-label="Power down">−</button><span>Power<b class="num">${p.power ?? "–"}</b></span><button type="button" data-step="power" data-d="1" aria-label="Power up">+</button></div></div>
+      <div class="playacts"><button type="button" class="btn-star" data-star>★ Star</button><button type="button" class="btn-combat" data-combat>⚔ Combat win</button></div>
+      <div class="ctl2"><p class="lastact">${escHtml(live.last || "")}</p>
+        <div class="minor"><button type="button" data-undo ${live.hist.length?"":"disabled"}>↶ Undo</button><button type="button" data-more>⋯ More</button></div>
+        <button type="button" class="nextbtn" data-next>Next ▶<small>${escHtml(live.players[(live.turn+1)%n].name)}${last?` · round ${live.round+1}`:""}</small></button></div>`;
+  }
+  liveArea.innerHTML = `<div class="play">${head}${body}</div>`;
+}
+
+/* ---------- end of the game: the results form, filled in ---------- */
+let liveForm = null;
+function renderDone(){
+  const e = live.end || {};
+  liveArea.innerHTML = `<div class="card" style="border:2px solid var(--brass)"><h3 class="serif">🏁 Game over</h3>
+    <p style="margin:0 0 8px"><b>${escHtml(e.ender||"?")}</b> placed the 6th star in round <b>${e.round}</b>${e.endTurn?` (during ${escHtml(e.endTurn)}'s turn)`:""}. Now type everyone's coins and press <b>Record game</b>.</p>
+    <div class="btnrow"><button type="button" class="ghost" data-undo>↶ Undo the last star</button><button type="button" class="danger" data-abandon>🗑 Abandon</button></div></div><div id="liveForm"></div>`;
+  liveForm = buildGameForm($("#liveForm", liveArea), { game:liveToGame(), draftKey:"live:"+live.id, onSubmit: game => recordNewGame(game, "live") });
+}
+
+function renderLive(){
+  if(!live){ live = newLive(); saveLive(); }
+  document.body.classList.toggle("inplay", live.phase === "play" && document.body.dataset.screen === "record" && recMode === "live");
+  setWake(live.phase === "play");
+  if(live.phase === "setup") renderSetup();
+  else if(live.phase === "play") renderPlay();
+  else renderDone();
+  renderResume();
+}
+
+/* ---------- a game in progress shows a "Resume game" bar on every other screen ---------- */
+function renderResume(){
+  $("#resumeBar")?.remove();
+  if(!inProgress()) return;
+  const onIt = document.body.dataset.screen === "record" && recMode === "live";
+  if(onIt) return;
+  const txt = live.phase === "done" ? `🏁 Game over: record the results` : `⏱ Game in progress · round ${live.round} · ${escHtml(cur().name)}'s turn`;
+  $("#banners").insertAdjacentHTML("afterbegin", `<div class="banner resume" id="resumeBar"><span class="grow">${txt}</span><a class="btn" href="#record" data-resume>▶ Resume game</a></div>`);
+}
+document.addEventListener("click", e=>{ if(e.target.closest("[data-resume]")){ setRecMode("live"); } });
+
+/* ---------- Record screen: Live game | Enter results ---------- */
+let recMode = store.get("record-mode") === "form" ? "form" : "live";
+function setRecMode(m){
+  recMode = m; store.set("record-mode", m);
+  $$("#recMode button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.mode === m));
+  $("#liveArea").hidden = m !== "live"; $("#formArea").hidden = m !== "form";
+  if(m === "live") renderLive(); else { document.body.classList.remove("inplay"); renderResume(); }
+}
+$("#recMode").addEventListener("click", e=>{ const b = e.target.closest("[data-mode]"); if(b) setRecMode(b.dataset.mode); });
+// both ways of recording end here: save (browser first, then the sheet), then reload so every screen recomputes
+async function recordNewGame(game, from="new"){
+  game.id = uid();
+  const list = insertByDate(stored(), game);
+  const res = await persist(list);
+  if(res.cancelled){ toast("Not saved. Nothing was recorded yet."); return res; }
+  if(!res.ok){ toast(res.message || "Couldn't save."); return res; }
+  store.setJSON("last-group", game.results.map(r=>({ name:r.name, faction:r.faction, mat:r.mat, bot:r.bot || undefined })));
+  store.remove("draft-" + from);
+  if(from === "live"){ live = null; store.remove("live"); setWake(false); }
+  if(!sessionStorage.getItem(KEY("flash"))) flash.set("flash", `✔ Game recorded: ${game.results.find(r=>r.place===1)?.name || [...game.results].sort((a,b)=>(b.coins??-1)-(a.coins??-1))[0]?.name} wins.`);
+  flash.set("goto-game", "1");
+  location.hash = "stats"; location.reload();
+  return res;
+}
+buildGameForm($("#recordForm"), { draftKey:"new", onSubmit: recordNewGame });
+
+/* =========================================================
+   LEDGER: every game, editable (the same form as Record) and deletable
+   ========================================================= */
+function renderLedger(){
+  const el = $("#ledger");
+  if(!GV.length){ el.innerHTML = `<p class="muted">No games yet. Record one, or load a <code>games.json</code> from the Data menu.</p>`; return; }
+  el.innerHTML = [...GV].reverse().map(v=>`<div class="lrow" data-n="${v.n}">${gameCard(v, { actions:`<button type="button" data-edit="${v.n}">✏ Edit</button><button type="button" data-del="${v.n}" aria-label="Delete game ${v.n}">🗑 Delete</button>` })}</div>`).join("");
+}
+$("#ledger").addEventListener("click", async e=>{
+  const ed = e.target.closest("[data-edit]"), del = e.target.closest("[data-del]");
+  if(ed){
+    const n = +ed.dataset.edit, wrap = ed.closest(".lrow");
+    wrap.innerHTML = `<div class="card"><h3 class="serif">Edit game ${n}</h3><div class="lform"></div></div>`;
+    buildGameForm($(".lform", wrap), { game:GAMES[n-1], submitLabel:"Save changes", partialAllowed:true,
+      onCancel: renderLedger,
+      onSubmit: async game => {
+        const list = stored(); game.id = list[n-1].id || uid(); if(list[n-1].sample) game.sample = true;
+        list.splice(n-1, 1); insertByDate(list, game);
+        const res = await persist(list);
+        if(res.cancelled){ toast("Not saved."); return; }
+        if(!res.ok){ toast(res.message || "Couldn't save."); return; }
+        if(!sessionStorage.getItem(KEY("flash"))) flash.set("flash", `✔ Game ${n} updated.`);
+        location.reload();
+      } });
+    wrap.scrollIntoView({ block:"start" });
+  }
+  if(del){
+    const n = +del.dataset.del, v = GV[n-1];
+    if(!confirm(`Delete game ${n} (${fmtDate(v.date)}, won by ${v.winner?.name || "?"})? This can't be undone once it's saved.`)) return;
+    const list = stored(); list.splice(n-1, 1);
+    const res = await persist(list);
+    if(res.cancelled){ toast("Not deleted."); return; }
+    if(!sessionStorage.getItem(KEY("flash"))) flash.set("flash", `🗑 Game ${n} deleted.`);
+    location.reload();
+  }
+});
+
+/* =========================================================
+   DATA MENU: download, export, copy, load, Google Sheet, clear
+   ========================================================= */
+function downloadFile(name, text, type){ const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 500); }
+function downloadJson(){ downloadFile("games.json", gamesJson(stored()), "application/json"); toast("⬇ games.json downloaded"); }
+function downloadCsv(){
+  const q = v => { v = v==null ? "" : String(v); return /[",\n]/.test(v) ? `"${v.replace(/"/g,'""')}"` : v; };
+  const head = ["Game","Date","Final round","Ender","Ended on turn of","Expansions","Automa","Seat","Player","Faction","Mat","Coins","Stars","Turns","Place","Popularity","Power","Star coins","Territory coins","Resource coins","Bonus coins","Hand coins","Combat wins","Star log","Notes"];
+  const lines = [head.join(",")];
+  GV.forEach(v=>v.rows.forEach(r=>lines.push([v.n, v.g.date, v.g.round, v.g.ender, v.g.endTurn, v.g.exp.map(c=>EXP[c].name).join("; "), v.g.automa?"yes":"", r.seat, r.name + (r.bot?" (Automa)":""), r.faction, r.mat, r.coins, r.stars, r.turns, r.place, r.pop, r.power,
+    r.coinsFrom?.stars, r.coinsFrom?.terr, r.coinsFrom?.res, r.coinsFrom?.bonus, r.coinsFrom?.hand, r.combatWins, (r.starLog||[]).map(([t,c])=>`${t} ${c}`).join("; "), v.g.note].map(q).join(","))));
+  downloadFile("scythe-games.csv", "﻿" + lines.join("\r\n"), "text/csv");
+  toast("📊 Spreadsheet downloaded");
+}
+$("#dataMenu").addEventListener("click", e=>{
+  const b = e.target.closest("[data-act]"); if(!b) return;
+  $("#dataMenu").open = false;
+  ({ sheet:openSheetBox, json:downloadJson, csv:downloadCsv, copy:()=>copyText(GV.map(gameText).join("\n\n") || "No games yet.", "All games copied"), clear:openClearBox })[b.dataset.act]?.();
+});
+document.addEventListener("click", e=>{ const m = $("#dataMenu"); if(m.open && !m.contains(e.target)) m.open = false; });
+$("#loadFile").addEventListener("change", async e=>{
+  $("#dataMenu").open = false;
+  const f = e.target.files[0]; e.target.value = ""; if(!f) return;
+  let list = null; try{ list = JSON.parse(await f.text()); }catch(err){}
+  if(!isGameList(list)){ toast("That file isn't a games.json from this app."); return; }
+  if(!confirm(`Show the ${list.length} games from ${f.name} instead of the ${GAMES.length} here? They're kept in this browser until you save them${SHEET.active?" to the sheet (yellow banner)":""}.`)) return;
+  if(!saveWorking(list.map(cleanGame))){ toast("This browser is out of storage space."); return; }
+  flash.set("flash", `📂 Loaded ${list.length} games from ${f.name}.`); location.reload();
+});
+function dialog(html, label){
+  const box = document.createElement("div"); box.className = "lightbox"; box.setAttribute("role","dialog"); box.setAttribute("aria-label", label);
+  box.innerHTML = `<div class="cbx" style="position:relative"><button type="button" class="iconbtn x" data-close aria-label="Close">✕</button>${html}</div>`;
+  document.body.appendChild(box);
+  const close = () => box.remove();
+  box.addEventListener("click", e=>{ if(e.target===box || e.target.closest("[data-close]")) close(); });
+  box.addEventListener("keydown", e=>{ if(e.key==="Escape") close(); });
+  return { box, close };
+}
+function openClearBox(){
+  const { box, close } = dialog(`<b class="serif" style="font-size:19px;padding-right:40px">Clear data</b>
+    <button type="button" class="ico" data-reset><b>↺ Reset this browser</b><span>Throws away games and edits kept only in this browser, and loads the games from ${SHEET.url ? "the Google Sheet" : "the website"} again. Your passphrase is forgotten too.</span></button>
+    <button type="button" class="ico" data-fresh><b>Start fresh</b><span>An empty scoreboard in this browser, for a new group. The ${SHEET.url ? "Google Sheet and the " : ""}website's games aren't changed; Reset this browser brings them back.</span></button>
+    <div class="btnrow" style="justify-content:flex-end"><button type="button" class="ghost" data-close>Cancel</button></div>`, "Clear data");
+  $("[data-reset]", box).onclick = () => {
+    if(!confirm("Reset this browser? Games recorded here but not saved anywhere else are lost.")) return;
+    ["working-copy","own-data","picked-data","sheet","sheet-key","draft-new","draft-live"].forEach(k=>store.remove(k));
+    close(); flash.set("flash","↺ Reset. Showing the shared games again."); location.reload();
+  };
+  $("[data-fresh]", box).onclick = () => { close(); startFresh([]); };
+}
+// Start fresh: this browser keeps its own list (no sheet). keep = games to carry over (the real ones, when
+// leaving the sample games behind).
+function startFresh(keep){
+  if(!confirm(`Start with ${keep.length ? `only your ${keep.length} recorded game${keep.length===1?"":"s"}` : "an empty scoreboard"} in this browser? The shared games aren't changed, and Ledger → Data → Clear data → Reset this browser brings them back.`)) return;
+  store.set("intro-done","1"); store.set("own-data","1"); store.setJSON("sheet", { url:"" }); store.remove("sheet-key"); store.remove("picked-data");
+  store.setJSON("working-copy", { base:"own", games:keep.map(cleanGame) });
+  flash.set("flash", keep.length ? "Sample games removed." : "Started fresh. Record your first game!"); location.hash = "stats"; location.reload();
+}
+function openSheetBox(){
+  const status = SHEET.active ? `✔ Connected${SHEET.shared ? " to the group's sheet" : ""}. Games load from and save to it.`
+    : SHEET.offline ? `📴 Connected, but offline: showing the copy from ${ago(SHEET.offline)}.`
+    : SHEET.url ? `⚠ Connected, but the sheet didn't load: ${escHtml(SHEET.error)}` : "Not connected. Games come from games.json and stay in this browser.";
+  const { box, close } = dialog(`<b class="serif" style="font-size:19px;padding-right:40px">🔗 Google Sheet</b>
+    <p style="margin:0;font-size:14px;color:var(--ink-2)">${status}</p>
+    ${SHEET.warnings.length ? `<details class="tv"><summary>${SHEET.warnings.length} row${SHEET.warnings.length===1?"":"s"} in the sheet couldn't be read</summary><ul style="font-size:13px">${SHEET.warnings.map(w=>`<li>${escHtml(w)}</li>`).join("")}</ul></details>` : ""}
+    <label class="f">Script link (ends in /exec)<input type="url" id="shUrl" placeholder="https://script.google.com/macros/s/…/exec" autocomplete="off" spellcheck="false" inputmode="url"></label>
+    <label class="f">Passphrase (needed to save; remembered on this device)<input type="password" id="shPass" autocomplete="current-password" placeholder="${sheetPass() ? "•••••• (remembered)" : "Optional"}"></label>
+    <p class="fmsg" id="shMsg" role="status"></p>
+    <div class="btnrow">${groupSheet && SHEET.url !== groupSheet ? `<button type="button" class="ghost" id="shGroup">🔗 Use our group's sheet</button>` : ""}
+      ${SHEET.url ? `<button type="button" class="ghost" id="shOff">Disconnect</button>` : ""}
+      ${sheetPass() ? `<button type="button" class="ghost" id="shForget">Forget passphrase</button>` : ""}
+      <button type="button" class="primary" id="shGo" style="margin-left:auto">Connect</button></div>
+    <p class="note">The sheet stays private: the app only talks to the small script inside it. Setup steps are in the project's README. Never post the passphrase anywhere public.</p>`, "Google Sheet");
+  const url = $("#shUrl", box), pass = $("#shPass", box), m = $("#shMsg", box);
+  url.value = SHEET.url;
+  $("#shGroup", box)?.addEventListener("click", ()=>{ store.remove("sheet"); store.remove("own-data"); close(); flash.set("flash","🔗 Using the group's Google Sheet."); location.reload(); });
+  $("#shOff", box)?.addEventListener("click", ()=>{ if(!confirm("Disconnect from the sheet in this browser? The sheet isn't changed.")) return; store.setJSON("sheet", { url:"" }); store.remove("sheet-key"); close(); flash.set("flash","Disconnected from the Google Sheet."); location.reload(); });
+  $("#shForget", box)?.addEventListener("click", ()=>{ store.remove("sheet-key"); close(); toast("Passphrase forgotten on this device."); });
+  $("#shGo", box).onclick = async ()=>{
+    const u = url.value.trim(), k = pass.value.trim() || sheetPass();
+    if(!u){ m.textContent = "Paste the script link first."; return; }
+    m.className = "fmsg"; m.textContent = "Checking…";
+    const res = await sheetCall(u, { action:"read", key:k });
+    if(!res.ok || !isGameList(res.games)){ m.className = "fmsg err"; m.textContent = res.message || "The sheet didn't answer."; return; }
+    if(k && pass.value.trim()){
+      const chk = await sheetCall(u, { action:"check", key:k });
+      if(!chk.ok){ m.className = "fmsg err"; m.textContent = chk.message || "That passphrase isn't right."; return; }
+      store.set("sheet-key", k);
+    }
+    const mine = stored().filter(g=>!g.sample);
+    if(!res.games.length && mine.length && confirm(`The sheet is empty. Copy the ${mine.length} game${mine.length===1?"":"s"} from here into it?`)){
+      if(!k){ m.className = "fmsg err"; m.textContent = "Copying needs the passphrase."; return; }
+      const w = await sheetCall(u, { action:"write", key:k, games:mine, baseVersion:res.version }, 45000);
+      if(!w.ok){ m.className = "fmsg err"; m.textContent = w.message || "Couldn't copy the games."; return; }
+    }
+    if(u === groupSheet) store.remove("sheet"); else store.setJSON("sheet", { url:u });
+    store.remove("own-data"); clearWorking(); store.set("intro-done","1");
+    close(); flash.set("flash", `🔗 Connected to the Google Sheet (${res.games.length} game${res.games.length===1?"":"s"}).`); location.reload();
+  };
+  (SHEET.url ? pass : url).focus();
+}
+const ago = t => { const s = (Date.now() - t)/1000; return s < 90 ? "a minute ago" : s < 3600 ? `${Math.round(s/60)} minutes ago` : s < 86400*1.5 ? `${Math.round(s/3600)} hours ago` : `${Math.round(s/86400)} days ago`; };
+if(SHEET.active){
+  $("#sheetMenuNote").textContent = "Connected · games load and save here";
+  $("#ledgerLede").innerHTML = "Every game, newest first. Tap <b>✏ Edit</b> to fix a game or <b>🗑</b> to delete it. Changes go straight to the group's <b>Google Sheet</b> (with the passphrase; without it they're kept in this browser only).";
+  $("#recordLede").innerHTML = "Add each player's coins and stars in <b>turn order</b> (lowest mat number first, then clockwise), then press <b>Record game</b>. It's saved to the group's <b>Google Sheet</b> with the passphrase, or in this browser only without it.";
+}else if(SHEET.offline) $("#sheetMenuNote").textContent = "Connected · offline right now";
+
+/* =========================================================
+   BANNERS: sheet trouble, offline, sample games, unsaved changes
+   ========================================================= */
+function renderBanners(){
+  const B = [], conflict = flash.take("sheet-conflict"), sheetMsg = flash.take("sheet-msg");
+  if(SHEET.offline) B.push(`<div class="banner offline" id="offlineBar"><span class="grow">📴 <b>Offline.</b> Showing the games from the sheet as of ${ago(SHEET.offline)}. Anything you record is kept on this phone.</span><button type="button" data-retry>↻ Try again</button></div>`);
+  else if(SHEET.url && !SHEET.active) B.push(`<div class="banner error"><span class="grow">⚠ The Google Sheet didn't load: ${escHtml(SHEET.error)} Showing ${OWN ? "your own games" : "games.json"} instead.</span><button type="button" data-retry>↻ Try again</button></div>`);
+  if(SAMPLE && !SHEET.active) B.push(`<div class="banner sample"><span class="grow">🧪 <b>Sample games:</b> connect your sheet or start fresh to record real ones.</span><button type="button" data-fresh>Start fresh</button><button type="button" data-sheet>🔗 Connect a sheet</button></div>`);
+  if(conflict) B.push(`<div class="banner pending" role="alert"><span class="grow">⚠ <b>The sheet changed</b> since this page loaded (someone else saved, or it was edited by hand). Your changes are kept in this browser.</span><button type="button" data-force>Overwrite the sheet with mine</button><button type="button" data-drop>Use the sheet's version</button></div>`);
+  else if(HAS_CHANGES || STALE){
+    const txt = SHEET.active ? (sheetMsg ? `⚠ Not saved to the sheet: ${escHtml(sheetMsg)} ` : "") + `You have changes kept <b>in this browser only</b>.`
+      : SHEET.offline ? `Saved on this phone. It goes to the sheet when you're back online.`
+      : OWN ? `Your games are kept in this browser only. Download <code>games.json</code> now and then as a backup.`
+      : `New games and edits are kept <b>in this browser only</b>. Download <code>games.json</code> to share them.`;
+    B.push(`<div class="banner pending" id="pendingBar"><span class="grow">${txt}${STALE && SHEET.active ? " (The sheet has changed since; saving asks first.)" : ""}</span>
+      ${SHEET.url ? `<button type="button" data-save ${SHEET.active ? "" : "disabled"}>⬆ Save to sheet</button>` : ""}<button type="button" data-dl>⬇ Download games.json</button>${OWN ? "" : `<button type="button" data-undoall>Undo all</button>`}</div>`);
+  }
+  $("#banners").innerHTML = B.join("");
+  renderResume();
+}
+$("#banners").addEventListener("click", async e=>{
+  const b = e.target.closest("button"); if(!b) return;
+  if(b.matches("[data-retry]")) location.reload();
+  else if(b.matches("[data-fresh]")) startFresh(stored().filter(g=>!g.sample));
+  else if(b.matches("[data-sheet]")) openSheetBox();
+  else if(b.matches("[data-dl]")) downloadJson();
+  else if(b.matches("[data-save],[data-force]")){
+    b.disabled = true; const res = await persist(stored(), { fromBanner:true, force: b.matches("[data-force]") || STALE && confirm("The sheet has changed since your copy was made. Overwrite it with yours?") });
+    if(!res.cancelled) location.reload(); else b.disabled = false;
+  }
+  else if(b.matches("[data-drop]")){ if(confirm("Throw away your changes and use the sheet's version?")){ clearWorking(); location.reload(); } }
+  else if(b.matches("[data-undoall]")){ if(confirm("Undo every game and edit kept in this browser?")){ clearWorking(); flash.set("flash","↶ Undone."); location.reload(); } }
+});
+// back online after opening offline: reload to read the sheet, then the banner offers ⬆ Save to sheet
+addEventListener("online", ()=>{ if(SHEET.offline){ const bar = $("#offlineBar"); if(bar) $(".grow", bar).innerHTML = `📶 <b>Back online.</b> Tap ↻ to load the sheet${HAS_CHANGES ? " and save your games to it" : ""}.`; } });
+
+/* =========================================================
+   WELCOME (first visit only): the group's sheet, the default, your own sheet, or start fresh
+   ========================================================= */
+function showIntro(){
+  $("#introBox")?.remove();
+  const where = SHEET.active ? "our group's <b>Google Sheet</b>" : SAMPLE ? "<b>sample games</b> (made up, so every chart has something to show)" : "<code>games.json</code>";
+  $('.screen[data-screen="stats"]').insertAdjacentHTML("afterbegin", `<div class="intro" id="introBox" role="region" aria-label="Getting started"><button type="button" class="iconbtn ix" id="introX" aria-label="Dismiss">✕</button>
+    <h2 class="serif">Welcome to the Iron Almanac</h2>
+    <p style="margin:0">A turn counter and scoreboard for our Scythe nights. These are ${GAMES.length} games from ${where}. How would you like to use it?</p>
+    <div class="ich">
+      ${groupSheet ? `<button type="button" class="ico" data-intro="sheet"><b>🔗 Connect to our private sheet</b><span>The group's real games. The passphrase is only needed to save.</span></button>` : ""}
+      <button type="button" class="ico" data-intro="default"><b>Look around first</b><span>Browse ${SAMPLE ? "the sample games" : "the stats"}. Anything you record is saved in this browser.</span></button>
+      <button type="button" class="ico" data-intro="own"><b>🔗 Connect your own sheet</b><span>Set up a Google Sheet for your group? Paste its script link.</span></button>
+      <button type="button" class="ico" data-intro="fresh"><b>Start fresh</b><span>An empty scoreboard for your own games, kept in this browser.</span></button>
+    </div>
+    <p class="note">You won't see this again in this browser. Everything here is also under <b>Ledger → Data</b>.</p></div>`);
+  const box = $("#introBox"), close = () => { store.set("intro-done","1"); box.remove(); };
+  $("#introX").onclick = close;
+  box.addEventListener("click", e=>{
+    const b = e.target.closest("[data-intro]"); if(!b) return;
+    const k = b.dataset.intro;
+    if(k === "default"){ close(); toast("You can connect a sheet later: Ledger → Data → 🔗 Google Sheet"); }
+    if(k === "own"){ close(); openSheetBox(); $("#shUrl").value = ""; $("#shUrl").focus(); }
+    if(k === "sheet"){ close(); openSheetBox(); }
+    if(k === "fresh") startFresh(stored().filter(g=>!g.sample));
+  });
+}
+if(!store.get("intro-done") && !OWN && !(SHEET.active && sheetPass())) showIntro();
+$("#showIntro").onclick = () => { store.remove("intro-done"); location.hash = "stats"; showIntro(); scrollTo(0,0); };
+
+/* =========================================================
+   INSTALL, SERVICE WORKER, THEMES
+   ========================================================= */
+if("serviceWorker" in navigator && !fromFile){
+  // relative path: the worker's scope is this folder only (/scythe/), never other apps on the domain
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+let installEvent = null;
+const installBtn = $("#installBtn"), installedNote = $("#installedNote");
+function showInstallState(){ installedNote.hidden = !standalone(); installBtn.hidden = !installEvent || standalone(); }
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; showInstallState(); });
+addEventListener("appinstalled", () => { installEvent = null; showInstallState(); keepStorage(); toast("✔ Installed. Open it from your home screen."); });
+installBtn.onclick = async () => { if(!installEvent) return; installEvent.prompt(); await installEvent.userChoice.catch(()=>{}); installEvent = null; showInstallState(); };
+showInstallState();
+if(standalone()) keepStorage();
 {
-  const btn = document.getElementById("themeBtn"), meta = document.querySelector('meta[name="theme-color"]');
+  const btn = $("#themeBtn"), meta = $('meta[name="theme-color"]');
   const apply = t => {
     document.documentElement.dataset.theme = t;
     meta.content = t === "night" ? "#1f1d17" : "#efe6d0";
@@ -272,21 +2186,28 @@ const buzz = (ms=15) => { try{ navigator.vibrate?.(ms); }catch(e){} };
    ========================================================= */
 {
   const SCREENS = ["stats","record","ledger","rules","faq"];
-  const tabs = [...document.querySelectorAll("nav.tabs a")];
+  const tabs = $$("nav.tabs a");
+  let chartW = 0;
   function route(){
-    const s = location.hash.slice(1);
-    const screen = SCREENS.includes(s) ? s : "stats";
+    const s = location.hash.slice(1), screen = SCREENS.includes(s) ? s : "stats";
     document.body.dataset.screen = screen;
     tabs.forEach(a => { if(a.getAttribute("href") === "#" + screen) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
-    document.querySelector('nav.tabs a[aria-current="page"]')?.scrollIntoView({ block:"nearest", inline:"nearest" });
+    $('nav.tabs a[aria-current="page"]')?.scrollIntoView({ block:"nearest", inline:"nearest" });
+    if(screen === "record") setRecMode(recMode); else { document.body.classList.remove("inplay"); renderResume(); }
+    // charts drawn while their screen was hidden measured nothing: redraw them at the real width
+    if(screen === "stats" && GV.length && $("#paceChart").clientWidth && Math.abs($("#paceChart").clientWidth - chartW) > 10){ chartW = $("#paceChart").clientWidth; renderPace(); renderCoins(); renderTimeline(); }
     scrollTo(0, 0);
   }
   addEventListener("hashchange", route);
-  route();
+  // a live game in progress: open straight back into it
+  if(inProgress() && location.hash !== "#record"){ recMode = "live"; store.set("record-mode","live"); history.replaceState(null, "", "#record"); }
+  renderLedger(); renderBanners(); route();
+  if(inProgress()) toast(live.phase === "play" ? `▶ Resumed: round ${live.round}, ${cur().name}'s turn` : "🏁 Resumed: record the results");
 }
+{ const f = flash.take("flash"); if(f) toast(f, 4000); flash.take("goto-game"); }
 
-// for tests and later steps
-Object.assign(window, { SY: { store, keepStorage, setWake, buzz, toast, GROUP_SHEET } });
+// for tests
+Object.assign(window, { SY: { store, GAMES, GV, PLAYERS, SHEET, validateGame, cleanGame, get live(){ return live; }, setWake, wake } });
 </script>
 </body>
 </html>

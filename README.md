@@ -6,9 +6,12 @@ plus ratings, stats and every game played. It's modeled on our *Rising Sun* app
 server or accounts. A private Google Sheet is the shared store, `data/games.json` is the fallback, and a
 PWA wrapper lets it install from the browser and open with no signal.
 
-> **Status: app shell.** The page installs as an app and opens offline. The five screens exist but are
-> still empty; the stats, the live counter and the results form come next. "Iron Almanac" is a working
-> title.
+> **Status: ready to try.** It has the live counter, results form, stats, ledger, Google Sheet saving
+> and offline use, and it comes with fictional sample games. "Iron Almanac" is a working title. The group's
+> sheet isn't connected yet (`GROUP_SHEET` is empty and `data/sheet.json` is `{"url": ""}`).
+
+The app's **❓ FAQ** tab explains it for players: turns, the live counter, installing, saving. This
+README is the technical side.
 
 Scythe is a game of efficiency, so the number of **turns** is the headline stat ("6 stars in 18
 turns"). The app counts them for you.
@@ -24,22 +27,23 @@ Nobody needs to count turns at the table. The app only needs three facts:
 2. **Turn order**: who went first, second, and so on. The lowest player-mat number goes first, then play
    goes **clockwise around the table**.
 3. **The ender**: who placed the 6th star. The game ends at that moment, so nobody after them in round R
-   gets a turn.
+   gets a turn. (Rarely, a *defender* places their 6th star by winning combat during someone else's
+   turn. Then the count runs to the player whose turn it was, stored as `endTurn`.)
 
 From those three facts:
 
 | Player's position | Turns taken |
 |---|---|
-| at or before the ender in turn order | **R** |
-| after the ender | **R − 1** |
+| at or before the ender (or `endTurn`) in turn order | **R** |
+| after them | **R − 1** |
 
 Example: four players in turn order A, B, C, D, and C places their 6th star in round 18. A, B and C took
 18 turns each, and D took 17.
 
 **Turn order is stored, never re-derived.** Clockwise seating doesn't follow mat numbers: only the
 *first* player comes from the mats. Turn order therefore has to be kept explicitly. A game's `results`
-list **is** its turn order (see below). The live counter knows it from setup. The results form defaults
-to mat order and lets you drag rows to fix it.
+list **is** its turn order (see below). The live counter sorts by mat number at setup, and you can drag
+(or ↑ ↓) to match the seats. In the results form, ↑ ↓ put the rows in turn order.
 
 A star's turn number equals the round it was placed in, because each player gets exactly one turn per
 round. That's why the star log only needs the round.
@@ -59,6 +63,7 @@ Games with no `round` (old or partial records) are listed but left out of every 
 | `date` | `"YYYY-MM-DD"` | yes | ISO dates sort correctly. (Rising Sun's `M/D/YY` is accepted on load and converted.) |
 | `round` | int 1–60 | yes* | The final round **R**. |
 | `ender` | string | yes* | The `name` of the player who placed the 6th star. It must match a row in `results`. |
+| `endTurn` | string | no | Whose turn it was when the game ended, **only** when that isn't the ender (a defender's combat star). Turns count up to this player. |
 | `exp` | string[] | yes (may be `[]`) | Expansions used: `"ifa"` Invaders from Afar, `"wg"` The Wind Gambit, `"rof"` The Rise of Fenris, `"mod"` Modular Board, `"enc"` Encounters. Only the ones the group owns will be shown. |
 | `bonus` | string | no | Structure bonus tile: `"tunnels"`, `"lakes"`, `"encounters"`, `"tunnelsStr"`, `"row"`, `"farms"` (the six base tiles; labels live in the app). |
 | `wind` | `{airship:[a,b], res:string}` | no | Wind Gambit airship tiles (aggressive, passive) and the resolution tile, as free-text names. |
@@ -67,6 +72,7 @@ Games with no `round` (old or partial records) are listed but left out of every 
 | `live` | bool | written by the app | `true` = recorded with the live counter, so the star log is complete and exact. |
 | `partial` | `"winnerOnly"` \| `"unknownOrder"` | no | See [Partial games](#partial-games). |
 | `note` | string | no | Free text, up to 500 characters. |
+| `sample` | bool | no | A fictional sample game (the "Sample games" banner). The sheet never stores it. |
 | `results` | Result[] | yes | **In turn order** (first player first). 1–7 rows. |
 
 \* `round` and `ender` are required for new games. Imported old games may leave them out, which makes
@@ -174,14 +180,68 @@ rows. It doesn't try to work out the result itself.
 `google-sheet/Code.gs` is adapted from Rising Sun's (the same passphrase POST, `baseVersion` conflict
 check and lock) and uses two tabs that can be edited by hand.
 
-- **Games:** one row per game. The columns are Game, Date, Round, Ender, Expansions, Structure bonus,
+- **Games:** one row per game. The columns are Game, Date, Round, Ender, Ended on turn of, Expansions, Structure bonus,
   Airship tiles, Resolution, Fenris modules, Automa, Live, Partial record, Notes, ID.
 - **Results:** one row per player, **in turn order**. The columns are Game, Seat, Player, Faction, Mat,
   Coins, Stars, Popularity, Power, Star coins, Territory coins, Resource coins, Bonus coins, Hand coins,
   Star categories, Combat wins, Star log (e.g. `6 upgrades; 9 power`), Place, Bot.
 
 Rows are sorted by Game and then Seat when they're read, so moving rows around by hand doesn't change
-the turn order.
+the turn order. Rows the script can't read are skipped and listed in the app's Google Sheet dialog.
+
+### Setting it up (about 5 minutes, once)
+
+The sheet stays private. The app never opens it; it talks to the small script inside it. Reading needs
+only the script link, and saving needs a passphrase the group shares.
+
+1. Create a new Google Sheet (for example *Scythe games*). Leave it shared with no one.
+2. In the sheet, choose **Extensions → Apps Script**. Delete the sample code, paste in all of
+   [`google-sheet/Code.gs`](google-sheet/Code.gs), and press **Save**.
+3. Still in Apps Script, open **Project Settings** (the gear) → **Script properties** → **Add script
+   property**. Name it `PASSPHRASE` and give it a value the group can type, not a password used elsewhere.
+4. Choose **Deploy → New deployment**. Click the gear next to *Select type* → **Web app**. Set *Execute as*
+   to **Me** and *Who has access* to **Anyone**, then press **Deploy** and authorize it. If Google warns
+   the app isn't verified, choose **Advanced → Go to … (unsafe)**. That's normal for your own script.
+5. Copy the **Web app URL** (it ends in `/exec`).
+6. In the app, go to **📒 Ledger → Data → 🔗 Google Sheet…**, paste the link and the passphrase, and press
+   **Connect**. If the sheet is empty, the app offers to copy the games from this browser into it. Sample
+   games are never copied.
+
+To connect everyone automatically, put the link in [`data/sheet.json`](data/sheet.json)
+(`{ "url": "https://script.google.com/macros/s/…/exec" }`) or in `GROUP_SHEET` near the top of the main
+script in `index.html`. **Never put the passphrase in either place**, in the repo, or in a GitHub issue.
+To require the passphrase for reading too, add a script property `PRIVATE_READS` = `true`. After pasting
+a new version of `Code.gs`, use **Deploy → Manage deployments → ✏️ Edit → Version: New version →
+Deploy**. The link stays the same.
+
+**Two people saving at once:** if the sheet changed since your page loaded, the save is refused. The
+yellow banner then asks whether to overwrite the sheet or keep the sheet's version. Games recorded offline
+stay in the browser, marked as belonging to the sheet, and are offered for **⬆ Save to sheet** once
+you're back online.
+
+## Recording a game
+
+- **⏱ Live game:** on **⚙ Record → Live game**, tap the players, then pick each faction and mat. Each
+  faction and mat can be picked once, and seats sort by mat number. Then press **Start**. At the table:
+  - Press **Next ▶** after each turn.
+  - Press **★ Star** when someone places a star. Pick the category, and the player too if it wasn't their
+    turn.
+  - **⚔ Combat win** logs a combat star.
+  - **↶ Undo** takes back any tap.
+  - The **6th star** ends the game and opens the results form, already filled in. Type the coins and
+    press **Record game**.
+  - The game is saved after every tap and the screen stays awake. Closing the app, locking the phone or
+    a refresh all reopen straight into the game.
+- **📝 Enter results:** for games played without the counter. Fill in each player's name, faction, mat,
+  coins and stars, in turn order, plus the final round and who placed the 6th star. **＋ Add details**
+  opens popularity, power, the coin breakdown (it must add up to the coins) and the star categories.
+- Without a sheet, new games are kept in the browser. The yellow banner offers **⬇ Download
+  games.json**; upload that file to `data/` on GitHub to update the website. **📒 Ledger** fixes or
+  deletes games, and its **Data** menu exports a spreadsheet (CSV) or copies everything as text.
+- **Sample games:** `data/games.json` currently holds 14 fictional games (`"sample": true`) so every chart
+  has something to show. A banner says so. **Start fresh** (in the banner or the welcome prompt) drops
+  them and keeps any real games recorded meanwhile. Replace the file with real games (or `[]`) before
+  going live.
 
 ## Storage on the shared domain
 
@@ -195,6 +255,8 @@ with **`sy-`**:
 | `sy-working-copy` | games and edits not yet saved to the sheet |
 | `sy-live` | the in-progress live game, saved on every tap |
 | `sy-last-group` | the last table's names, factions and mats, for quick setup |
+| `sy-draft-new`, `sy-draft-live` | unsaved typing in the results form, and in the end-of-game form |
+| `sy-record-mode` | Live game or Enter results, whichever was used last |
 | `sy-own-data`, `sy-intro-done`, `sy-theme-choice`, `sy-picked-data` | the same roles as Rising Sun's `rs-` keys |
 
 Caches are named `sy-v1`, `sy-v2` and so on. On activate, the service worker deletes only `sy-` caches
