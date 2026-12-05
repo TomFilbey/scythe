@@ -62,6 +62,7 @@ Games with no `round` (old or partial records) are listed but left out of every 
 | `id` | string | written by the app | A stable ID for games recorded in the app. It tells working copies apart from the built-in data. |
 | `date` | `"YYYY-MM-DD"` | yes | ISO dates sort correctly. (Rising Sun's `M/D/YY` is accepted on load and converted.) |
 | `round` | int 1–60 | yes* | The final round **R**. |
+| `minutes` | int 1–1440 | no | How long the game took. The live counter fills it in from its game clock (paused time left out); the results form has an optional field. |
 | `ender` | string | yes* | The `name` of the player who placed the 6th star. It must match a row in `results`. |
 | `endTurn` | string | no | Whose turn it was when the game ended, **only** when that isn't the ender (a defender's combat star). Turns count up to this player. |
 | `exp` | string[] | yes (may be `[]`) | Expansions used: `"ifa"` Invaders from Afar, `"wg"` The Wind Gambit, `"rof"` The Rise of Fenris, `"mod"` Modular Board, `"enc"` Encounters. Only the ones the group owns will be shown. |
@@ -181,7 +182,7 @@ rows. It doesn't try to work out the result itself. A tie left unresolved by han
 check and lock) and uses two tabs that can be edited by hand.
 
 - **Games:** one row per game. The columns are Game, Date, Round, Ender, Ended on turn of, Expansions, Structure bonus,
-  Airship tiles, Resolution, Fenris modules, Automa, Live, Partial record, Notes, ID.
+  Airship tiles, Resolution, Fenris modules, Automa, Live, Partial record, Notes, ID, Minutes.
 - **Results:** one row per player, **in turn order**. The columns are Game, Seat, Player, Faction, Mat,
   Coins, Stars, Popularity, Power, Star coins, Territory coins, Resource coins, Bonus coins, Hand coins,
   Star categories, Combat wins, Star log (e.g. `6 upgrades; 9 power`), Place, Bot.
@@ -234,7 +235,7 @@ you're back online.
   - The turn bar shows the **game time** and this turn's time. **⏸ Pause** stops the clock and covers the
     controls until **▶ Resume** (a turn action while paused resumes first). The clock is kept in `sy-live`
     as a start time plus the time spent paused, so a refresh carries on exactly. Game over shows the game
-    time and the average time per turn. The duration isn't stored on the recorded game.
+    time and the average time per turn. The game time is saved with the recorded game as `minutes`, rounded to the nearest minute.
   - The **6th star** ends the game and opens the results form, already filled in. Type the coins and
     press **Record game**.
   - The game is saved after every tap and the screen stays awake. Closing the app, locking the phone or
