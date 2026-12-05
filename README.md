@@ -258,6 +258,7 @@ with **`sy-`**:
 | `sy-draft-new`, `sy-draft-live` | unsaved typing in the results form, and in the end-of-game form |
 | `sy-record-mode` | Live game or Enter results, whichever was used last |
 | `sy-own-data`, `sy-intro-done`, `sy-theme-choice`, `sy-picked-data` | the same roles as Rising Sun's `rs-` keys |
+| `sy-particles` | `on` / `off`: the falling leaves (day) or rising embers (night) on the Stats screen. Off by default when the device asks for reduced motion |
 
 Caches are named `sy-v1`, `sy-v2` and so on. On activate, the service worker deletes only `sy-` caches
 other than the current one. It never calls `localStorage.clear()`.
