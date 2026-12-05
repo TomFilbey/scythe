@@ -614,7 +614,7 @@
   .rx-endline{margin:0 0 10px;font-size:14px;color:var(--ink-2)}
   .rx-warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 10px}
   .rx-warn ul{margin:4px 0 0;padding-left:18px}
-  .rx-shbtns{position:sticky;bottom:0;display:flex;gap:8px;background:var(--card);padding:8px 0 2px}
+  .rx-shbtns{position:sticky;bottom:calc(-12px - env(safe-area-inset-bottom));display:flex;gap:8px;background:var(--card);padding:8px 0 calc(12px + env(safe-area-inset-bottom));margin-bottom:calc(-12px - env(safe-area-inset-bottom))}
   .rx-shbtns .primary{flex:1;min-height:52px;font-size:17px}
   .rx-shbtns .ghost{min-height:52px}
   /* recorded */
