@@ -648,6 +648,19 @@
   .rx-flag{font-size:36px;line-height:1}
   .rx-over .btnrow button{flex:1 1 auto;padding:0 12px;min-height:46px;font-size:15px}
   .seats .seatchip .emb{vertical-align:-3px}
+  /* live game: the clock, Pause and the Paused screen */
+  .turnbar .fx{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px}
+  .rx-clock{margin-left:auto;white-space:nowrap;font-size:15px}
+  .rx-clock b{font-size:17px}
+  .rx-clock small{font-size:13px;opacity:.85}
+  .rx-gtime{margin:0 0 8px;font-size:15px}
+  .rx-paused{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;padding:calc(16px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));background:rgba(12,10,6,.74);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:rxFade .2s ease-out}
+  .rx-pbox{width:100%;max-width:440px;background:var(--card);color:var(--ink);border-radius:20px;padding:22px 18px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .rx-ptitle{font-size:34px;font-weight:700;line-height:1.1}
+  .rx-ptime{margin:8px 0 2px;font-size:15px;color:var(--ink-2)}
+  .rx-ptime b{font-size:24px;color:var(--ink)}
+  .rx-pnote{margin:0 0 14px;font-size:13px;color:var(--ink-3)}
+  .nextbtn.rx-unpause{margin-top:0;min-height:76px}
   @keyframes rxUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
   @keyframes rxFade{from{opacity:0}to{opacity:1}}
   @keyframes rxPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
@@ -2675,7 +2688,7 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
       q(el, "faction").value = r.faction || ""; q(el, "mat").value = r.mat || ""; q(el, "stars").value = r.stars ?? "";
       if(r.coinsFrom && r.coins === cfSum(r.coinsFrom)) q(el, "coins").dataset.auto = "1";
     });
-    $("[data-add]", form).hidden = g.results.length >= 7;
+    $$("[data-add]", form).forEach(b=>b.hidden = g.results.length >= 7);
     refreshNames(-1); refresh();
   }
   // the name suggestions of every OTHER row (never rebuild the list of the box being typed in)
@@ -3040,8 +3053,25 @@ function newLive(){
 const mkPlayer = (name, bot=false) => ({ name, faction:null, mat:null, bot, pop:null, power:null, log:[], combat:0 });
 const sortByMat = () => { if(!live.manualOrder) live.players.sort((a,b)=>(MAT[a.mat]?.ord ?? 9) - (MAT[b.mat]?.ord ?? 9)); };
 const cur = () => live.players[live.turn];
+// the game clock lives in live.clock = { start, paused, pausedAt }: elapsed = (pausedAt or now) − start − paused.
+// live.turnAt is the elapsed time when the current turn began. Undo never rolls the clock back.
+const elapsed = () => { const c = live?.clock; return c ? Math.max(0, (c.pausedAt ?? Date.now()) - c.start - c.paused) : 0; };
+const isPaused = () => !!live?.clock?.pausedAt && live.phase === "play";
+const fmtClock = ms => { const s = Math.floor(ms / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+function stopClock(){ const c = live.clock; if(c && !c.pausedAt) c.pausedAt = Date.now(); }
+function startClock(){ const c = live.clock; if(c && c.pausedAt){ c.paused += Date.now() - c.pausedAt; c.pausedAt = null; } }
+function pauseGame(){ if(live.phase !== "play") return; stopClock(); liveUi = "main"; saveLive(); buzz(20); renderLive(); }
+function resumeGame(){ startClock(); saveLive(); buzz(20); renderLive(); }
+// the clock on screen ticks by itself; nothing is saved while it does
+setInterval(()=>{
+  if(!live || live.phase !== "play" || document.hidden) return;
+  const t = elapsed();
+  $$("[data-clock]").forEach(e=>e.textContent = fmtClock(t));
+  $$("[data-turnclock]").forEach(e=>e.textContent = fmtClock(t - (live.turnAt || 0)));
+}, 1000);
 // every in-game tap goes through act(): remember the state before it (for Undo), change, save, redraw
 function act(fn, text, ms=15){
+  if(isPaused()) startClock();
   const snap = JSON.stringify({ ...live, hist:undefined });
   live.hist.push(snap); if(live.hist.length > 400) live.hist.shift();
   fn(); live.last = text || ""; saveLive(); buzz(ms); renderLive();
@@ -3049,11 +3079,13 @@ function act(fn, text, ms=15){
 function undo(){
   const snap = live.hist.pop(); if(!snap) return;
   if(live.phase === "done") store.remove("draft-live");   // back into play: the typed coins no longer apply
-  const hist = live.hist; live = { ...JSON.parse(snap), hist }; live.last = "↶ Undone";
+  const hist = live.hist, clock = live.clock, wasDone = live.phase === "done";
+  live = { ...JSON.parse(snap), hist, clock }; live.last = "↶ Undone";
+  if(wasDone && live.phase === "play") startClock();        // back from game over: the clock runs again
   liveUi = "main"; saveLive(); buzz(8); renderLive();
 }
 function nextTurn(){
-  act(()=>{ live.turn++; if(live.turn >= live.players.length){ live.turn = 0; live.round++; } }, "", 20);
+  act(()=>{ live.turn++; if(live.turn >= live.players.length){ live.turn = 0; live.round++; } live.turnAt = elapsed(); }, "", 20);
 }
 function logStar(i, cat){
   const p = live.players[i], whoseTurn = cur().name, round = live.round;
@@ -3061,7 +3093,7 @@ function logStar(i, cat){
   act(()=>{
     p.log.push([round, cat]);
     if(cat === "combat") p.combat++;
-    if(p.log.length >= 6){ live.phase = "done"; live.end = { ender:p.name, endTurn: whoseTurn !== p.name ? whoseTurn : null, round }; }
+    if(p.log.length >= 6){ live.phase = "done"; live.end = { ender:p.name, endTurn: whoseTurn !== p.name ? whoseTurn : null, round, ms:elapsed() }; stopClock(); }
   }, `★ ${p.name}: ${CAT[cat].label} (star ${p.log.length + 1})`, 40);
 }
 function combatWin(){
@@ -3076,7 +3108,7 @@ function stepStat(key, d){
 function endNow(i){
   const p = live.players[i], whoseTurn = cur().name;
   liveUi = "main";
-  act(()=>{ live.phase = "done"; live.end = { ender:p.name, endTurn: whoseTurn !== p.name ? whoseTurn : null, round:live.round }; }, `🏁 Ended: ${p.name} placed the 6th star`);
+  act(()=>{ live.phase = "done"; live.end = { ender:p.name, endTurn: whoseTurn !== p.name ? whoseTurn : null, round:live.round, ms:elapsed() }; stopClock(); }, `🏁 Ended: ${p.name} placed the 6th star`);
 }
 function abandon(){
   if(!confirm("Abandon this game? The turns and stars counted so far are thrown away.")) return;
@@ -3170,11 +3202,13 @@ liveArea.addEventListener("click", e=>{
     else if(b.matches("[data-deal]")) dealSetup();
     else if(b.matches("[data-up],[data-down]")){ const i = +b.closest(".srow").dataset.i, j = i + (b.matches("[data-up]") ? -1 : 1); setupChange(()=>{ [live.players[i], live.players[j]] = [live.players[j], live.players[i]]; live.manualOrder = true; }); }
     else if(b.matches("[data-sortmat]")) setupChange(()=>{ live.manualOrder = false; sortByMat(); });
-    else if(b.matches("[data-start]")){ if(setupProblems().length) return; live.phase = "play"; live.started = Date.now(); live.date = todayIso(); live.round = 1; live.turn = 0; live.hist = []; live.last = `Round 1: ${live.players[0].name} goes first`; saveLive(); keepStorage(); buzz(40); renderLive(); scrollTo(0,0); }
+    else if(b.matches("[data-start]")){ if(setupProblems().length) return; live.phase = "play"; live.started = Date.now(); live.clock = { start:live.started, paused:0, pausedAt:null }; live.turnAt = 0; live.date = todayIso(); live.round = 1; live.turn = 0; live.hist = []; live.last = `Round 1: ${live.players[0].name} goes first`; saveLive(); keepStorage(); buzz(40); renderLive(); scrollTo(0,0); }
     return;
   }
   // in play
-  if(b.matches("[data-next]")) nextTurn();
+  if(b.matches("[data-unpause]")) resumeGame();
+  else if(b.matches("[data-pause]")) pauseGame();
+  else if(b.matches("[data-next]")) nextTurn();
   else if(b.matches("[data-undo]")) undo();
   else if(b.matches("[data-star]")){ liveUi = "star"; starFor = live.turn; renderLive(); }
   else if(b.matches("[data-combat]")) combatWin();
@@ -3229,7 +3263,7 @@ function renderPlay(){
   const head = `<div class="turnbar ${F?.ink==="#1b1914"?"dark-ink":""}" style="--fc:${F?.color||"#555"}" aria-live="polite">
       <div class="rnd">Round ${live.round} · seat ${live.turn+1} of ${n}</div>
       <div class="nm">${escHtml(p.name)}${p.bot?" 🤖":""}</div>
-      <div class="fx">${escHtml(fm(p))} · turn ${live.round}</div>
+      <div class="fx"><span>${escHtml(fm(p))} · turn ${live.round}</span><span class="rx-clock" title="Game time · this turn"><span aria-hidden="true">⏱</span> <b data-clock class="num">${fmtClock(elapsed())}</b><small> · this turn <span data-turnclock class="num">${fmtClock(elapsed() - (live.turnAt || 0))}</span></small></span></div>
       <div class="st" aria-label="${p.log.length} stars">${starsBar(p.log.length)}</div></div>
     <div class="seats" aria-label="All seats">${live.players.map((q,i)=>`<div class="seatchip" style="--fc:${FACTIONS[q.faction]?.color||"var(--line)"}" ${i===live.turn?'aria-current="true"':""}>${embIcon(q.faction, 16)} ${escHtml(q.name)}<span class="s">${q.log.length}★</span></div>`).join("")}</div>`;
   let body;
@@ -3243,7 +3277,7 @@ function renderPlay(){
   }else if(liveUi === "more"){
     body = `<div class="picker">
       <button type="button" class="ghost" data-endmenu style="min-height:56px">🏁 End the game now…</button>
-      <button type="button" class="ghost" data-leave style="min-height:56px">⏸ Look at the stats (the game keeps running)</button>
+      <button type="button" class="ghost" data-leave style="min-height:56px">📊 Look at the stats (the game keeps running)</button>
       <button type="button" class="danger" data-abandon style="min-height:56px">🗑 Abandon this game</button>
       <button type="button" class="ghost" data-back style="min-height:56px">Back to the game</button></div>`;
   }else if(liveUi === "end"){
@@ -3257,10 +3291,16 @@ function renderPlay(){
         <div class="step"><button type="button" data-step="power" data-d="-1" aria-label="Power down">−</button><span>Power<b class="num">${p.power ?? "–"}</b></span><button type="button" data-step="power" data-d="1" aria-label="Power up">+</button></div></div>
       <div class="playacts"><button type="button" class="btn-star" data-star>★ Star</button><button type="button" class="btn-combat" data-combat>⚔ Combat win</button></div>
       <div class="ctl2"><p class="lastact">${escHtml(live.last || "")}</p>
-        <div class="minor"><button type="button" data-undo ${live.hist.length?"":"disabled"}>↶ Undo</button><button type="button" data-more>⋯ More</button></div>
+        <div class="minor"><button type="button" data-undo ${live.hist.length?"":"disabled"}>↶ Undo</button><button type="button" data-pause aria-label="Pause the game clock">⏸ Pause</button><button type="button" data-more>⋯ More</button></div>
         <button type="button" class="nextbtn" data-next>Next ▶<small>${escHtml(live.players[(live.turn+1)%n].name)}${last?` · round ${live.round+1}`:""}</small></button></div>`;
   }
-  liveArea.innerHTML = `<div class="play">${head}${body}</div>`;
+  const paused = isPaused() ? `<div class="rx-paused" role="dialog" aria-modal="true" aria-labelledby="rxPausedT"><div class="rx-pbox">
+      <div class="rx-ptitle serif" id="rxPausedT">⏸ Paused</div>
+      <p class="rx-ptime"><b class="num">${fmtClock(elapsed())}</b> played · round ${live.round}, ${escHtml(p.name)}'s turn</p>
+      <p class="rx-pnote">The clock is stopped. Everything is saved.</p>
+      <button type="button" class="nextbtn rx-unpause" data-unpause>▶ Resume</button></div></div>` : "";
+  liveArea.innerHTML = `<div class="play">${head}${body}</div>${paused}`;
+  if(paused) $("[data-unpause]", liveArea).focus({ preventScroll:true });
 }
 
 /* ---------- end of the game: the results form, filled in ---------- */
@@ -3268,9 +3308,13 @@ let liveForm = null;
 function renderDone(){
   const e = live.end || {};
   const P = live.players.find(p=>p.name===e.ender);
+  // turns taken in all: R − 1 full rounds, plus the last round up to whoever's turn it was
+  const ms = e.ms ?? (live.clock ? elapsed() : null), upTo = live.players.findIndex(p=>p.name===(e.endTurn || e.ender));
+  const turns = e.round && upTo >= 0 ? (e.round - 1) * live.players.length + upTo + 1 : 0;
+  const time = ms ? `<p class="rx-gtime"><span aria-hidden="true">⏱</span> <b class="num">${fmtClock(ms)}</b> game time${turns ? ` · about <b class="num">${fmtClock(ms / turns)}</b> a turn over ${turns} turns` : ""}</p>` : "";
   liveArea.innerHTML = `<div class="card rx-card rx-over" style="--fc:${FACTIONS[P?.faction]?.color || "var(--brass)"}">
     <div class="rx-overhd">${P?.faction ? embIcon(P.faction, 44) : `<span class="rx-flag" aria-hidden="true">🏁</span>`}<div><h3 class="serif">Game over</h3>
-      <p><b>${escHtml(e.ender||"?")}</b> placed the 6th star in round <b>${e.round}</b>${e.endTurn?` (during ${escHtml(e.endTurn)}'s turn)`:""}.</p></div></div>
+      <p><b>${escHtml(e.ender||"?")}</b> placed the 6th star in round <b>${e.round}</b>${e.endTurn?` (during ${escHtml(e.endTurn)}'s turn)`:""}.</p></div></div>${time}
     <p class="rx-sub">Last step: type everyone's final coins (the keyboard's Next jumps to the next player), then press <b>Record game</b>.</p>
     <div class="btnrow"><button type="button" class="ghost" data-undo>↶ Undo the last star</button><button type="button" class="danger" data-abandon>🗑 Abandon</button></div></div><div id="liveForm"></div>`;
   liveForm = buildGameForm($("#liveForm", liveArea), { game:liveToGame(), draftKey:"live:"+live.id, onSubmit: game => recordNewGame(game, "live") });
@@ -3279,7 +3323,7 @@ function renderDone(){
 function renderLive(){
   if(!live){ live = newLive(); saveLive(); }
   document.body.classList.toggle("inplay", live.phase === "play" && document.body.dataset.screen === "record" && recMode === "live");
-  setWake(live.phase === "play");
+  setWake(live.phase === "play" && !isPaused());
   if(live.phase === "setup") renderSetup();
   else if(live.phase === "play") renderPlay();
   else renderDone();
@@ -3292,7 +3336,7 @@ function renderResume(){
   if(!inProgress()) return;
   const onIt = document.body.dataset.screen === "record" && recMode === "live";
   if(onIt) return;
-  const txt = live.phase === "done" ? `🏁 Game over: record the results` : `⏱ Game in progress · round ${live.round} · ${escHtml(cur().name)}'s turn`;
+  const txt = live.phase === "done" ? `🏁 Game over: record the results` : `${isPaused() ? "⏸ Game paused" : "⏱ Game in progress"} · round ${live.round} · ${escHtml(cur().name)}'s turn`;
   $("#banners").insertAdjacentHTML("afterbegin", `<div class="banner resume" id="resumeBar"><span class="grow">${txt}</span><a class="btn" href="#record" data-resume>▶ Resume game</a></div>`);
 }
 document.addEventListener("click", e=>{ if(e.target.closest("[data-resume]")){ setRecMode("live"); } });
@@ -3348,7 +3392,8 @@ $("#recDone").addEventListener("click", e=>{
     // the router scrolls to the top on the way in; then bring the new game's card into view
     addEventListener("hashchange", ()=>setTimeout(()=>{
       const c = $(`#gameList [data-n="${n}"]`) || $("#secChron"); if(!c) return;
-      scrollTo({ top: c.getBoundingClientRect().top + scrollY - ($("header.bar")?.offsetHeight || 0) - 12 });
+      const go = () => scrollTo({ top: c.getBoundingClientRect().top + scrollY - ($("header.bar")?.offsetHeight || 0) - 12 });
+      go(); setTimeout(go, 450);                              // again, once the charts above have settled
       c.classList.add("rx-flash"); setTimeout(()=>c.classList.remove("rx-flash"), 2600);
     }, 120), { once:true });
     location.hash = "stats";
