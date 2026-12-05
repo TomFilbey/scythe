@@ -1005,7 +1005,7 @@
     <div class="htext">
       <p class="eyebrow">Chronicle of the factory years</p>
       <p class="htitle serif" role="heading" aria-level="2">Iron <span>Almanac</span></p>
-      <p class="htag serif"><span class="rule" aria-hidden="true"></span>Scythe game nights · every star, every turn<span class="rule" aria-hidden="true"></span></p>
+      <p class="htag serif"><span class="rule" aria-hidden="true"></span>Who rules 1920s Europa at our table<span class="rule" aria-hidden="true"></span></p>
     </div>
     <div class="hctl">
       <button type="button" class="pbtn" id="themeBtn" aria-label="Switch to day theme" title="Day / night">☾ Night</button>
@@ -2634,9 +2634,8 @@ function setupFilters(){
   });
   $("#fAutomaWrap").hidden = !GV.some(v=>v.g.automa);
   $("#fAutoma").onchange = e => setFilter("automa", e.target.checked);
-  // with 1 or 2 games there's nothing to narrow down; phones start with the row folded away
+  // with 1 or 2 games there's nothing to narrow down; the row starts folded away on every screen size
   box.hidden = GV.length < 3;
-  box.open = innerWidth > 700;
   applyFilter();
 }
 document.addEventListener("click", e=>{
