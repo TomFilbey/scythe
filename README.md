@@ -231,6 +231,10 @@ you're back online.
     turn.
   - **⚔ Combat win** logs a combat star.
   - **↶ Undo** takes back any tap.
+  - The turn bar shows the **game time** and this turn's time. **⏸ Pause** stops the clock and covers the
+    controls until **▶ Resume** (a turn action while paused resumes first). The clock is kept in `sy-live`
+    as a start time plus the time spent paused, so a refresh carries on exactly. Game over shows the game
+    time and the average time per turn. The duration isn't stored on the recorded game.
   - The **6th star** ends the game and opens the results form, already filled in. Type the coins and
     press **Record game**.
   - The game is saved after every tap and the screen stays awake. Closing the app, locking the phone or
@@ -246,6 +250,8 @@ you're back online.
     second look. **✔ Record game** saves it.
   - Unsaved typing is kept as a draft (`sy-draft-new`), so a refresh picks up where you left off.
 - After saving, the Record screen shows the result with **📜 View in Chronicle** and **＋ Record another**.
+- **Phone held sideways:** the results form and the live setup keep the page on the left and put the
+  main actions (Record game, Add a player, Start the game, …) in a rail on the right, like the live game.
 - Without a sheet, new games are kept in the browser. The yellow banner offers **⬇ Download
   games.json**; upload that file to `data/` on GitHub to update the website. **📒 Ledger** fixes or
   deletes games, and its **Data** menu exports a spreadsheet (CSV) or copies everything as text.
