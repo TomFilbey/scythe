@@ -221,8 +221,11 @@ you're back online.
 
 ## Recording a game
 
-- **⏱ Live game:** on **⚙ Record → Live game**, tap the players, then pick each faction and mat. Each
-  faction and mat can be picked once, and seats sort by mat number. Then press **Start**. At the table:
+- **⏱ Live game:** on **⚙ Record → Live game**, tap the players (or **↺ Same table as last time**), then
+  tap each seat's faction and mat. The picker moves straight on to the next pick still missing, and
+  **🎲 Deal random factions and mats** deals them from the ticked expansions, avoiding the commonly banned
+  combos. Each faction and mat can be picked once, and seats sort by mat number. Then press **Start**.
+  At the table:
   - Press **Next ▶** after each turn.
   - Press **★ Star** when someone places a star. Pick the category, and the player too if it wasn't their
     turn.
@@ -232,9 +235,17 @@ you're back online.
     press **Record game**.
   - The game is saved after every tap and the screen stays awake. Closing the app, locking the phone or
     a refresh all reopen straight into the game.
-- **📝 Enter results:** for games played without the counter. Fill in each player's name, faction, mat,
-  coins and stars, in turn order, plus the final round and who placed the 6th star. **＋ Add details**
-  opens popularity, power, the coin breakdown (it must add up to the coins) and the star categories.
+- **📝 Enter results:** for games played without the counter. Tap the players' names (or **↺ Same players
+  as last game**), then each player's faction and mat (big picker chips), coins and stars, in turn order,
+  plus the final round and who placed the 6th star. Picking the ender gives them 6 stars. The finishing
+  places follow the coins; only a tie asks *"Who won the tiebreak?"*. **＋ Popularity, power, coin
+  breakdown** opens the details: fill in the breakdown and the coins add themselves up (or type a total).
+  - Problems show in red next to the field once you leave it, or all at once when you press **Record
+    game**. The bar at the bottom says who's ahead and how much is left to fill in.
+  - **Record game** first shows **Check the result**: the finishing order, turns and anything worth a
+    second look. **✔ Record game** saves it.
+  - Unsaved typing is kept as a draft (`sy-draft-new`), so a refresh picks up where you left off.
+- After saving, the Record screen shows the result with **📜 View in Chronicle** and **＋ Record another**.
 - Without a sheet, new games are kept in the browser. The yellow banner offers **⬇ Download
   games.json**; upload that file to `data/` on GitHub to update the website. **📒 Ledger** fixes or
   deletes games, and its **Data** menu exports a spreadsheet (CSV) or copies everything as text.
