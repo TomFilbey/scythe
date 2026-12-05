@@ -6,8 +6,8 @@
 
   Where things live (search for these markers):
     <style>                       all styling: day theme, night overrides, charts, live counter, phone tweaks at the end
-    <header class="bar">          app bar: name, theme toggle, tabs
-    <nav class="tabs">            the screens: #stats, #record, #ledger, #rules, #faq
+    <section class="hero">        CINEMATICS hero banner: title, theme + particle toggles, KPI tiles, record button
+    <header class="bar">          sticky tab bar under the hero: brand + <nav class="tabs"> (#stats #record #ledger #rules #faq)
     data-screen="..."             the markup for each screen
     data/games.json               THE GAME DATA (one game per line; the format is in README.md)
     main <script>, in order:      storage keys + helpers, game facts (factions, mats, scoring), loading data
@@ -34,9 +34,10 @@
 <meta name="apple-mobile-web-app-title" content="Iron Almanac">
 <title>Iron Almanac · Scythe game nights</title>
 <script>
-  // pick the theme before first paint: saved choice, else night (game nights are dark)
+  // pick the theme before first paint: saved choice, else night (game nights are dark). The title bar color
+  // starts as the hero's sky; the app script switches it to the tab bar's color once the hero scrolls away.
   (function(){ var t = localStorage.getItem("sy-theme-choice") || "night"; document.documentElement.dataset.theme = t;
-    document.querySelector('meta[name="theme-color"]').content = t === "night" ? "#1f1d17" : "#efe6d0"; })();
+    document.querySelector('meta[name="theme-color"]').content = t === "night" ? "#0d1020" : "#cdd6d3"; })();
 </script>
 <style>
   :root{
@@ -71,21 +72,24 @@
   code{font-size:.92em;background:var(--card-2);padding:1px 5px;border-radius:5px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-  /* ---------- app bar ---------- */
-  header.bar{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--bar-ink);padding:calc(8px + env(safe-area-inset-top)) 12px 0}
-  .bar .row{display:flex;align-items:center;gap:10px;max-width:1000px;margin:0 auto}
-  .bar .logo{width:34px;height:34px;flex:none;border-radius:8px}
-  .bar h1{font-size:20px;margin:0;letter-spacing:.04em;font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .bar h1 small{font-family:"Segoe UI",system-ui,sans-serif;font-weight:400;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#c9bda3;margin-left:6px}
+  /* ---------- tab bar: sticks to the top once the hero banner scrolls away ---------- */
+  header.bar{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--bar-ink);
+    padding:env(safe-area-inset-top) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));
+    border-bottom:3px solid var(--rust);box-shadow:0 3px 14px rgba(0,0,0,.28)}
+  .bar .row{display:flex;align-items:stretch;gap:6px;max-width:1000px;margin:0 auto}
+  .bar .brand{flex:none;display:flex;align-items:center;gap:9px;min-height:var(--tap);padding:0 10px 0 0;color:inherit;text-decoration:none;border-radius:10px}
+  .bar .logo{width:30px;height:30px;flex:none;border-radius:8px}
+  .bar h1{font-size:19px;margin:0;letter-spacing:.05em;font-weight:700;white-space:nowrap}
   .iconbtn{min-width:var(--tap);min-height:var(--tap);display:inline-flex;align-items:center;justify-content:center;background:none;border:0;color:inherit;font-size:20px;border-radius:10px;cursor:pointer}
-  .iconbtn:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
+  .iconbtn:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brass);outline-offset:2px}
 
   /* ---------- tabs ---------- */
-  nav.tabs{display:flex;gap:2px;max-width:1000px;margin:6px auto 0;overflow-x:auto;scrollbar-width:none}
+  nav.tabs{display:flex;gap:2px;flex:1;min-width:0;justify-content:flex-end;overflow-x:auto;scrollbar-width:none}
   nav.tabs::-webkit-scrollbar{display:none}
-  nav.tabs a{flex:1 0 auto;min-height:var(--tap);display:flex;align-items:center;justify-content:center;padding:0 14px;color:#c9bda3;text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent;white-space:nowrap}
-  nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:#d3a24c}
-  nav.tabs a i{font-style:normal;margin-right:4px}
+  nav.tabs a{flex:0 0 auto;min-height:52px;display:flex;align-items:center;justify-content:center;padding:0 15px;color:#c9bda3;text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent;margin-bottom:-3px;white-space:nowrap;transition:color .2s,border-color .2s}
+  nav.tabs a:hover{color:#fff}
+  nav.tabs a[aria-current="page"]{color:#fff;border-bottom-color:#e2b45c}
+  nav.tabs a i{font-style:normal;margin-right:5px}
   body.inplay header.bar,body.inplay #banners,body.inplay #recMode{display:none}
   body.inplay main{padding-top:calc(8px + env(safe-area-inset-top));padding-bottom:8px}
 
@@ -501,7 +505,7 @@
   }
   .ctl2{display:contents}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
-  /* ===== CINEMATICS ===== hero banner (Stats only), parallax countryside, falling leaves / embers.
+  /* ===== CINEMATICS ===== hero banner (full on Stats, a short strip elsewhere), parallax countryside, falling leaves / embers.
      Everything here is decoration: aria-hidden, pointer-events:none, gone during a live game. */
   .hero{
     --hz-sky1:#cdd6d3; --hz-sky2:#ece2c6; --hz-sky3:#f4d79c; --hz-glow:#fff1c4; --hz-sun:#f7d77e;
@@ -514,14 +518,14 @@
     --hz-cloud:#2a2b3c; --hz-far:#2b2c3a; --hz-far2:#222330; --hz-mid:#1a1a20; --hz-field:#16150f; --hz-furrow:#2c261a;
     --hz-near:#0b0a08; --hz-sil:#0c0b09; --hz-sil2:#15141a; --hz-bark:#55534f; --hz-win:#f3c76b; --hz-eye:#ffcf70; --hz-smoke:#4a4552; --hz-ship:#2c2b3a; --hz-stalk:#1d1a13;
     --hz-ink:#f6efe0; --hz-ink2:#e6d9bd; --hz-accent:#e2b45c}
-  body:not([data-screen="stats"]) .hero,body.inplay .hero{display:none}
+  body.inplay .hero{display:none}
   .hero .stage{position:relative;height:clamp(260px,37vw,470px)}
   .hero svg.scene{position:absolute;inset:0;width:100%;height:100%;display:block}
   .hero svg.anim{will-change:transform}   /* own compositor layer: its repaints never touch the static layers */
   .hero .hz-night{display:none}
   [data-theme="night"] .hero .hz-night{display:inline}
   [data-theme="night"] .hero .hz-day{display:none}
-  .hero .htext{position:relative;text-align:center;padding:clamp(14px,3.2vw,40px) 16px 0;max-width:1000px;margin:0 auto}
+  .hero .htext{position:relative;text-align:center;padding:calc(clamp(14px,3.2vw,40px) + env(safe-area-inset-top)) 16px 0;max-width:1000px;margin:0 auto}
   .hero .eyebrow{margin:0;font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:var(--hz-ink2);font-weight:600}
   .hero .htitle{margin:2px 0 0;font-size:clamp(34px,7.4vw,80px);line-height:1.02;letter-spacing:.07em;font-weight:700;text-transform:uppercase}
   .hero .htitle span{color:var(--hz-accent)}
@@ -533,11 +537,16 @@
   .hero .htag .rule::after{content:"";position:absolute;top:-3px;width:7px;height:7px;background:var(--hz-accent);transform:rotate(45deg)}
   .hero .htag .rule:first-child::after{right:-2px}
   .hero .htag .rule:last-child::after{left:-2px}
-  .hero .pbtn{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;font-size:13px;font-weight:600;cursor:pointer;
-    background:rgba(12,11,9,.62);color:#f1e6cc;border:1px solid rgba(211,162,76,.55);backdrop-filter:blur(2px)}
+  /* the scene's own controls: day / night and leaves / embers, together in the corner */
+  .hero .hctl{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:10px;display:flex;gap:8px;z-index:2}
+  .hero .pbtn{min-height:44px;min-width:44px;padding:0 14px;border-radius:22px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;
+    background:rgba(12,11,9,.62);color:#f1e6cc;border:1px solid rgba(211,162,76,.55);backdrop-filter:blur(2px);transition:background .2s,border-color .2s}
+  .hero .pbtn:hover{border-color:rgba(226,180,92,.9)}
   [data-theme="day"] .hero .pbtn{background:rgba(251,246,234,.86);color:#3b2c1c;border-color:rgba(168,67,43,.45)}
-  /* the KPI tiles sit on the "soil" strip under the scene, fading into the page */
-  .hero .hbase{position:relative;background:linear-gradient(180deg,var(--hz-near) 0,var(--hz-near) 30%,var(--hz-base) 100%);padding:4px 14px 18px}
+  /* the KPI tiles sit on the "soil" strip under the scene, fading into the page. By day the soil warms
+     through ripe wheat into the cream page (a straight brown-to-cream fade turns muddy grey halfway). */
+  .hero .hbase{position:relative;background:linear-gradient(180deg,var(--hz-near) 0,var(--hz-near) 30%,var(--hz-base) 100%);padding:4px max(14px,env(safe-area-inset-right)) 22px max(14px,env(safe-area-inset-left))}
+  [data-theme="day"] .hero .hbase{background:linear-gradient(180deg,var(--hz-near) 0,#6f5733 9%,#9a7a3e 24%,#c8a65c 42%,#e3cf98 62%,#ece0bf 80%,var(--hz-base) 100%)}
   .hero .hbase > .tiles{max-width:972px;margin:0 auto}
   .hero .tile{background:rgba(251,246,234,.93);border-color:rgba(168,67,43,.35);box-shadow:0 4px 14px rgba(40,25,10,.25);animation:hzUp .8s ease both}
   [data-theme="night"] .hero .tile{background:rgba(20,18,14,.86);border-color:rgba(211,162,76,.34);box-shadow:0 4px 18px rgba(0,0,0,.45)}
@@ -601,6 +610,85 @@
   }
   @media (orientation:landscape) and (max-height:500px){ .hero .stage{height:230px} .hero .htitle{font-size:40px} .hero .htext{padding-top:12px} }
   @media (prefers-reduced-motion:reduce){ #landscape .lsc{will-change:auto} }
+  /* ----- SHELL: page pattern (hero → sticky tab bar → banners → screen), shared type, ledger, rules/FAQ ----- */
+  html{scroll-padding-top:calc(66px + env(safe-area-inset-top))}   /* scrollIntoView and anchors clear the sticky tab bar */
+  body{-webkit-tap-highlight-color:transparent}
+  main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right))}
+  /* hero on the other screens: a short strip, title only, so the screen starts high on a phone */
+  body:not([data-screen="stats"]) .hero .stage{height:clamp(112px,12.5vw,164px)}
+  /* …framed on the horizon: the scene is bottom-anchored, so drop it by 90 view-box units (the soil and wheat),
+     with a patch of mist behind the title so it never sits straight on a silhouette */
+  body:not([data-screen="stats"]) .hero svg.scene{inset:auto 0 -7.5vw 0;height:calc(100% + 7.5vw)}
+  body:not([data-screen="stats"]) .hero .htitle{position:relative;display:inline-block;padding:0 .5em;isolation:isolate}
+  body:not([data-screen="stats"]) .hero .htitle::before{content:"";position:absolute;inset:-50% -14%;z-index:-1;border-radius:50%;
+    background:radial-gradient(closest-side,var(--hz-mist) 0,var(--hz-mist) 58%,transparent 100%)}
+  .hero{--hz-mist:rgba(246,236,210,.95)}
+  [data-theme="night"] .hero{--hz-mist:rgba(12,14,26,.86)}
+  body:not([data-screen="stats"]) .hero .hbase,
+  body:not([data-screen="stats"]) .hero .eyebrow,
+  body:not([data-screen="stats"]) .hero .htag,
+  body:not([data-screen="stats"]) #particleBtn{display:none}
+  body:not([data-screen="stats"]) .hero .htext{padding-top:calc(clamp(12px,2vw,24px) + env(safe-area-inset-top))}
+  body:not([data-screen="stats"]) .hero .htitle{font-size:clamp(26px,4.4vw,46px)}
+  /* the call to action under the tiles */
+  .hero .hrec{display:flex;width:max-content;max-width:100%;margin:16px auto 0;align-items:center;justify-content:center;min-height:var(--tap);padding:0 28px;border-radius:999px;
+    background:var(--rust);color:var(--rust-ink);font-weight:700;font-size:16px;letter-spacing:.02em;text-decoration:none;
+    box-shadow:0 6px 18px rgba(40,20,8,.32),inset 0 1px 0 rgba(255,255,255,.2);animation:hzUp .8s ease .5s both;transition:transform .15s,box-shadow .15s}
+  .hero .hrec:hover{transform:translateY(-1px);box-shadow:0 9px 22px rgba(40,20,8,.38),inset 0 1px 0 rgba(255,255,255,.2)}
+  .hero .hrec:active{transform:translateY(1px)}
+  [data-theme="night"] .hero .hrec{box-shadow:0 6px 22px rgba(0,0,0,.55),0 0 0 1px rgba(226,180,92,.25)}
+  .hero .tile .val{letter-spacing:-.01em}
+  .bar .brand:hover h1{color:#fff}
+  /* banners: under the tab bar, at the top of the screen, same width as the content */
+  #banners{padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left))}
+  #banners:empty{display:none}
+  .banner{margin:12px 0 0;padding:10px 12px 10px 14px;box-shadow:0 2px 10px rgba(30,20,10,.1);line-height:1.4}
+  .banner .grow{min-width:0}
+  /* screen change: a short rise-and-fade (none when the system asks for reduced motion) */
+  @keyframes scrIn{from{opacity:0;transform:translateY(10px)}}
+  @media (prefers-reduced-motion:no-preference){ .screen{animation:scrIn .32s cubic-bezier(.2,.7,.2,1) backwards} }
+  /* type: screen titles share one size and weight */
+  .screen[data-screen="ledger"] h2.serif,.screen[data-screen="rules"] > h2,.screen[data-screen="faq"] > h2{font-size:28px;letter-spacing:.02em;line-height:1.15}
+  .lede{line-height:1.55}
+  /* welcome card */
+  .intro{border:1px solid color-mix(in srgb,var(--brass) 65%,var(--line));background:linear-gradient(180deg,var(--card),var(--card-2));box-shadow:0 8px 26px rgba(30,20,10,.16);padding:20px 18px 14px}
+  .intro::before{content:"";position:absolute;inset:5px;border:1px solid color-mix(in srgb,var(--brass) 35%,transparent);border-radius:12px;pointer-events:none}
+  .intro h2{font-size:25px;margin:0 0 6px}
+  .ico{transition:border-color .15s,background .15s}
+  .ico:hover{border-color:var(--brass);background:var(--card)}
+  /* phones: logo-only brand, five equal tabs (icon over label at the narrowest), two-up hero tiles */
+  @media (max-width:700px){
+    main{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+    #banners{padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left))}
+    header.bar{padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}
+    .bar .row{gap:2px}
+    .bar .brand{padding:0 6px 0 2px}
+    .bar h1{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+    nav.tabs{justify-content:stretch}
+    nav.tabs a{flex:1 1 0;min-width:0;padding:0 6px;font-size:14px}
+    .screen[data-screen="ledger"] h2.serif,.screen[data-screen="rules"] > h2,.screen[data-screen="faq"] > h2{font-size:24px}
+  }
+  @media (max-width:480px){
+    header.bar{padding-left:max(4px,env(safe-area-inset-left));padding-right:max(4px,env(safe-area-inset-right))}
+    .bar .logo{width:28px;height:28px}
+    nav.tabs a{flex-direction:column;gap:1px;padding:5px 1px 4px;font-size:12px;line-height:1.15}
+    nav.tabs a i{margin:0;font-size:17px}
+    .hero .tiles{grid-template-columns:1fr 1fr;gap:8px}
+    .hero .tile{display:block;padding:9px 11px}
+    .hero .tile .val{font-size:21px;text-align:left}
+    .hero .tile .lbl,.hero .tile .det{font-size:12px;line-height:1.35}
+    .hero .hrec{width:100%;margin-top:12px}
+    .hero .hbase{padding-bottom:18px}
+    .hero .pbtn{padding:0 12px}
+    .banner{padding:10px 12px}
+    .banner > button,.banner > a.btn{flex:1 1 auto;justify-content:center}
+  }
+  /* phone held sideways: keep the tab bar (the live game hides all of this anyway) */
+  @media (orientation:landscape) and (max-height:500px){
+    header.bar{position:sticky}
+    nav.tabs a{min-height:46px}
+    body:not([data-screen="stats"]) .hero .stage{height:96px}
+  }
   /* ===== /CINEMATICS ===== */
 </style>
 </head>
@@ -610,23 +698,8 @@
 <canvas id="particles" aria-hidden="true"></canvas>
 <!-- /CINEMATICS -->
 
-<header class="bar">
-  <div class="row">
-    <img class="logo" src="icons/icon.svg" alt="">
-    <h1 class="serif">Iron Almanac<small>Scythe game nights</small></h1>
-    <button type="button" class="iconbtn" id="themeBtn" aria-label="Switch to day theme" title="Day / night">☀</button>
-  </div>
-  <nav class="tabs" aria-label="Screens">
-    <a href="#stats"><i aria-hidden="true">📊</i> <span>Stats</span></a>
-    <a href="#record"><i aria-hidden="true">⚙</i> <span>Record</span></a>
-    <a href="#ledger"><i aria-hidden="true">📒</i> <span>Ledger</span></a>
-    <a href="#rules"><i aria-hidden="true">📜</i> <span>Rules</span></a>
-    <a href="#faq"><i aria-hidden="true">❓</i> <span>FAQ</span></a>
-  </nav>
-</header>
-
-<div id="banners" aria-live="polite"></div>
-<!-- CINEMATICS: hero banner (Stats screen only). The scene is decoration; the KPI tiles (#tiles) live in .hbase -->
+<!-- CINEMATICS: hero banner, the first thing on the page. Full height on Stats (with the KPI tiles #tiles and the
+     record button in .hbase), a short strip on the other screens. The scene is decoration. -->
 <section class="hero" id="hero" aria-label="Iron Almanac">
   <div class="stage">
     <!-- the scene is five stacked SVGs sharing one view box: static layers paint once, only the two small animated layers repaint -->
@@ -767,13 +840,31 @@
       <p class="htitle serif" role="heading" aria-level="2">Iron <span>Almanac</span></p>
       <p class="htag serif"><span class="rule" aria-hidden="true"></span>Scythe game nights · every star, every turn<span class="rule" aria-hidden="true"></span></p>
     </div>
-    <button type="button" class="pbtn" id="particleBtn" aria-pressed="true">🍂 Leaves: on</button>
+    <div class="hctl">
+      <button type="button" class="pbtn" id="themeBtn" aria-label="Switch to day theme" title="Day / night">☾ Night</button>
+      <button type="button" class="pbtn" id="particleBtn" aria-pressed="true">🍂 Leaves: on</button>
+    </div>
   </div>
   <div class="hbase">
     <div class="tiles" id="tiles"></div>
+    <a class="hrec" href="#record">＋ Record a game</a>
   </div>
 </section>
 <!-- /CINEMATICS -->
+
+<header class="bar">
+  <div class="row">
+    <a class="brand" href="#stats" title="Iron Almanac: back to Stats"><img class="logo" src="icons/icon.svg" alt=""><h1 class="serif">Iron Almanac</h1></a>
+    <nav class="tabs" aria-label="Screens">
+      <a href="#stats"><i aria-hidden="true">📊</i> <span>Stats</span></a>
+      <a href="#record"><i aria-hidden="true">⚙</i> <span>Record</span></a>
+      <a href="#ledger"><i aria-hidden="true">📒</i> <span>Ledger</span></a>
+      <a href="#rules"><i aria-hidden="true">📜</i> <span>Rules</span></a>
+      <a href="#faq"><i aria-hidden="true">❓</i> <span>FAQ</span></a>
+    </nav>
+  </div>
+</header>
+<div id="banners" aria-live="polite"></div>
 
 <main>
   <!-- ======================= STATS ======================= -->
@@ -3070,15 +3161,24 @@ installBtn.onclick = async () => { if(!installEvent) return; installEvent.prompt
 showInstallState();
 if(standalone()) keepStorage();
 {
-  const btn = $("#themeBtn"), meta = $('meta[name="theme-color"]');
+  // the day / night pill lives in the hero next to the leaves / embers pill. The phone's title bar color
+  // (theme-color) follows what touches it: the hero's sky at the top, the tab bar once the hero has scrolled
+  // away, the page itself during a live game (no chrome at all).
+  const btn = $("#themeBtn"), meta = $('meta[name="theme-color"]'), hero = $("#hero");
+  const CHROME = { night:{ sky:"#0d1020", bar:"#17150f", page:"#1f1d17" }, day:{ sky:"#cdd6d3", bar:"#1f1d17", page:"#efe6d0" } };
+  let heroOut = false;
+  const tint = () => { const c = CHROME[document.documentElement.dataset.theme === "day" ? "day" : "night"];
+    meta.content = document.body.classList.contains("inplay") ? c.page : heroOut ? c.bar : c.sky; };
   const apply = t => {
     document.documentElement.dataset.theme = t;
-    meta.content = t === "night" ? "#1f1d17" : "#efe6d0";
-    btn.textContent = t === "night" ? "☀" : "☾";
-    btn.setAttribute("aria-label", t === "night" ? "Switch to day theme" : "Switch to night theme");
+    btn.textContent = t === "night" ? "☾ Night" : "☀ Day";
+    btn.setAttribute("aria-label", t === "night" ? "Night theme. Switch to day" : "Day theme. Switch to night");
+    tint();
   };
   apply(document.documentElement.dataset.theme || "night");
   btn.onclick = () => { const t = document.documentElement.dataset.theme === "night" ? "day" : "night"; store.set("theme-choice", t); apply(t); };
+  if(hero && "IntersectionObserver" in window) new IntersectionObserver(es => { heroOut = !es[0].isIntersecting; tint(); }).observe(hero);
+  new MutationObserver(tint).observe(document.body, { attributes:true, attributeFilter:["class"] });
 }
 
 /* =========================================================
@@ -3087,9 +3187,17 @@ if(standalone()) keepStorage();
    ========================================================= */
 {
   const SCREENS = ["stats","record","ledger","rules","faq"];
-  const tabs = $$("nav.tabs a");
+  const tabs = $$("nav.tabs a"), hero = $("#hero");
+  const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
   let chartW = 0;
+  // tapping the tab you're already on (or the brand, on Stats) goes back to the top
+  [...tabs, $(".bar .brand")].forEach(a => a.addEventListener("click", e => {
+    if(a.getAttribute("href") !== "#" + document.body.dataset.screen) return;
+    e.preventDefault(); scrollTo({ top:0, behavior: smooth ? "smooth" : "auto" });
+  }));
   function route(){
+    // already scrolled past the hero? Then the new screen opens with the tab bar still at the top, under your thumb
+    const stuck = hero.offsetHeight > 0 && scrollY >= hero.offsetHeight - 1;
     const s = location.hash.slice(1), screen = SCREENS.includes(s) ? s : "stats";
     document.body.dataset.screen = screen;
     tabs.forEach(a => { if(a.getAttribute("href") === "#" + screen) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
@@ -3097,7 +3205,7 @@ if(standalone()) keepStorage();
     if(screen === "record") setRecMode(recMode); else { document.body.classList.remove("inplay"); renderResume(); }
     // charts drawn while their screen was hidden measured nothing: redraw them at the real width
     if(screen === "stats" && GV.length && $("#paceChart").clientWidth && Math.abs($("#paceChart").clientWidth - chartW) > 10){ chartW = $("#paceChart").clientWidth; renderPace(); renderCoins(); renderTimeline(); }
-    scrollTo(0, 0);
+    scrollTo(0, stuck ? hero.offsetHeight : 0);
   }
   addEventListener("hashchange", route);
   // a live game in progress: open straight back into it
