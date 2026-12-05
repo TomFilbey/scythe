@@ -387,6 +387,9 @@
   .chart .lead.fadein{animation:syFade .4s .6s ease-out backwards}
   @keyframes syFade{from{opacity:0}}
   #board tr.flash td{animation:syFlash 1.4s ease-out}
+  #board tr.dgroup td{padding:4px 0;border-bottom:0}
+  #driftToggle{position:sticky;left:0;font:inherit;font-size:13.5px;font-weight:600;color:var(--ink-2);background:none;border:0;min-height:44px;padding:0 10px;cursor:pointer;text-align:left}
+  #driftToggle:hover{color:var(--ink)}
   @keyframes syFlash{from{background-color:color-mix(in srgb, var(--s4) 26%, var(--card))}}
   .chart .lead{stroke:var(--line);stroke-dasharray:2 3}
   .chart .cur{fill:var(--rust);font-weight:700}
@@ -1877,29 +1880,39 @@ function paceTrend(){
 
 /* ---------- leaderboard (with "standings after game N") ---------- */
 let boardN = GV.length;
-let boardShown = null;
+let boardShown = null, showDrifters = false;
 function renderBoard(){
   const list = SNAPS[boardN] || [];
+  // like Rising Sun: players without a rank yet (Drifters) fold away under a toggle row
+  const ranked = list.filter(p=>!p.prov), drifters = list.filter(p=>p.prov), folded = ranked.length > 0 && drifters.length > 0;
   const before = boardShown, oldTop = {}, oldV = {};
   $$("#board tbody tr[data-n]").forEach(tr=>{ oldTop[tr.dataset.n] = tr.getBoundingClientRect().top; oldV[tr.dataset.n] = +tr.dataset.v; });
   boardShown = boardN;
   const prev = boardN > 1 ? SNAPS[boardN-1] : [];
-  const prevPos = Object.fromEntries(prev.map((p,i)=>[p.name,i]));
+  const prevPos = Object.fromEntries(prev.filter(p=>!p.prov).map((p,i)=>[p.name,i]));
   const v = GV[boardN-1];
   $("#boardSub").textContent = GV.length ? `after game ${boardN}${v?.date ? " · " + fmtDate(v.date) : ""}` : "";
   $("#boardAtLbl").innerHTML = GV.length ? `After <b>game ${boardN}</b> <span class="s3">${boardN===GV.length ? "· latest" : "of " + GV.length}</span>` : "Standings";
   renderRecap();
   if(!list.length){ $("#board").innerHTML = `<tbody><tr><td class="muted">No rated games yet.</td></tr></tbody>`; return; }
-  $("#board").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="r">Rating</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Avg coins</th><th class="r">Avg turns</th><th class="r">Coins / turn</th><th>Rank</th></tr></thead><tbody>`
-    + list.map((p,i)=>{
-      const moved = p.name in prevPos ? prevPos[p.name] - i : null;
-      const mv = boardN>1 && v && v.humans.some(r=>r.name===p.name) && p.last && p.last.n===v.n
-        ? ` <span class="${p.last.delta>=0?"trend-up":"trend-down"}" style="font-size:12px" title="Change in game ${v.n}">${p.last.delta>=0?"▲":"▼"}${fmt1(Math.abs(p.last.delta))}</span>` : "";
-      return `<tr class="${p.prov?"thin":""}" data-n="${escHtml(p.name)}" data-v="${p.elo}"><td class="num">${i+1}${moved>0?` <span class="trend-up" style="font-size:11px" title="Up ${moved}">↑</span>`:""}</td>
-        <td><span class="who">${emblem(p.fav,22)}${pn(p.name, `<b>${escHtml(p.name)}</b>`)}</span></td><td class="r num"><b class="tw">${fmt1(p.elo)}</b>${mv}</td>
-        <td class="r num">${p.games}</td><td class="r num">${p.wins}</td><td class="r num">${fmt0(p.avgCoins)}</td><td class="r num">${fmt1(p.avgTurns)}</td>
-        <td class="r num">${p.cpt==null?"–":p.cpt.toFixed(2)}</td><td>${seal(p.rank)}</td></tr>`;
-    }).join("") + `</tbody>`;
+  const row = (p, place) => {
+    const moved = place && p.name in prevPos ? prevPos[p.name] - (place-1) : null;
+    const mv = boardN>1 && v && v.humans.some(r=>r.name===p.name) && p.last && p.last.n===v.n
+      ? ` <span class="${p.last.delta>=0?"trend-up":"trend-down"}" style="font-size:12px" title="Change in game ${v.n}">${p.last.delta>=0?"▲":"▼"}${fmt1(Math.abs(p.last.delta))}</span>` : "";
+    return `<tr class="${p.prov?"thin":""}" data-n="${escHtml(p.name)}" data-v="${p.elo}"><td class="num">${place || "–"}${moved>0?` <span class="trend-up" style="font-size:11px" title="Up ${moved}">↑</span>`:""}</td>
+      <td><span class="who">${emblem(p.fav,22)}${pn(p.name, `<b>${escHtml(p.name)}</b>`)}</span></td><td class="r num"><b class="tw">${fmt1(p.elo)}</b>${mv}</td>
+      <td class="r num">${p.games}</td><td class="r num">${p.wins}</td><td class="r num">${fmt0(p.avgCoins)}</td><td class="r num">${fmt1(p.avgTurns)}</td>
+      <td class="r num">${p.cpt==null?"–":p.cpt.toFixed(2)}</td><td>${seal(p.rank)}</td></tr>`;
+  };
+  $("#board").innerHTML = `<thead><tr><th>#</th><th>Player</th><th class="r">Rating</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Avg coins</th><th class="r">Avg turns</th><th class="r">Coins / turn</th><th>Rank</th></tr></thead>`
+    + `<tbody>${(folded ? ranked : list).map((p,i)=>row(p, i+1)).join("")}</tbody>`
+    + (folded ? `<tbody class="drifters"><tr class="dgroup"><td colspan="9"><button type="button" id="driftToggle" aria-expanded="${showDrifters}">${showDrifters ? "▾ Hide" : "▸ Show"} Drifters · ${drifters.length} player${drifters.length===1?"":"s"} with fewer than 2 rated games</button></td></tr>${showDrifters ? drifters.map(p=>row(p, 0)).join("") : ""}</tbody>` : "");
+  if(folded){
+    $("#driftToggle").onclick = () => {
+      showDrifters = !showDrifters; renderBoard();
+      if(showDrifters && !calm()) $$("#board tbody.drifters tr[data-n]").forEach(tr=>tr.animate([{ opacity:0, transform:"translateY(-6px)" },{ opacity:1, transform:"none" }], { duration:350, easing:"ease-out" }));
+    };
+  }
   if(before == null || before === boardN || calm()) return;
   const played = new Set(v ? v.humans.map(r=>r.name) : []);
   $$("#board tbody tr[data-n]").forEach(tr=>{
