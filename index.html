@@ -382,8 +382,8 @@
   .chart .grid0{stroke:var(--ink-3);stroke-dasharray:4 4;opacity:.6}
   .chart .fut{fill:var(--ink-3);opacity:.08}
   /* replay motion */
-  .chart circle.pop{transform-box:fill-box;transform-origin:center;animation:syPop .5s .55s cubic-bezier(.3,1.6,.5,1) backwards}
-  @keyframes syPop{from{transform:scale(0)}}
+  .chart circle.pop{transform-box:fill-box;transform-origin:center;animation:syPop 1s ease-out}
+  @keyframes syPop{0%{opacity:0;transform:scale(.2)}60%{opacity:0}100%{opacity:1;transform:scale(1)}}
   .chart .lead.fadein{animation:syFade .4s .6s ease-out backwards}
   @keyframes syFade{from{opacity:0}}
   #board tr.flash td{animation:syFlash 1.4s ease-out}
@@ -2311,16 +2311,15 @@ function renderRise(){
   for(let k=0; k<=N; k++) if(k===0 || k===N || k===rfK || k % every === 0) g += `<text class="tk${k===rfK && rfK<N ? " cur" : ""}" x="${X(k)}" y="${H-10}" text-anchor="middle">${k===0 ? "Start" : "G"+k}</text>`;
   const SPL = `dur=".9s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .7 .2 1"`;
   if(rfK < N || grow) g += `<rect class="fut" x="${X(rfK)}" y="${m.t}" width="${X(N)-X(rfK)}" height="${H-m.t-m.b}">${grow ? `<animate attributeName="x" from="${X(prevK)}" to="${X(rfK)}" ${SPL}/><animate attributeName="width" from="${X(N)-X(prevK)}" to="${X(N)-X(rfK)}" ${SPL}/>` : ""}</rect>`;
-  // stepping forward one game: the lines are revealed left to right from the last game to this one
-  if(grow) g += `<clipPath id="rfClip"><rect x="0" y="0" height="${H}" width="${W}"><animate attributeName="width" from="${X(prevK)+7}" to="${W}" ${SPL}/></rect></clipPath><g clip-path="url(#rfClip)">`;
-  const ends = [];
+  const ends = [], pen = {};
   SERIES.forEach(s=>{
     const pts = seriesPts(s, rfK); if(!pts.length) return;
-    g += `<path d="${pts.map(([k,v],i)=>`${i?"L":"M"}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ")}" style="fill:none;stroke:${s.cv}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+    // the line as it was one game earlier, so a step forward draws only the new segment (like Rising Sun)
+    if(grow) pen[s.name] = pts.filter(([k])=>k < rfK).map(([k,v],i)=>`${i?"L":"M"}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
+    g += `<path data-n="${escHtml(s.name)}" d="${pts.map(([k,v],i)=>`${i?"L":"M"}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ")}" style="fill:none;stroke:${s.cv}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
     pts.slice(1).forEach(([k,v],i,a)=>{ const last = i===a.length-1; g += `<circle${grow && k===rfK ? ` class="pop"` : ""} cx="${X(k)}" cy="${Y(v)}" r="${last?5:4}" style="fill:${s.cv};stroke:var(--card)" stroke-width="2"/>`; });
     const [lk, lv] = pts.at(-1); ends.push({ s, x:X(lk), y:Y(lv), v:lv });
   });
-  if(grow) g += `</g>`;
   // direct labels at the right edge, nudged apart so they never overlap
   ends.sort((a,b)=>a.y-b.y); let prev = -99;
   ends.forEach(e=>{ e.ly = Math.max(e.y, prev + 15); prev = e.ly; });
@@ -2335,6 +2334,19 @@ function renderRise(){
     g += `<rect class="hit" x="${X(k)-cwid/2}" y="${m.t}" width="${cwid}" height="${H-m.t-m.b}" ${tipAttr(txt)}/>`;
   }
   box.innerHTML = svgEl(W, H, g, "Each regular's rating after every game");
+  if(moving){
+    const svg = $("svg", box);
+    if(!grow) svg.animate([{ opacity:.35 },{ opacity:1 }], { duration:350, easing:"ease-out" });
+    else $$("path[data-n]", svg).forEach(p=>{
+      // pen stroke: dash the whole line, then draw from where it ended one game ago to the new point
+      const full = p.getTotalLength(), was = pen[p.dataset.n];
+      let before = 0;
+      if(was){ const probe = document.createElementNS("http://www.w3.org/2000/svg", "path"); probe.setAttribute("d", was); svg.appendChild(probe); before = probe.getTotalLength(); svg.removeChild(probe); }
+      if(full - before < 1) return;
+      p.style.strokeDasharray = full;
+      p.animate([{ strokeDashoffset:full - before },{ strokeDashoffset:0 }], { duration:900, easing:"cubic-bezier(.3,.6,.2,1)" }).onfinish = () => { p.style.strokeDasharray = ""; };
+    });
+  }
   if(moving) $$("text.lab[data-n]", box).forEach(t=>{
     const o = oldLab[t.dataset.n];
     if(!o){ t.animate([{ opacity:0 },{ opacity:1 }], { duration:500, delay:500, fill:"backwards" }); return; }
