@@ -671,6 +671,27 @@
   #ledger .gcard li.won{background:color-mix(in srgb,var(--brass) 13%,transparent);border-radius:8px;margin:0 -8px;padding-left:8px;padding-right:8px}
   #ledger .gcard li.won + li{border-top-color:transparent}
   #ledger .lnone{padding:24px 0;text-align:center}
+  /* rules & FAQ: a reading column, clear open/closed state */
+  .screen[data-screen="rules"],.screen[data-screen="faq"]{max-width:800px;margin:0 auto}
+  details.q{transition:border-color .2s,box-shadow .2s}
+  details.q summary{list-style:none;gap:12px;padding:10px 14px;line-height:1.35;border-radius:12px}
+  details.q summary::-webkit-details-marker{display:none}
+  details.q summary::after{content:"";flex:none;margin-left:auto;width:8px;height:8px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:translateY(-2px) rotate(45deg);transition:transform .2s}
+  details.q[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+  details.q summary:hover{background:var(--card-2)}
+  details.q[open]{border-color:color-mix(in srgb,var(--brass) 55%,var(--line));box-shadow:0 3px 12px rgba(30,20,10,.09)}
+  details.q[open] > summary{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  details.q > div{font-size:15.5px;line-height:1.62;padding:2px 16px 14px}
+  details.q > div p{margin:.6em 0}
+  details.q > div li{margin:.35em 0}
+  details.q > div ol{padding-left:22px}
+  details.q > div b{color:var(--ink)}
+  .rules details.q table.t{margin:6px 0}
+  .screen[data-screen="faq"] > h3{display:flex;align-items:center;gap:10px;margin:22px 0 10px !important;font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--brass)}
+  .screen[data-screen="faq"] > h3::after{content:"";flex:1;height:1px;background:var(--line)}
+  .rkeys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}
+  .rkeys div{background:var(--card);border:1px solid var(--line);border-top:3px solid var(--rust);border-radius:12px;padding:10px 12px;font-size:13.5px;color:var(--ink-2);line-height:1.35}
+  .rkeys b{display:block;font-size:19px;color:var(--ink);margin-bottom:2px}
   /* phones: logo-only brand, five equal tabs (icon over label at the narrowest), two-up hero tiles */
   @media (max-width:700px){
     main{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
@@ -701,6 +722,10 @@
     .lfilter .q{grid-column:1/-1}
     #ledger .gcard{padding:10px 11px}
     #ledger .gcard .acts button{flex:1 1 auto}
+    .rkeys{grid-template-columns:1fr;gap:6px}
+    .rkeys div{display:flex;align-items:baseline;gap:10px}
+    .rkeys b{flex:none;min-width:64px;margin:0;font-size:17px}
+    details.q > div{font-size:15px;padding:0 14px 12px}
   }
   /* phone held sideways: keep the tab bar (the live game hides all of this anyway) */
   @media (orientation:landscape) and (max-height:500px){
@@ -1095,6 +1120,11 @@
   <section class="screen rules" data-screen="rules" aria-label="Rules">
     <h2 class="serif">Rules quick reference</h2>
     <p class="lede">A reminder for the table, written for this app. The rulebook always wins.</p>
+    <div class="rkeys" aria-label="The three things to remember">
+      <div><b>6th ★</b>ends the game at once, even mid-turn</div>
+      <div><b>Coins</b>most coins wins, after scoring</div>
+      <div><b>Mat 1 →</b>lowest mat number goes first, then clockwise</div>
+    </div>
     <details class="q" open><summary>Turn order and the end of the game</summary><div>
       <ul>
         <li>The player mat with the <b>lowest number goes first</b>: Industrial 1, Engineering 2, Innovative 2A, Patriotic 3, Militant 3A, Mechanical 4, Agricultural 5. Play then goes <b>clockwise</b>.</li>
