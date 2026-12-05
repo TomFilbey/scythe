@@ -189,7 +189,9 @@ if (!target) {
   const withoutComments = html.replace(/<!--[\s\S]*?-->/g, "");
   scripts = [...withoutComments.matchAll(/<script(?![^>]*type="application\/json")([^>]*)>([\s\S]*?)<\/script>/g)].map((x) => ({ module: /type="module"/.test(x[1]), src: x[2] }));
   scripts.forEach(({ module, src }, i) => {
-    const code = module ? `(async () => { "use strict";\n${src}\n})` : src;   // modules may use top-level await
+    // modules may use top-level await; the inner block makes function declarations block-scoped, as at a
+    // module's top level, so a name declared twice (e.g. after a merge) is caught here too
+    const code = module ? `(async () => { "use strict"; {\n${src}\n} })` : src;
     try { new vm.Script(code, { filename: `inline-script-${i + 1}.js` }); }
     catch (e) { problems.push(`Inline script ${i + 1} doesn't compile: ${e.message}`); }
   });
