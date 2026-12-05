@@ -12,7 +12,7 @@
  *
  * Two tabs, which you can also edit by hand (columns are found by their header, so they can be moved):
  *   Games:   one row per game (Game, Date, Round, Ender, Ended on turn of, Expansions, Structure bonus,
- *            Airship tiles, Resolution, Fenris modules, Automa, Live, Partial record, Notes, ID).
+ *            Airship tiles, Resolution, Fenris modules, Automa, Live, Partial record, Notes, ID, Minutes).
  *            "Ended on turn of" is blank unless the 6th star went down on someone else's turn.
  *   Results: one row per player (Game, Seat, Player, Faction, Mat, Coins, Stars, Popularity, Power,
  *            Star coins, Territory coins, Resource coins, Bonus coins, Hand coins, Star categories,
@@ -27,7 +27,7 @@
 var GAMES_TAB = "Games";
 var RESULTS_TAB = "Results";
 var GAME_COLS = ["Game", "Date", "Round", "Ender", "Ended on turn of", "Expansions", "Structure bonus", "Airship tiles", "Resolution",
-                 "Fenris modules", "Automa", "Live", "Partial record", "Notes", "ID"];
+                 "Fenris modules", "Automa", "Live", "Partial record", "Notes", "ID", "Minutes"];
 var RESULT_COLS = ["Game", "Seat", "Player", "Faction", "Mat", "Coins", "Stars", "Popularity", "Power",
                    "Star coins", "Territory coins", "Resource coins", "Bonus coins", "Hand coins",
                    "Star categories", "Combat wins", "Star log", "Place", "Bot"];
@@ -87,6 +87,7 @@ function readGames_() {
     var id = textOf_(row["id"]); if (id) g.id = id;
     var date = dateOf_(row["date"]); if (date) g.date = date;
     var round = toInt_(row["round"]); if (round !== null) g.round = round;
+    var minutes = toInt_(row["minutes"]); if (minutes !== null && minutes > 0) g.minutes = minutes;
     var ender = textOf_(row["ender"]); if (ender) g.ender = ender;
     var endTurn = textOf_(row["ended on turn of"]); if (endTurn && endTurn !== ender) g.endTurn = endTurn;
     g.exp = expansionsOf_(row["expansions"], L, warnings);
@@ -172,7 +173,7 @@ function writeGames_(req) {
       gOut.push([n, txt_(g.date), num_(g.round), txt_(g.ender), g.endTurn && g.endTurn !== g.ender ? txt_(g.endTurn) : "", txt_((g.exp || []).join(", ")), txt_(g.bonus),
                  txt_(w.airship ? w.airship.join(", ") : ""), txt_(w.res), txt_((g.fenris || []).join(", ")),
                  g.automa ? true : "", g.live ? true : "", g.partial ? PARTIAL_LABELS[g.partial] : "",
-                 txt_(g.note), txt_(g.id)]);
+                 txt_(g.note), txt_(g.id), num_(g.minutes)]);
       g.results.forEach(function (r, s) {
         var cf = r.coinsFrom;
         rOut.push([n, s + 1, txt_(r.name), r.faction || "", r.mat || "", num_(r.coins), num_(r.stars),
@@ -206,6 +207,7 @@ function checkGames_(games) {
     if (g.results.length > MAX_PLAYERS) return L + "has too many players.";
     if (g.partial != null && !PARTIAL_LABELS.hasOwnProperty(g.partial)) return L + "unknown partial value.";
     if (!isIntOrNull_(g.round)) return L + "the round isn't a whole number.";
+    if (!isIntOrNull_(g.minutes)) return L + "the game length isn't a whole number of minutes.";
     if (g.bonus != null && BONUS_TILES.indexOf(g.bonus) < 0) return L + "unknown structure bonus.";
     if (g.exp != null && !isTextList_(g.exp, 20)) return L + "the expansions aren't a list of codes.";
     if (g.fenris != null && !isTextList_(g.fenris, MAX_TEXT)) return L + "the Fenris modules aren't a list of names.";

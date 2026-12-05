@@ -76,6 +76,7 @@ function checkGame(g, i, err, warn) {
     }
   }
   if (g.fenris != null && (!Array.isArray(g.fenris) || !g.fenris.every((x) => isText(x, 500)))) E("fenris must be a list of module names.");
+  if (g.minutes != null && !(Number.isInteger(g.minutes) && g.minutes >= 1 && g.minutes <= 1440)) E("minutes must be a whole number from 1 to 1440 (the game's length).");
   for (const k of ["automa", "live", "sample"]) if (g[k] != null && typeof g[k] !== "boolean") E(`${k} must be true or false.`);
   if (g.note != null && !isText(g.note, 500)) E("note must be text of at most 500 characters.");
 

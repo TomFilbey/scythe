@@ -1767,6 +1767,8 @@ if(!BUILTIN_GAMES){
    typed text is shown inside the page's HTML, so characters that could be read as markup are stripped
    ========================================================= */
 const plain = s => typeof s === "string" ? s.replace(/[<>"`]/g, "").trim() : "";
+// game length: 48 → "48m", 95 → "1h 35m"
+const fmtMins = m => m >= 60 ? `${Math.floor(m/60)}h${m % 60 ? " " + (m % 60) + "m" : ""}` : `${m}m`;
 const intOr = (v, lo, hi) => { const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v; return typeof n === "number" && isFinite(n) ? Math.max(lo, Math.min(hi, Math.round(n))) : null; };
 const isoDate = d => {
   d = plain(String(d ?? ""));
@@ -1797,6 +1799,7 @@ function cleanGame(g){
   if(g.id) o.id = plain(String(g.id));
   o.date = isoDate(g.date);
   const round = intOr(g.round,1,60); if(round!=null) o.round = round;
+  if(g.minutes != null && g.minutes !== "" && +g.minutes > 0){ const mins = intOr(g.minutes,1,1440); if(mins!=null) o.minutes = mins; }
   if(plain(g.ender)) o.ender = plain(g.ender);
   if(plain(g.endTurn) && plain(g.endTurn) !== plain(g.ender)) o.endTurn = plain(g.endTurn);
   o.exp = Array.isArray(g.exp) ? [...new Set(g.exp.filter(c=>EXP[c]))] : [];
@@ -2052,7 +2055,8 @@ function renderTiles(){
   }else tiles.push({ lbl:"Fastest win", val:"–", det:"Needs a game with its final round and ender" });
   const rounds = turnGV.map(v=>v.g.round);
   const turnsEach = turnGV.flatMap(v=>v.humans.map(r=>r.turns));
-  tiles.push({ lbl:"Average game", val: rounds.length ? `${fmt1(mean(rounds))} rounds` : "–", det: rounds.length ? `≈ ${fmt1(mean(turnsEach))} turns each · ${rounds.length} game${rounds.length===1?"":"s"}` : "Record a game's final round to see this" });
+  const timed = GV.map(v=>v.g.minutes).filter(Boolean);
+  tiles.push({ lbl:"Average game", val: rounds.length ? `${fmt1(mean(rounds))} rounds` : "–", det: rounds.length ? `≈ ${fmt1(mean(turnsEach))} turns each · ${rounds.length} game${rounds.length===1?"":"s"}${timed.length ? ` · about ${fmtMins(Math.round(mean(timed)))} a game` : ""}` : "Record a game's final round to see this" });
   const pace = paceTrend();
   tiles.push({ lbl:"Getting faster?", val: pace ? (pace.diff > 0.5 ? `<span class="trend-up">Yes ▼</span>` : pace.diff < -0.5 ? `<span class="trend-down">Slower ▲</span>` : "Steady") : "–",
     det: pace ? `${Math.abs(pace.diff) > 0.5 ? `${fmt1(Math.abs(pace.diff))} ${pace.diff > 0 ? "fewer" : "more"} rounds a game. ` : ""}Last ${pace.k} games avg ${fmt1(pace.late)} rounds, first ${pace.k} avg ${fmt1(pace.early)}` : "Needs 4 games with a final round" });
@@ -2337,7 +2341,7 @@ function gameBadges(v){
 function gameCard(v, { actions="" }={}){
   const g = v.g;
   const order = [...v.rows];
-  return `<article class="gcard" data-n="${v.n}"><header><b class="serif">Game ${v.n}</b><span class="muted">${fmtDate(g.date)}${g.round?` · ${g.round} rounds`:""}</span>${gameBadges(v)}</header>
+  return `<article class="gcard" data-n="${v.n}"><header><b class="serif">Game ${v.n}</b><span class="muted">${fmtDate(g.date)}${g.round?` · ${g.round} rounds`:""}${g.minutes?` · ${fmtMins(g.minutes)}`:""}</span>${gameBadges(v)}</header>
     <ol aria-label="Players in turn order">${order.map(r=>`<li class="${r.won?"won":""}"><span class="num muted">${r.seat}</span>
       <span class="pl">${emblem(r.faction,22)}<span>${escHtml(r.name)}${r.bot?" 🤖":""}${r.won?" 🏆":""}<br><span class="muted" style="font-size:12px;font-weight:400">${escHtml(fm(r))}${isBanned(r.faction,r.mat)?" · banned combo":""}</span></span></span>
       <span class="sc num">${r.coins!=null?`<b>${r.coins}</b> coins`:"–"}<br><span class="muted" style="font-size:12px">${r.stars!=null?`${r.stars}★`:""}${r.turns?` · ${r.turns} turns`:""}${r.place&&!r.won?` · ${ordinal(r.place)}`:""}${r.name===v.ender?" · ended it":""}</span></span></li>`).join("")}</ol>
@@ -2345,7 +2349,7 @@ function gameCard(v, { actions="" }={}){
     <div class="acts"><button type="button" data-copy="${v.n}">📋 Copy as text</button>${v.rows.some(r=>r.starLog)?`<button type="button" data-tl="${v.n}">★ Star timeline</button>`:""}${actions}</div></article>`;
 }
 function gameText(v){
-  const g = v.g, L = [`Scythe game ${v.n}${g.date?" · "+fmtDate(g.date):""}${g.round?` · ${g.round} rounds`:""}`];
+  const g = v.g, L = [`Scythe game ${v.n}${g.date?" · "+fmtDate(g.date):""}${g.round?` · ${g.round} rounds`:""}${g.minutes?` · ${fmtMins(g.minutes)}`:""}`];
   [...v.rows].sort((a,b)=>(a.place??99)-(b.place??99)).forEach(r=>L.push(`${r.place?ordinal(r.place):"–"} ${r.name}${r.bot?" (Automa)":""}: ${r.coins??"?"} coins, ${r.stars??"?"}★${r.turns?` in ${r.turns} turns`:""} (${fm(r)})${r.name===v.ender?" · placed the 6th star":""}`));
   if(g.note) L.push(g.note);
   return L.join("\n");
@@ -2793,7 +2797,7 @@ function chronCard(v){
       + `<span class="sc num">${r.coins ?? "?"}${r.turns ? `<small> · ${r.turns} t</small>` : ""}</span><span class="de ${d==null ? "" : d >= 0 ? "up" : "down"}">${d==null ? "" : fmtD(d)}</span></li>`; }).join("");
   const auto = g.partial==="winnerOnly" ? "Only the winner's coins were recorded." : g.partial==="unknownOrder" ? "The finishing order wasn't recorded, so this game isn't rated." : "";
   const note = g.note || auto;
-  const chips = [gameBadges(v).replace(`<span class="chip">sample</span>`, "").trim(), g.round ? `<span class="chip">${g.round} rounds</span>` : ""].filter(Boolean).join(" ");
+  const chips = [gameBadges(v).replace(`<span class="chip">sample</span>`, "").trim(), g.round ? `<span class="chip">${g.round} rounds</span>` : "", g.minutes ? `<span class="chip">⌛ ${fmtMins(g.minutes)}</span>` : ""].filter(Boolean).join(" ");
   return `<article class="cg" data-n="${v.n}"><div class="hd"><b class="serif">Game ${v.n}</b><span>${v.rows.length} player${v.rows.length===1?"":"s"}${g.date ? " · " + fmtDate(g.date) : ""}</span></div><ol aria-label="Players in finishing order">${li}</ol>
     <div class="ft">${note ? `<p class="gnote${g.partial ? " partial" : ""}">${escHtml(note)}${g.note && auto && g.note !== auto ? ` <span class="s3">(${auto})</span>` : ""}</p>` : ""}${chips ? `<div class="chips">${chips}</div>` : ""}
     <div class="acts"><button type="button" class="gdet" data-gsheet="${v.n}">Details ›</button><button type="button" data-copy="${v.n}">📋 Copy as text</button></div></div></article>`;
@@ -3233,7 +3237,7 @@ const profileActs = name => `<div class="shacts">${FILT.player === name ? "" : `
 function gameHtml(v){
   const g = v.g, W = sheetW(), rows = [...v.rows].sort((a,b)=>(a.place ?? 99) - (b.place ?? 99) || a.seat - b.seat);
   const ender = v.ender ? v.rows.find(r=>r.name===v.ender) : null, endT = g.endTurn ? v.rows.find(r=>r.name===canon(g.endTurn)) : null;
-  let h = `<div class="phead"><div style="min-width:0"><h2 class="serif">Game ${v.n}</h2><div class="pmeta"><span>${g.date ? fmtDate(g.date) : "no date"} · ${plural(v.rows.length, "player")} · ${g.round ? `${g.round} rounds` : "rounds not recorded"}</span></div></div></div>`;
+  let h = `<div class="phead"><div style="min-width:0"><h2 class="serif">Game ${v.n}</h2><div class="pmeta"><span>${g.date ? fmtDate(g.date) : "no date"} · ${plural(v.rows.length, "player")} · ${g.round ? `${g.round} rounds` : "rounds not recorded"}${g.minutes ? ` · ⌛ ${fmtMins(g.minutes)}` : ""}</span></div></div></div>`;
   h += `<div class="catchips">${gameBadges(v)}</div>`;
   h += `<p class="gsum">${winLine(v)}.${ender && ender !== v.winner ? ` ${escHtml(ender.name)} placed the 6th star.` : ender ? " Placed the 6th star too." : ""}${endT ? ` The game ended on ${escHtml(endT.name)}'s turn (a defender's combat star).` : ""}${v.rated ? "" : ` <span class="s3">Not rated: ${notRated(v)}.</span>`}</p>`;
   if(g.partial) h += `<p class="note">${g.partial === "winnerOnly" ? "Only the winner's coins were recorded." : "The finishing order wasn't recorded."}</p>`;
@@ -3298,6 +3302,7 @@ function validateGame(g){
   const E = [], W = [], rows = g.results, partial = !!g.partial;
   const nm = r => r.name || "A player";
   if(!g.date) E.push("Add the date.");
+  if(g.minutes != null && (!Number.isInteger(g.minutes) || g.minutes < 1 || g.minutes > 1440)) E.push("Game length is a whole number of minutes, 1–1440.");
   if(!rows.length) E.push("Add the players.");
   if(rows.length > 7) E.push("At most 7 players.");
   const humans = rows.filter(r=>!r.bot);
@@ -3466,6 +3471,7 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
           <label class="f">Airship tile (aggressive)<input name="air0" autocapitalize="words" placeholder="Wind Gambit"></label>
           <label class="f">Airship tile (passive)<input name="air1" autocapitalize="words" placeholder="Wind Gambit"></label>
           <label class="f">Resolution tile<input name="wres" autocapitalize="words" placeholder="Wind Gambit"></label>
+          <label class="f">Game length (minutes)<input name="minutes" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="1440" placeholder="e.g. 95"></label>
           <label class="f">Rise of Fenris modules<input name="fenris" autocapitalize="words" placeholder="comma-separated"></label>
           ${partialAllowed || g.partial ? `<label class="f">Record kept<select name="partial"><option value="">Complete</option><option value="winnerOnly">Only the winner's coins</option><option value="unknownOrder">Finishing order unknown</option></select></label>` : ""}
         </div>
@@ -3486,6 +3492,7 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
     $$('input[name="exp"]', form).forEach(c=>c.checked = g.exp.includes(c.value));
     form.bonus.value = g.bonus || ""; form.air0.value = g.wind?.airship?.[0] || ""; form.air1.value = g.wind?.airship?.[1] || ""; form.wres.value = g.wind?.res || "";
     form.fenris.value = (g.fenris||[]).join(", "); form.automa.checked = !!g.automa; form.note.value = g.note || "";
+    form.minutes.value = g.minutes ?? "";
     if(form.partial) form.partial.value = g.partial || "";
     $(".gmore", form).open = !!(g.bonus || g.wind || g.fenris || g.automa || g.note || g.partial);
     $(".rx-et", form).open = !!g.endTurn;
@@ -3497,6 +3504,7 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
     const air = [form.air0.value.trim(), form.air1.value.trim()], wres = form.wres.value.trim();
     g.wind = air.some(Boolean) || wres ? { airship:air, ...(wres?{res:wres}:{}) } : undefined;
     const fen = form.fenris.value.split(",").map(s=>s.trim()).filter(Boolean); g.fenris = fen.length ? fen : undefined;
+    g.minutes = numOrNull(form.minutes.value) ?? undefined;
     g.automa = form.automa.checked || undefined;
     g.note = form.note.value.trim() || undefined;
     if(form.partial) g.partial = form.partial.value || undefined;
@@ -3849,7 +3857,7 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
   function openConfirm(game, warnings){
     const v = prep(game, 0), exp = game.exp.map(c=>EXP[c]?.name).filter(Boolean).join(", ");
     const html = `<div class="rx-shd"><h3 class="serif">Check the result</h3><button type="button" class="iconbtn" data-close aria-label="Back to the form">✕</button></div>
-      <p class="rx-shsub">${escHtml(fmtDate(game.date))}${game.round ? ` · ${game.round} rounds` : ""} · ${v.rows.length} players${exp ? ` · ${escHtml(exp)}` : ""}${game.automa ? " · Automa" : ""}</p>
+      <p class="rx-shsub">${escHtml(fmtDate(game.date))}${game.round ? ` · ${game.round} rounds` : ""}${game.minutes ? ` · ${fmtMins(game.minutes)}` : ""} · ${v.rows.length} players${exp ? ` · ${escHtml(exp)}` : ""}${game.automa ? " · Automa" : ""}</p>
       ${finalList(v)}
       ${game.ender ? `<p class="rx-endline">🏁 <b>${escHtml(game.ender)}</b> placed the 6th star${game.endTurn ? ` on ${escHtml(game.endTurn)}'s turn` : ""}.</p>` : ""}
       ${warnings.length ? `<div class="rx-warn"><b>Worth a look</b> (fine to record as it is)<ul>${warnings.map(w=>`<li>${escHtml(w)}</li>`).join("")}</ul></div>` : ""}
@@ -3982,8 +3990,8 @@ function abandon(){
   live = null; store.remove("live"); store.remove("draft-live"); liveUi = "main"; setWake(false); renderLive(); toast("Game abandoned");
 }
 function liveToGame(){
-  const L = live, e = L.end || {};
-  return { date:L.date, round:e.round ?? L.round, ender:e.ender, endTurn:e.endTurn || undefined, exp:L.exp, automa:L.automa || undefined, live:true,
+  const L = live, e = L.end || {}, ms = e.ms ?? (L.clock ? elapsed() : null);
+  return { date:L.date, round:e.round ?? L.round, minutes: ms >= 60000 ? Math.round(ms / 60000) : undefined, ender:e.ender, endTurn:e.endTurn || undefined, exp:L.exp, automa:L.automa || undefined, live:true,
     results: L.players.map(p=>({ name:p.name, faction:p.faction, mat:p.mat, bot:p.bot || undefined, coins:null, stars:p.log.length,
       pop:p.pop ?? undefined, power:p.power ?? undefined, combat:p.combat || undefined,
       cats: p.log.length ? p.log.map(x=>x[1]) : undefined, starLog: p.log.length ? p.log.map(x=>[...x]) : undefined })) };
