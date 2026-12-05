@@ -617,6 +617,16 @@
   .rx-shbtns{position:sticky;bottom:0;display:flex;gap:8px;background:var(--card);padding:8px 0 2px}
   .rx-shbtns .primary{flex:1;min-height:52px;font-size:17px}
   .rx-shbtns .ghost{min-height:52px}
+  /* recorded */
+  .rx-done{text-align:center;padding:22px 16px 16px;border:2px solid var(--brass);border-radius:18px}
+  .rx-seal{width:52px;height:52px;margin:0 auto 6px;border-radius:50%;display:grid;place-items:center;background:var(--good);color:#fff;font-size:28px;font-weight:700;animation:rxPop .5s cubic-bezier(.2,1.6,.4,1)}
+  .rx-done h2{margin:0 0 4px}
+  .rx-done h2:focus{outline:none}
+  .rx-win{margin:0 0 12px;font-size:16px;color:var(--ink-2)}
+  .rx-done .rx-final{text-align:left}
+  .rx-donebtns{display:grid;gap:8px;margin:0 0 14px}
+  .rx-donebtns button{min-height:52px;width:100%;font-size:17px}
+  .rx-flash{animation:rxFlash 2.6s ease-out}
   /* live game: setup and game over */
   .rx-deal{width:100%;margin:0 0 10px}
   .srow{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"drag nm mv" "pk pk pk";row-gap:2px;background:var(--card-2)}
@@ -1092,6 +1102,7 @@
 
   <!-- ======================= RECORD ======================= -->
   <section class="screen" data-screen="record" aria-label="Record a game">
+    <div id="recDone" hidden></div>
     <div class="seg" role="group" aria-label="How to record" id="recMode">
       <button type="button" data-mode="live" aria-pressed="true">⏱ Live game</button>
       <button type="button" data-mode="form" aria-pressed="false">📝 Enter results</button>
@@ -3286,13 +3297,16 @@ function renderResume(){
 }
 document.addEventListener("click", e=>{ if(e.target.closest("[data-resume]")){ setRecMode("live"); } });
 
-/* ---------- Record screen: Live game | Enter results ---------- */
+/* ---------- Record screen: Live game | Enter results, and the "recorded" card after a save ---------- */
 let recMode = store.get("record-mode") === "form" ? "form" : "live";
+let recDone = null;               // the game just recorded (shown once, after the reload that follows a save)
 function setRecMode(m){
   recMode = m; store.set("record-mode", m);
   $$("#recMode button").forEach(b=>b.setAttribute("aria-pressed", b.dataset.mode === m));
-  $("#liveArea").hidden = m !== "live"; $("#formArea").hidden = m !== "form";
+  $("#recDone").hidden = !recDone; $("#recMode").hidden = !!recDone;
+  $("#liveArea").hidden = !!recDone || m !== "live"; $("#formArea").hidden = !!recDone || m !== "form";
   if(m === "live") renderLive(); else { document.body.classList.remove("inplay"); renderResume(); }
+  if(recDone) document.body.classList.remove("inplay");
 }
 $("#recMode").addEventListener("click", e=>{ const b = e.target.closest("[data-mode]"); if(b) setRecMode(b.dataset.mode); });
 // both ways of recording end here: save (browser first, then the sheet), then reload so every screen recomputes
@@ -3305,12 +3319,41 @@ async function recordNewGame(game, from="new"){
   store.setJSON("last-group", game.results.map(r=>({ name:r.name, faction:r.faction, mat:r.mat, bot:r.bot || undefined })));
   store.remove("draft-" + from);
   if(from === "live"){ live = null; store.remove("live"); setWake(false); }
-  if(!sessionStorage.getItem(KEY("flash"))) flash.set("flash", `✔ Game recorded: ${game.results.find(r=>r.place===1)?.name || [...game.results].sort((a,b)=>(b.coins??-1)-(a.coins??-1))[0]?.name} wins.`);
+  flash.set("rec-done", game.id);
   flash.set("goto-game", "1");
-  location.hash = "stats"; location.reload();
+  location.hash = "record"; location.reload();
   return res;
 }
 buildGameForm($("#recordForm"), { draftKey:"new", onSubmit: recordNewGame });
+// after the reload: a card with the result, and where to go next
+function renderRecDone(){
+  const v = recDone, w = v.winner, P = v.rows.length;
+  $("#recDone").innerHTML = `<div class="card rx-done">
+    <div class="rx-seal" aria-hidden="true">✔</div>
+    <h2 class="serif" tabindex="-1">Game ${v.n} is in the books</h2>
+    <p class="rx-win">${w ? `🏆 <b>${escHtml(w.name)}</b> wins with ${w.coins} coins${w.turns ? ` in ${w.turns} turns` : ""}${w.faction ? ` as ${escHtml(w.faction)}` : ""}.` : `${P} players, ${escHtml(fmtDate(v.date))}.`}</p>
+    <div class="rx-donebtns"><button type="button" class="primary" data-chron>📜 View in Chronicle</button><button type="button" class="ghost" data-again>＋ Record another</button></div>
+    ${finalList(v)}</div>`;
+}
+{
+  const id = flash.take("rec-done"), v = id && GV.find(x=>x.g.id === id);
+  if(v){ recDone = v; renderRecDone(); setTimeout(()=>$("#recDone h2")?.focus({ preventScroll:true }), 300); }
+}
+$("#recDone").addEventListener("click", e=>{
+  const b = e.target.closest("button"); if(!b || !recDone) return;
+  const n = recDone.n; recDone = null;
+  if(b.matches("[data-again]")){ setRecMode(recMode); scrollTo(0, 0); $(`#recMode [data-mode="${recMode}"]`)?.focus({ preventScroll:true }); return; }
+  if(b.matches("[data-chron]")){
+    setRecMode(recMode);
+    // the router scrolls to the top on the way in; then bring the new game's card into view
+    addEventListener("hashchange", ()=>setTimeout(()=>{
+      const c = $(`#gameList [data-n="${n}"]`) || $("#secChron"); if(!c) return;
+      scrollTo({ top: c.getBoundingClientRect().top + scrollY - ($("header.bar")?.offsetHeight || 0) - 12 });
+      c.classList.add("rx-flash"); setTimeout(()=>c.classList.remove("rx-flash"), 2600);
+    }, 120), { once:true });
+    location.hash = "stats";
+  }
+});
 // on phones, an open keyboard drops the sticky Save bar back into the page so it never covers the field
 if(window.visualViewport){
   const kb = () => document.body.classList.toggle("rx-kb", matchMedia("(pointer:coarse)").matches && innerHeight - visualViewport.height > 150);
