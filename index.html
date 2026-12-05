@@ -212,17 +212,10 @@
   .ico span{font-size:13px;color:var(--ink-2)}
   .welcome{text-align:center;padding:30px 16px}
 
-  /* ---------- game form ---------- */
+  /* ---------- game form (the record-form look is in RECORD UX, below) ---------- */
   .gform .grow2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
-  .prow{position:relative;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--fc,var(--line));border-radius:12px;padding:10px 10px 10px 12px;margin:0 0 8px}
-  .prow .l1{display:grid;grid-template-columns:34px minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:8px;align-items:end}
-  .prow .l2{display:grid;grid-template-columns:44px minmax(0,1fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:8px}
-  .prow .seat{font-weight:700;font-size:18px;text-align:center;color:var(--ink-2);align-self:center}
-  .prow .mv{display:flex;flex-direction:column;gap:2px}
-  .prow .mv button,.prow .xbtn{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:transparent;cursor:pointer;font-size:16px}
-  .prow .more{grid-column:1/-1}
-  .prow details.dx{margin-top:8px}
-  .prow details.dx summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--rust);cursor:pointer;font-weight:600}
+  .prow{position:relative;background:var(--card-2);border:1px solid var(--line);border-left:6px solid var(--fc,var(--line));border-radius:12px;padding:10px;margin:0 0 10px}
+  .prow details.dx{margin-top:6px}
   .prow .dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-top:4px}
   .prow .sum{font-size:13px;margin-top:6px}
   .prow .sum.bad{color:var(--bad);font-weight:600}
@@ -250,7 +243,6 @@
   .addname input{flex:1}
   .srow{display:grid;grid-template-columns:40px minmax(0,1fr) 44px;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-left:6px solid var(--fc,var(--line));border-radius:12px;padding:8px;margin:0 0 8px;touch-action:pan-y}
   .srow .nm{font-weight:700;font-size:17px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
-  .srow .sel{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .srow .drag{min-height:var(--tap);display:flex;align-items:center;justify-content:center;font-size:22px;color:var(--ink-3);cursor:grab;touch-action:none;user-select:none;border-radius:10px}
   .srow.dragging{opacity:.85;box-shadow:0 6px 20px rgba(0,0,0,.35);position:relative;z-index:3}
   .srow .mv{display:flex;flex-direction:column;gap:4px}
@@ -501,6 +493,163 @@
   }
   .ctl2{display:contents}
   @media (prefers-reduced-motion:reduce){ *{transition:none !important;animation:none !important} }
+  /* ===== RECORD UX ===== the results form, the pickers, the check before saving, the "recorded" card, live setup */
+  .rx-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+  .rx-hd{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;margin:0 0 10px}
+  .rx-hd h3{margin:0;font-size:19px}
+  .rx-sub{font-size:13px;color:var(--ink-3)}
+  p.rx-sub{margin:0 0 10px}
+  .linkbtn{display:inline-flex;align-items:center;min-height:44px;padding:0 6px;border:0;background:none;color:var(--rust);font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer;vertical-align:middle}
+  .gform input[type=number]{-moz-appearance:textfield;appearance:textfield}
+  .gform input[type=number]::-webkit-inner-spin-button,.gform input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+  .gform input,.gform button{scroll-margin:90px 0 130px}
+  .gform div.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--ink-2);font-weight:600;min-width:0}
+  .gform div.f > label{font:inherit;color:inherit}
+  .gform input::placeholder{color:var(--ink-3);opacity:.7;font-weight:400;font-size:15px}
+  .gform details.dx > summary{min-height:44px;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--rust);cursor:pointer}
+  .rx-draft{display:flex;align-items:center;gap:0 8px;flex-wrap:wrap;background:var(--card-2);border:1px dashed var(--brass);border-radius:12px;padding:2px 6px 2px 12px;margin:0 0 12px;font-size:14px}
+  .rx-draft span{flex:1}
+  /* players: quick picks */
+  .rx-quick{margin:0 0 10px}
+  .rx-rematch{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;min-height:56px;padding:9px 14px;margin:0 0 10px;border:1.5px dashed var(--brass);border-radius:12px;background:var(--card-2);color:var(--ink);font-size:16px;font-weight:700;text-align:left;cursor:pointer;touch-action:manipulation}
+  .rx-rematch small{font-size:13px;font-weight:400;color:var(--ink-2)}
+  .rx-chips,.rx-pills{display:flex;flex-wrap:wrap;gap:6px}
+  .rx-chip,.rx-pill{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer;touch-action:manipulation;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rx-chip[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
+  .rx-chip[aria-pressed="true"]::before{content:"✓ "}
+  .rx-pill[aria-pressed="true"]{background:var(--rust);border-color:var(--rust);color:var(--rust-ink);font-weight:600}
+  .rx-none{font-size:14px;min-height:44px;display:inline-flex;align-items:center}
+  /* players: one card per seat */
+  .rx-top{display:flex;align-items:center;gap:6px}
+  .prow .seat{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--fc,var(--line));color:var(--card);font:700 15px/1 "Rockwell","Roboto Slab","Georgia",serif;box-shadow:inset 0 0 0 2px rgba(0,0,0,.18)}
+  .prow[style*="--fc:var(--line)"] .seat{color:var(--ink-2)}
+  .rx-name{flex:1;font-weight:600;font-size:17px !important;min-height:46px}
+  .rx-mv{flex:none;width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--card);cursor:pointer;font-size:17px;color:var(--ink-2)}
+  .rx-mv:disabled{opacity:.3;cursor:default}
+  .rx-picks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:8px}
+  .rx-pick{display:flex;align-items:center;gap:8px;min-height:54px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);text-align:left;cursor:pointer;touch-action:manipulation;min-width:0}
+  .rx-pick:has(.rx-blank){border-style:dashed}
+  .rx-pick .emb{flex:none}
+  .rx-pt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+  .rx-pt small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3)}
+  .rx-pt b{font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rx-pick:has(.rx-blank) .rx-pt b{color:var(--rust)}
+  .rx-matno{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--ink);color:var(--card);font:700 14px/1 "Rockwell","Roboto Slab","Georgia",serif}
+  .rx-blank{flex:none;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;border:1.5px dashed var(--ink-3);background:transparent;color:var(--ink-3);font-weight:700}
+  .rx-matno.rx-blank{border-radius:8px}
+  .rx-nums{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:8px;margin-top:8px;align-items:end}
+  .rx-lbl{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:22px}
+  .rx-nums [name=coins]{font-size:20px !important;font-weight:700;text-align:center;min-height:48px}
+  .rx-place{font-size:12.5px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--ink-2);white-space:nowrap}
+  .rx-place:empty{display:none}
+  .rx-place.win{background:var(--brass);border-color:var(--brass);color:#1b1914}
+  .rx-place.tie{background:var(--warn-bg);border:1px dashed var(--warn-line);color:var(--warn-ink)}
+  .rx-step{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+  .rx-step button{min-height:46px;border:0;background:var(--card-2);font-size:22px;cursor:pointer;touch-action:manipulation;color:var(--ink)}
+  .rx-step input{border:0 !important;border-radius:0 !important;text-align:center;font-size:20px !important;font-weight:700;min-height:46px;padding:0 2px !important;background:transparent !important}
+  .rx-step:focus-within{outline:2px solid var(--brass);outline-offset:1px}
+  .rx-step input:focus{outline:none}
+  .rx-auto{font-size:12.5px;color:var(--ink-3);margin-top:2px}
+  .rx-cfh{font-size:13px;font-weight:600;color:var(--ink-2);margin:12px 0 4px}
+  .rx-cfh .muted{font-weight:400}
+  .rx-dxf{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+  .rx-dxf .danger{min-height:44px;font-size:15px}
+  .rx-add{width:100%;border-style:dashed}
+  /* inline validation */
+  .ferr{color:var(--bad);font-size:13.5px;font-weight:600;margin-top:4px}
+  .ferr:empty{display:none}
+  .ferr::before{content:"⚠ "}
+  .rx-bad{border-color:var(--bad) !important;box-shadow:0 0 0 1px var(--bad)}
+  .rx-pills.rx-bad{box-shadow:none;outline:2px dashed var(--bad);outline-offset:3px;border-radius:12px;margin:4px 0 2px}
+  /* ties */
+  .tieprompt{margin:4px 0 10px}
+  .rx-tie{border:1.5px solid var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);border-radius:12px;padding:8px 12px;margin:0 0 8px}
+  .rx-tie p{margin:2px 0 8px;font-size:14.5px}
+  .rx-tie p.note{margin:8px 0 2px;color:inherit;opacity:.85;font-size:12.5px}
+  .rx-tie .rx-pill:not([aria-pressed="true"]){background:var(--card)}
+  .rx-tie .linkbtn{color:inherit}
+  .rx-tie.done{border-color:var(--good);background:var(--card-2);color:var(--ink)}
+  .tieprompt.rx-bad{border-color:transparent !important;box-shadow:none}
+  .tieprompt.rx-bad .rx-tie:not(.done){border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
+  /* the game */
+  .rx-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}
+  .rx-endf{margin-top:12px;gap:6px}
+  .gform .rx-et{margin:4px 0 6px}
+  .gform fieldset{margin:6px 0 4px}
+  /* the action bar: who's ahead, what's left, Save; sits above the home bar and drops back when the keyboard opens */
+  .stickybar.rx-bar{flex-direction:column;gap:6px;margin:10px -10px 0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg);background:color-mix(in srgb,var(--bg) 94%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 -10px 18px -12px rgba(0,0,0,.45)}
+  .rx-status{font-size:13.5px;color:var(--ink-2);text-align:center;min-height:19px;overflow-wrap:anywhere}
+  .rx-status.ok{color:var(--good);font-weight:600}
+  .rx-btns{display:flex;gap:8px}
+  .rx-btns .primary{flex:1;min-height:52px;font-size:17px}
+  .rx-go{min-height:56px !important;font-size:19px !important}
+  .rx-busy{opacity:.7;cursor:progress}
+  body.rx-kb .stickybar.rx-bar{position:static;box-shadow:none}
+  /* bottom sheet */
+  body.rx-lock{overflow:hidden}
+  .rx-sheetbg{position:fixed;inset:0;z-index:60;background:rgba(12,10,6,.58);display:flex;align-items:flex-end;justify-content:center;animation:rxFade .18s ease-out}
+  .rx-sheet{background:var(--card);color:var(--ink);width:100%;max-width:560px;max-height:min(90dvh,780px);overflow:auto;overscroll-behavior:contain;border-radius:20px 20px 0 0;padding:4px 14px calc(12px + env(safe-area-inset-bottom));box-shadow:0 -12px 40px rgba(0,0,0,.45);animation:rxUp .24s cubic-bezier(.2,.8,.2,1)}
+  .rx-grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:6px auto 4px}
+  .rx-shd{display:flex;align-items:center;gap:8px}
+  .rx-shd h3{flex:1;margin:0;font-size:19px}
+  .rx-shsub{margin:0 0 10px;color:var(--ink-2);font-size:14px}
+  .rx-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .rx-opt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:94px;padding:8px 4px;border:1.5px solid var(--line);border-radius:14px;background:var(--card-2);color:var(--ink);cursor:pointer;text-align:center;touch-action:manipulation;min-width:0}
+  .rx-opt b{font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .rx-opt small{font-size:11.5px;line-height:1.2;color:var(--ink-3);min-height:14px}
+  .rx-opt .rx-matno{width:38px;height:38px;font-size:17px;border-radius:10px}
+  .rx-opt.on{border-color:var(--rust);box-shadow:inset 0 0 0 2px var(--rust)}
+  .rx-opt:disabled{opacity:.42;cursor:default}
+  .rx-opt:disabled small{color:var(--ink-2);font-weight:600}
+  .rx-clear{width:100%;margin-top:10px}
+  .rx-final{list-style:none;margin:6px 0 10px;padding:0}
+  .rx-final li{display:grid;grid-template-columns:38px 28px minmax(0,1fr) auto;gap:8px;align-items:center;padding:7px 10px;margin:0 0 6px;border-radius:10px;border-left:5px solid var(--fc);background:var(--card-2)}
+  .rx-final li:first-child{background:var(--card-2);background:color-mix(in srgb,var(--brass) 18%,var(--card-2))}
+  .rx-final .pl{font-weight:700;text-align:center;font-size:15px}
+  .rx-final .nm{min-width:0;line-height:1.25}
+  .rx-final .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rx-final small{display:block;font-size:12px;color:var(--ink-3)}
+  .rx-final .sc{text-align:right;line-height:1.2}
+  .rx-final .sc b{font-size:20px}
+  .rx-endline{margin:0 0 10px;font-size:14px;color:var(--ink-2)}
+  .rx-warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-line);border-radius:12px;padding:8px 12px;font-size:14px;margin:0 0 10px}
+  .rx-warn ul{margin:4px 0 0;padding-left:18px}
+  .rx-shbtns{position:sticky;bottom:0;display:flex;gap:8px;background:var(--card);padding:8px 0 2px}
+  .rx-shbtns .primary{flex:1;min-height:52px;font-size:17px}
+  .rx-shbtns .ghost{min-height:52px}
+  /* live game: setup and game over */
+  .rx-deal{width:100%;margin:0 0 10px}
+  .srow{grid-template-columns:36px minmax(0,1fr) auto;grid-template-areas:"drag nm mv" "pk pk pk";row-gap:2px;background:var(--card-2)}
+  .rx-sm{display:contents}
+  .srow .drag{grid-area:drag}
+  .srow .nm{grid-area:nm;margin:0;min-width:0}
+  .srow .nm b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .srow .rx-picks{grid-area:pk;margin-top:4px}
+  .srow .ban{grid-column:1/-1;justify-self:start}
+  .srow .mv{grid-area:mv;flex-direction:row}
+  .srow .mv button{min-width:44px;font-size:17px;color:var(--ink-2)}
+  .srow .mv button:disabled{opacity:.3}
+  .rx-seatno{flex:none;width:26px;height:26px;border-radius:50%;display:inline-grid;place-items:center;background:var(--fc,var(--line));color:var(--card);font:700 14px/1 "Rockwell","Roboto Slab","Georgia",serif}
+  .srow[style*="--fc:var(--line)"] .rx-seatno{color:var(--ink-2)}
+  .rx-over{border:2px solid var(--fc,var(--brass))}
+  .rx-overhd{display:flex;gap:12px;align-items:center;margin:0 0 6px}
+  .rx-overhd h3{margin:0;font-size:22px}
+  .rx-overhd p{margin:2px 0 0}
+  .rx-flag{font-size:36px;line-height:1}
+  .rx-over .btnrow button{flex:1 1 auto;padding:0 12px;min-height:46px;font-size:15px}
+  .seats .seatchip .emb{vertical-align:-3px}
+  @keyframes rxUp{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+  @keyframes rxFade{from{opacity:0}to{opacity:1}}
+  @keyframes rxPop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
+  @keyframes rxFlash{0%,40%{box-shadow:0 0 0 3px var(--brass)}100%{box-shadow:0 0 0 3px transparent}}
+  @media (max-width:700px){
+    .rx-card{padding:12px}
+    .prow{padding:8px}
+  }
+  @media (min-width:701px){
+    .stickybar.rx-bar{margin:10px 0 0;border-radius:14px 14px 0 0;padding-left:14px;padding-right:14px}
+  }
+  /* ===== /RECORD UX ===== */
   /* ===== CINEMATICS ===== hero banner (Stats only), parallax countryside, falling leaves / embers.
      Everything here is decoration: aria-hidden, pointer-events:none, gone during a live game. */
   .hero{
@@ -949,7 +1098,7 @@
     </div>
     <div id="liveArea"></div>
     <div id="formArea" hidden>
-      <p class="lede" id="recordLede">Add each player's coins and stars in <b>turn order</b> (lowest mat number first, then clockwise), then press <b>Record game</b>. The details are optional.</p>
+      <p class="lede" id="recordLede">For a game played without the live counter: who played in <b>turn order</b>, their faction, mat, coins and stars, then the final round. Everything else is optional.</p>
       <div id="recordForm"></div>
     </div>
   </section>
@@ -2315,68 +2464,142 @@ function validateGame(g){
 /* =========================================================
    THE GAME FORM: Record (results), Ledger edits, and the end of a live game
    Player rows are in TURN ORDER. Inputs update the state directly; refresh() only touches the parts
-   that are not being typed in (sums, ender list, ties, messages), so phones never lose focus.
+   that are not being typed in (picks, places, pills, ties, messages), so phones never lose focus.
+   Faction, mat and the ender live in hidden inputs that the pickers and pills write to, so every
+   change takes the same path: an "input" event on the form.
    ========================================================= */
 const knownNames = () => { const c = {}; GV.forEach(v=>v.humans.forEach(r=>c[r.name]=(c[r.name]||0)+1)); (store.getJSON("last-group",[])||[]).forEach(p=>c[p.name] ??= 0); return Object.keys(c).sort((a,b)=>c[b]-c[a] || a.localeCompare(b)); };
 const numOrNull = v => { v = String(v ?? "").trim(); if(v==="") return null; const n = Number(v); return isFinite(n) ? Math.round(n) : null; };
-// Each faction / mat can be used once per game: hide picks another row already made (and disable them,
-// because iPhone dropdowns ignore hidden options).
-function lockPicks(selects){
-  selects.forEach(sel=>{
-    const taken = new Set(selects.filter(o=>o!==sel && o.value).map(o=>o.value));
-    [...sel.options].forEach(opt=>{ if(!opt.value) return; const t = taken.has(opt.value); opt.hidden = t; opt.disabled = t; });
-  });
+const CF_KEYS = [["stars","Stars"],["terr","Territories"],["res","Resources"],["bonus","Bonus tile"],["hand","In hand"]];
+const cfSum = cf => CF_KEYS.reduce((s,[k])=>s+(cf?.[k]||0), 0);
+const EXP_SHORT = { ifa:"Invaders from Afar", rof:"Rise of Fenris" };
+const embIcon = (f, size) => emblem(f, size).replace('role="img"', 'aria-hidden="true"');
+// the last table, in turn order: the last game recorded on this phone, else the newest game
+const lastTable = () => { const l = (store.getJSON("last-group", []) || []).filter(p=>p.name && !p.bot).map(p=>p.name); return l.length ? l : (GV.at(-1)?.humans.map(r=>r.name) || []); };
+// a typical final round, offered by the + button on an empty "Final round"
+const TYPICAL_ROUND = (() => { const r = GV.map(v=>v.g.round).filter(Boolean).sort((a,b)=>a-b); return r.length ? r[r.length>>1] : 18; })();
+// what a faction / mat button shows
+const factionFace = f => `${f ? embIcon(f, 30) : `<span class="rx-blank" aria-hidden="true">?</span>`}<span class="rx-pt"><small>Faction</small><b>${f || "Pick…"}</b></span>`;
+const matFace = m => `<span class="rx-matno${m ? "" : " rx-blank"}" aria-hidden="true">${m ? MAT[m].num : "?"}</span><span class="rx-pt"><small>Mat</small><b>${m || "Pick…"}</b></span>`;
+
+/* ---------- bottom sheet: the faction / mat pickers and the check before saving ---------- */
+let sheet = null;
+function closeSheet(focusBack=true){
+  if(!sheet) return;
+  const s = sheet; sheet = null; s.el.remove(); document.body.classList.remove("rx-lock");
+  const back = typeof s.back === "function" ? s.back() : s.back;
+  if(focusBack && back?.isConnected) back.focus({ preventScroll:true });
 }
-const factionOptions = () => `<option value="">Faction…</option>` + FACTION_NAMES.map(f=>`<option value="${f}">${f}${FACTIONS[f].exp?` (${FACTIONS[f].exp==="ifa"?"Invaders":"Fenris"})`:""}</option>`).join("");
-const matOptions = () => `<option value="">Mat…</option>` + MATS.map(m=>`<option value="${m.name}">${m.num} ${m.name}</option>`).join("");
-let formSeq = 0;
+function openSheet(inner, { label, back=document.activeElement, onClick }){
+  closeSheet(false);
+  const el = document.createElement("div"); el.className = "rx-sheetbg";
+  el.innerHTML = `<div class="rx-sheet" role="dialog" aria-modal="true" aria-label="${escHtml(label)}"><div class="rx-grab" aria-hidden="true"></div>${inner}</div>`;
+  document.body.appendChild(el); document.body.classList.add("rx-lock");
+  sheet = { el, back };
+  el.addEventListener("click", e=>{ if(e.target === el || e.target.closest("[data-close]")){ closeSheet(); return; } onClick?.(e); });
+  el.addEventListener("keydown", e=>{
+    if(e.key === "Escape"){ e.preventDefault(); closeSheet(); return; }
+    if(e.key !== "Tab") return;
+    const f = $$("button:not([disabled]),a[href]", el); if(!f.length) return;
+    if(e.shiftKey && document.activeElement === f[0]){ e.preventDefault(); f.at(-1).focus(); }
+    else if(!e.shiftKey && document.activeElement === f.at(-1)){ e.preventDefault(); f[0].focus(); }
+  });
+  ($("[data-focus]", el) || $(".rx-opt.on", el) || $(".rx-opt:not([disabled])", el) || $("button", el))?.focus({ preventScroll:true });
+  return el;
+}
+// big tappable chips; the ones another seat already has say who has them
+function pickChoices(kind, { title, sub="", value, taken={}, back, onPick }){
+  const items = kind === "faction"
+    ? FACTION_NAMES.map(f=>({ v:f, icon:embIcon(f, 38), note:FACTIONS[f].exp ? EXP_SHORT[FACTIONS[f].exp] : "" }))
+    : MATS.map(m=>({ v:m.name, icon:`<span class="rx-matno" aria-hidden="true">${m.num}</span>`, note:m.exp ? EXP_SHORT[m.exp] : "" }));
+  const html = `<div class="rx-shd"><h3 class="serif">${escHtml(title)}</h3><button type="button" class="iconbtn" data-close aria-label="Close">✕</button></div>
+    ${sub ? `<p class="rx-shsub">${sub}</p>` : ""}
+    <div class="rx-grid">${items.map(it=>{ const by = taken[it.v], on = it.v === value;
+      return `<button type="button" class="rx-opt${on ? " on" : ""}" data-v="${it.v}" aria-pressed="${on}" ${by ? "disabled" : ""}>${it.icon}<b>${it.v}</b><small>${by ? `✓ ${escHtml(by)}` : it.note}</small></button>`; }).join("")}</div>
+    ${value ? `<button type="button" class="ghost rx-clear" data-v="">Clear the ${kind === "faction" ? "faction" : "mat"}</button>` : ""}`;
+  openSheet(html, { label:title, back, onClick: e=>{ const b = e.target.closest("[data-v]"); if(!b || b.disabled) return; closeSheet(); buzz(10); onPick(b.dataset.v || null); } });
+}
+// the finishing order, as a short list (the check before saving, and the success card)
+function finalList(v){
+  const rows = [...v.rows].sort((a,b)=>(a.place ?? 99) - (b.place ?? 99) || a.seat - b.seat);
+  return `<ol class="rx-final" aria-label="Finishing order">${rows.map(r=>`<li style="--fc:${FACTIONS[r.faction]?.color || "var(--line)"}">
+    <span class="pl">${r.place === 1 ? `<span aria-hidden="true">🏆</span><span class="sr">1st</span>` : r.place ? ordinal(r.place) : "–"}</span>${embIcon(r.faction, 28)}
+    <span class="nm"><b>${escHtml(r.name)}${r.bot ? " 🤖" : ""}</b><small>${escHtml(fm(r))}</small></span>
+    <span class="sc"><b class="num">${r.coins ?? "?"}</b><small>${r.stars ?? "?"}★${r.turns ? ` · ${r.turns} turns` : ""}</small></span></li>`).join("")}</ol>`;
+}
+
+let formSeq = 0, errSeq = 0;
 function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", onSubmit, onCancel=null, partialAllowed=false }){
-  const F = ++formSeq;
+  const F = ++formSeq, quick = !game;            // a brand-new game gets the player chips and "same players"
   const blank = () => ({ name:"", faction:null, mat:null, coins:null, stars:null });
   // like cleanGame, but rows without a name yet stay (they're being filled in)
   const formGame = src => ({ ...cleanGame(src), results:(src.results||[]).map(cleanResult) });
-  let g = formGame(game || { date:todayIso(), exp:[], results:[blank(), blank(), blank()] });
+  const fresh = () => formGame(game || { date:todayIso(), exp:[], results:[blank(), blank(), blank()] });
+  const hasContent = x => x.results.some(r=>r.name || r.faction || r.mat || r.coins!=null || r.stars!=null);
+  let g = fresh(), restored = false;
   // unsaved typing survives a refresh: one draft per kind of form ("new" results, or the live game's)
   const draftSlot = draftKey ? "draft-" + draftKey.split(":")[0] : null;
-  if(draftSlot){ const d = store.getJSON(draftSlot); if(d && d.key === draftKey && d.g && Array.isArray(d.g.results)) g = formGame(d.g); }
+  if(draftSlot){ const d = store.getJSON(draftSlot); if(d && d.key === draftKey && d.g && Array.isArray(d.g.results)){ g = formGame(d.g); restored = quick && hasContent(g); } }
   if(!g.date) g.date = todayIso();
   if(!g.results.length) g.results.push(blank());
   const saveDraft = () => { if(draftSlot) store.setJSON(draftSlot, { key:draftKey, g }); };
+  const touched = new Set(); let submitted = false;
+  const ids = `f${F}`;
   host.innerHTML = `<form class="gform" novalidate autocomplete="off">
-    <div class="prows"></div>
-    <div class="btnrow" style="margin:0 0 14px"><button type="button" class="ghost" data-add>＋ Add player</button><span class="muted" style="font-size:13px">Players go in turn order: ↑ ↓ to match your seats.</span></div>
-    <div class="grow2 gcols">
-      <label class="f">Date<input type="date" name="date" required></label>
-      <label class="f">Final round<input type="number" name="round" inputmode="numeric" min="1" max="60" placeholder="e.g. 18" enterkeyhint="next"></label>
-      <label class="f">Placed the 6th star<select name="ender"></select></label>
-    </div>
-    <details class="dx" style="margin:-4px 0 12px"><summary class="muted" style="min-height:44px;display:flex;align-items:center;font-size:14px;cursor:pointer">Ended during someone else's turn? (a defender's combat star)</summary>
-      <label class="f" style="max-width:320px">Whose turn it was<select name="endTurn"></select></label></details>
-    <fieldset><legend>Expansions used</legend><div class="chkrow">${EXPANSIONS.map(e=>`<label class="chk"><input type="checkbox" name="exp" value="${e.code}"> ${e.name}</label>`).join("")}</div></fieldset>
-    <details class="dx gmore"><summary style="min-height:44px;display:flex;align-items:center;font-weight:600;color:var(--rust);cursor:pointer">＋ More game details</summary>
-      <div class="grow2" style="margin-top:6px">
-        <label class="f">Structure bonus tile<select name="bonus"><option value="">—</option>${Object.entries(BONUS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
-        <label class="f">Airship tile (aggressive)<input name="air0" autocapitalize="words" placeholder="Wind Gambit"></label>
-        <label class="f">Airship tile (passive)<input name="air1" autocapitalize="words" placeholder="Wind Gambit"></label>
-        <label class="f">Resolution tile<input name="wres" autocapitalize="words" placeholder="Wind Gambit"></label>
-        <label class="f">Rise of Fenris modules<input name="fenris" autocapitalize="words" placeholder="comma-separated"></label>
-        ${partialAllowed || g.partial ? `<label class="f">Record kept<select name="partial"><option value="">Complete</option><option value="winnerOnly">Only the winner's coins</option><option value="unknownOrder">Finishing order unknown</option></select></label>` : ""}
+    <div class="rx-draft" role="status" ${restored ? "" : "hidden"}><span>↺ Picked up where you left off.</span><button type="button" class="linkbtn" data-clearform>Start over</button></div>
+    <section class="rx-card" aria-labelledby="${ids}-pl">
+      <div class="rx-hd"><h3 class="serif" id="${ids}-pl">Players</h3><span class="rx-sub">in turn order: lowest mat first, then clockwise</span></div>
+      ${quick ? `<div class="rx-quick"></div>` : ""}
+      <div class="prows"></div>
+      <div class="ferr e-players"></div>
+      <div class="tieprompt" hidden></div>
+      <button type="button" class="ghost rx-add" data-add>＋ Add a player</button>
+    </section>
+    <section class="rx-card" aria-labelledby="${ids}-gm">
+      <div class="rx-hd"><h3 class="serif" id="${ids}-gm">The game</h3></div>
+      <div class="rx-2">
+        <label class="f">Date<input type="date" name="date" required></label>
+        <div class="f"><label for="${ids}-rnd">Final round</label>
+          <div class="rx-step"><button type="button" data-st data-d="-1" aria-label="Final round: one less">−</button><input id="${ids}-rnd" name="round" type="number" inputmode="numeric" pattern="[0-9]*" min="1" max="60" placeholder="e.g. ${TYPICAL_ROUND}" data-start="${TYPICAL_ROUND}" enterkeyhint="done"><button type="button" data-st data-d="1" aria-label="Final round: one more">+</button></div></div>
       </div>
-      <label class="chk" style="margin:0 0 10px"><input type="checkbox" name="automa"> 🤖 Automa game (left out of ratings)</label>
-      <label class="f">Notes<textarea name="note" maxlength="500" autocapitalize="sentences" placeholder="Anything worth remembering"></textarea></label>
-    </details>
+      <div class="ferr e-dr"></div>
+      <div class="f rx-endf"><span id="${ids}-en">Placed the 6th star</span>
+        <div class="rx-pills" role="group" aria-labelledby="${ids}-en" data-pills="ender"></div><input type="hidden" name="ender"></div>
+      <div class="ferr e-ender"></div>
+      <details class="dx rx-et"><summary>Ended during someone else's turn?</summary>
+        <p class="note" style="margin:0 0 8px">Only when a defender placed their 6th star by winning a combat. Turns are then counted up to whoever's turn it was.</p>
+        <div class="f"><span id="${ids}-et">Whose turn it was</span><div class="rx-pills" role="group" aria-labelledby="${ids}-et" data-pills="endTurn"></div><input type="hidden" name="endTurn"></div></details>
+      <fieldset><legend>Expansions used</legend><div class="chkrow">${EXPANSIONS.map(e=>`<label class="chk"><input type="checkbox" name="exp" value="${e.code}"> ${e.name}</label>`).join("")}</div></fieldset>
+      <details class="dx gmore"><summary>＋ More game details</summary>
+        <div class="grow2" style="margin-top:6px">
+          <label class="f">Structure bonus tile<select name="bonus"><option value="">—</option>${Object.entries(BONUS).map(([k,l])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
+          <label class="f">Airship tile (aggressive)<input name="air0" autocapitalize="words" placeholder="Wind Gambit"></label>
+          <label class="f">Airship tile (passive)<input name="air1" autocapitalize="words" placeholder="Wind Gambit"></label>
+          <label class="f">Resolution tile<input name="wres" autocapitalize="words" placeholder="Wind Gambit"></label>
+          <label class="f">Rise of Fenris modules<input name="fenris" autocapitalize="words" placeholder="comma-separated"></label>
+          ${partialAllowed || g.partial ? `<label class="f">Record kept<select name="partial"><option value="">Complete</option><option value="winnerOnly">Only the winner's coins</option><option value="unknownOrder">Finishing order unknown</option></select></label>` : ""}
+        </div>
+        <label class="chk" style="margin:0 0 10px"><input type="checkbox" name="automa"> 🤖 Automa game (left out of ratings)</label>
+        <label class="f">Notes<textarea name="note" maxlength="500" autocapitalize="sentences" placeholder="Anything worth remembering"></textarea></label>
+      </details>
+    </section>
     <div class="fmsg" role="status" aria-live="polite"></div>
-    <div class="stickybar">${onCancel?`<button type="button" class="ghost" data-cancel>Cancel</button>`:""}<button type="submit" class="primary">${submitLabel}</button></div>
+    <div class="stickybar rx-bar"><div class="rx-status"></div>
+      <div class="rx-btns">${onCancel ? `<button type="button" class="ghost" data-cancel>Cancel</button>` : quick ? `<button type="button" class="ghost" data-clearform>Clear</button>` : ""}<button type="submit" class="primary">${submitLabel}</button></div></div>
   </form>`;
-  const form = $("form", host), prowsEl = $(".prows", form), msg = $(".fmsg", form);
+  const form = $("form", host), prowsEl = $(".prows", form), msg = $(".fmsg", form), quickEl = $(".rx-quick", form), tieEl = $(".tieprompt", form);
+  const submitBtn = $('[type="submit"]', form), statusEl = $(".rx-status", form);
+  const q = (el, n) => el.querySelector(`[name="${n}"]`);
   // game-level fields
-  form.date.value = g.date; form.round.value = g.round ?? "";
-  $$('input[name="exp"]', form).forEach(c=>c.checked = g.exp.includes(c.value));
-  form.bonus.value = g.bonus || ""; form.air0.value = g.wind?.airship?.[0] || ""; form.air1.value = g.wind?.airship?.[1] || ""; form.wres.value = g.wind?.res || "";
-  form.fenris.value = (g.fenris||[]).join(", "); form.automa.checked = !!g.automa; form.note.value = g.note || "";
-  if(form.partial) form.partial.value = g.partial || "";
-  if(g.bonus || g.wind || g.fenris || g.automa || g.note || g.partial) $(".gmore", form).open = true;
-  if(g.endTurn) $(".dx", form).open = true;
+  function fillGame(){
+    form.date.value = g.date; form.round.value = g.round ?? ""; form.ender.value = g.ender || ""; form.endTurn.value = g.endTurn || "";
+    $$('input[name="exp"]', form).forEach(c=>c.checked = g.exp.includes(c.value));
+    form.bonus.value = g.bonus || ""; form.air0.value = g.wind?.airship?.[0] || ""; form.air1.value = g.wind?.airship?.[1] || ""; form.wres.value = g.wind?.res || "";
+    form.fenris.value = (g.fenris||[]).join(", "); form.automa.checked = !!g.automa; form.note.value = g.note || "";
+    if(form.partial) form.partial.value = g.partial || "";
+    $(".gmore", form).open = !!(g.bonus || g.wind || g.fenris || g.automa || g.note || g.partial);
+    $(".rx-et", form).open = !!g.endTurn;
+  }
   const readGame = () => {
     g.date = form.date.value; g.round = numOrNull(form.round.value);
     g.exp = $$('input[name="exp"]:checked', form).map(c=>c.value);
@@ -2390,139 +2613,337 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
   };
   // ---- player rows ----
   function rowHtml(r, i){
-    const id = `f${F}r${i}`, cats = r.cats || [];
+    const id = `${ids}r${i}`, cats = r.cats || [], n = g.results.length;
     return `<div class="prow" data-i="${i}" style="--fc:${FACTIONS[r.faction]?.color||"var(--line)"}">
-      <div class="l1"><div class="seat" title="Seat ${i+1} in turn order">${i+1}</div>
-        <label class="f nmf">Name<input name="name" list="${id}-names" value="${escHtml(r.name)}" autocapitalize="words" enterkeyhint="next" placeholder="Player ${i+1}"><datalist id="${id}-names"></datalist></label>
-        <label class="f fcf">Faction<select name="faction">${factionOptions()}</select></label>
-        <label class="f">Mat<select name="mat">${matOptions()}</select></label></div>
-      <div class="l2"><div class="mv"><button type="button" data-up aria-label="Move up" ${i===0?"disabled":""}>↑</button></div>
-        <label class="f">Coins<input name="coins" type="number" inputmode="numeric" min="0" max="999" value="${r.coins??""}" enterkeyhint="next"></label>
-        <label class="f">Stars<select name="stars"><option value="">–</option>${[0,1,2,3,4,5,6].map(n=>`<option value="${n}">${n}</option>`).join("")}</select></label>
-        <div class="mv"><button type="button" data-down aria-label="Move down">↓</button></div></div>
-      <div class="tiex" hidden><label class="f" style="margin-top:8px;max-width:220px">Won the tiebreak? Place<select name="place2"></select></label></div>
-      <div class="bancombo"></div>
-      <details class="dx"><summary>＋ Add details (popularity, power, coin breakdown, stars)</summary>
-        <div class="dgrid">
-          <label class="f">Popularity<input name="pop" type="number" inputmode="numeric" min="0" max="18" value="${r.pop??""}"></label>
-          <label class="f">Power<input name="power" type="number" inputmode="numeric" min="0" max="16" value="${r.power??""}"></label>
-          <label class="f">Combat wins<input name="combat" type="number" inputmode="numeric" min="0" max="30" value="${r.combat??""}"></label>
+      <div class="rx-main">
+        <div class="rx-top">
+          <div class="seat" title="Seat ${i+1} in turn order" aria-hidden="true">${i+1}</div>
+          <label class="sr" for="${id}-nm">Seat ${i+1}: name</label>
+          <input id="${id}-nm" name="name" class="rx-name" list="${id}-names" value="${escHtml(r.name)}" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" maxlength="100" placeholder="Player ${i+1}"><datalist id="${id}-names"></datalist>
+          <button type="button" class="rx-mv" data-up aria-label="Move seat ${i+1} earlier in turn order" ${i===0?"disabled":""}>↑</button>
+          <button type="button" class="rx-mv" data-down aria-label="Move seat ${i+1} later in turn order" ${i===n-1?"disabled":""}>↓</button>
         </div>
-        <div class="muted" style="font-size:13px;margin-top:10px;font-weight:600">Coins from…</div>
-        <div class="dgrid">
-          ${[["stars","Stars"],["terr","Territories"],["res","Resources"],["bonus","Bonus tile"],["hand","In hand"]].map(([k,l])=>`<label class="f">${l}<input name="cf-${k}" type="number" inputmode="numeric" min="0" max="999" value="${r.coinsFrom?.[k]??""}"></label>`).join("")}
+        <div class="ferr e-name"></div>
+        <div class="rx-picks">
+          <button type="button" class="rx-pick" data-pick="faction" aria-haspopup="dialog"></button>
+          <button type="button" class="rx-pick" data-pick="mat" aria-haspopup="dialog"></button>
+          <input type="hidden" name="faction"><input type="hidden" name="mat">
         </div>
-        <div class="sum"></div>
-        <div class="muted" style="font-size:13px;margin-top:10px;font-weight:600">Stars earned</div>
-        <div class="cats">${CATS.map(c=>`<button type="button" data-cat="${c.key}" aria-pressed="${cats.includes(c.key)}">${c.icon} ${c.label}${c.key==="combat"?` <span class="cc">${cats.filter(x=>x==="combat").length||""}</span>`:""}</button>`).join("")}</div>
-        ${r.starLog?`<p class="note">⏱ Star log from the live counter: ${r.starLog.map(([t,c])=>`${CAT[c]?.label||c} (turn ${t})`).join(", ")}</p>`:""}
-        <div class="btnrow" style="margin-top:8px"><label class="chk botchk" ${g.automa?"":"hidden"}><input type="checkbox" name="bot" ${r.bot?"checked":""}> 🤖 This seat is the Automa</label>
-          <button type="button" class="danger" data-remove style="min-height:44px">✕ Remove player</button></div>
-      </details></div>`;
+        <div class="ferr e-pick"></div>
+        <div class="rx-nums">
+          <div class="f"><div class="rx-lbl"><label for="${id}-c">Coins</label><span class="rx-place"></span></div><input id="${id}-c" name="coins" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="${r.coins??""}" enterkeyhint="next"></div>
+          <div class="f"><label for="${id}-s">Stars</label>
+            <div class="rx-step"><button type="button" data-st data-d="-1" aria-label="One star fewer">−</button><input id="${id}-s" name="stars" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="6" data-start="1" placeholder="–" enterkeyhint="next"><button type="button" data-st data-d="1" aria-label="One more star">+</button></div></div>
+        </div>
+        <div class="rx-auto" hidden></div>
+        <div class="ferr e-nums"></div>
+        <div class="bancombo"></div>
+        <details class="dx"><summary>＋ Popularity, power, coin breakdown</summary>
+          <div class="dgrid">
+            <label class="f">Popularity<input name="pop" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="18" placeholder="0–18" value="${r.pop??""}"></label>
+            <label class="f">Power<input name="power" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="16" placeholder="0–16" value="${r.power??""}"></label>
+            <label class="f">Combat wins<input name="combat" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="30" value="${r.combat??""}"></label>
+          </div>
+          <div class="ferr e-dx"></div>
+          <div class="rx-cfh">Coins from… <span class="muted">fill these in and the coins add themselves up</span></div>
+          <div class="dgrid">
+            ${CF_KEYS.map(([k,l])=>`<label class="f">${l}<input name="cf-${k}" type="number" inputmode="numeric" pattern="[0-9]*" min="0" max="999" value="${r.coinsFrom?.[k]??""}"></label>`).join("")}
+          </div>
+          <div class="sum"></div>
+          <div class="rx-cfh">Stars earned</div>
+          <div class="cats">${CATS.map(c=>`<button type="button" data-cat="${c.key}" aria-pressed="${cats.includes(c.key)}">${c.icon} ${c.label}${c.key==="combat"?` <span class="cc">${cats.filter(x=>x==="combat").length||""}</span>`:""}</button>`).join("")}</div>
+          ${r.starLog?`<p class="note">⏱ Star log from the live counter: ${r.starLog.map(([t,c])=>`${CAT[c]?.label||c} (turn ${t})`).join(", ")}</p>`:""}
+          <div class="rx-dxf"><label class="chk botchk" ${g.automa?"":"hidden"}><input type="checkbox" name="bot" ${r.bot?"checked":""}> 🤖 This seat is the Automa</label>
+            <button type="button" class="danger" data-remove>✕ Remove ${r.name ? escHtml(r.name) : `seat ${i+1}`}</button></div>
+        </details></div></div>`;
   }
   function renderRows(){
     prowsEl.innerHTML = g.results.map(rowHtml).join("");
     $$(".prow", prowsEl).forEach((el, i)=>{
       const r = g.results[i];
-      el.querySelector('[name="faction"]').value = r.faction || "";
-      el.querySelector('[name="mat"]').value = r.mat || "";
-      el.querySelector('[name="stars"]').value = r.stars ?? "";
-      const down = el.querySelector("[data-down]"); if(i===g.results.length-1) down.disabled = true;
+      q(el, "faction").value = r.faction || ""; q(el, "mat").value = r.mat || ""; q(el, "stars").value = r.stars ?? "";
+      if(r.coinsFrom && r.coins === cfSum(r.coinsFrom)) q(el, "coins").dataset.auto = "1";
     });
     $("[data-add]", form).hidden = g.results.length >= 7;
-    refreshNames(-1); lockAll(); refresh();
+    refreshNames(-1); refresh();
   }
-  const lockAll = () => { lockPicks($$('[name="faction"]', prowsEl)); lockPicks($$('[name="mat"]', prowsEl)); };
   // the name suggestions of every OTHER row (never rebuild the list of the box being typed in)
   function refreshNames(except){
     const all = knownNames(), used = new Set(g.results.map(r=>r.name).filter(Boolean));
     $$(".prow", prowsEl).forEach((el,i)=>{ if(i===except) return; const own = g.results[i].name; el.querySelector("datalist").innerHTML = all.filter(n=>n===own || !used.has(n)).map(n=>`<option value="${escHtml(n)}">`).join(""); });
   }
   function rowState(el){
-    const i = +el.dataset.i, r = g.results[i], q = n => el.querySelector(`[name="${n}"]`);
-    r.name = plain(q("name").value); r.faction = q("faction").value || null; r.mat = q("mat").value || null;
-    r.coins = numOrNull(q("coins").value); r.stars = numOrNull(q("stars").value);
-    r.pop = numOrNull(q("pop").value) ?? undefined; r.power = numOrNull(q("power").value) ?? undefined;
-    r.combat = numOrNull(q("combat").value) ?? undefined;
+    const i = +el.dataset.i, r = g.results[i];
+    r.name = plain(q(el, "name").value); r.faction = q(el, "faction").value || null; r.mat = q(el, "mat").value || null;
+    r.coins = numOrNull(q(el, "coins").value); r.stars = numOrNull(q(el, "stars").value);
+    r.pop = numOrNull(q(el, "pop").value) ?? undefined; r.power = numOrNull(q(el, "power").value) ?? undefined;
+    r.combat = numOrNull(q(el, "combat").value) ?? undefined;
     const cf = {}; let any = false;
-    for(const k of ["stars","terr","res","bonus","hand"]){ const v = numOrNull(q("cf-"+k).value); cf[k] = v ?? 0; if(v!=null) any = true; }
+    for(const [k] of CF_KEYS){ const v = numOrNull(q(el, "cf-"+k).value); cf[k] = v ?? 0; if(v!=null) any = true; }
     r.coinsFrom = any ? cf : undefined;
-    r.bot = q("bot").checked || undefined;
+    r.bot = q(el, "bot").checked || undefined;
     return r;
   }
+  // tied coins: groups of 2+ rows with the same coins, best place first
+  const tieGroups = () => {
+    if(g.partial) return [];
+    const by = {}; g.results.forEach(r=>{ if(r.name && r.coins!=null) (by[r.coins] ??= []).push(r); });
+    const sorted = g.results.filter(r=>r.name && r.coins!=null).map(r=>r.coins).sort((a,b)=>b-a);
+    return Object.entries(by).filter(([,t])=>t.length > 1).map(([c,t])=>({ coins:+c, rows:t, first:sorted.indexOf(+c) + 1 })).sort((a,b)=>b.coins-a.coins);
+  };
+  // keep focus on a re-drawn button (pills, chips) so keyboard and screen-reader users don't get lost
+  const redraw = (box, html) => { if(box._h === html) return; box._h = html; const a = document.activeElement, key = box.contains(a) ? a.dataset.k : null; box.innerHTML = html; if(key != null) $(`[data-k="${CSS.escape(key)}"]`, box)?.focus({ preventScroll:true }); };
   function refresh(){
     readGame();
-    // ender and whose-turn lists follow the names
-    const nmList = g.results.map(r=>r.name).filter(Boolean);
-    const fillSel = (sel, val, first) => { const keep = val; sel.innerHTML = `<option value="">${first}</option>` + nmList.map(n=>`<option value="${escHtml(n)}">${escHtml(n)}</option>`).join(""); sel.value = nmList.includes(keep) ? keep : ""; };
-    fillSel(form.ender, g.ender, "Who?");
-    fillSel(form.endTurn, g.endTurn || "", "Their own turn");
-    g.ender = form.ender.value || undefined; g.endTurn = form.endTurn.value && form.endTurn.value !== g.ender ? form.endTurn.value : undefined;
-    // per row: faction stripe, banned-combo note, breakdown sum, tiebreak place
-    const by = {}; g.results.forEach(r=>{ if(r.coins!=null) (by[r.coins] ??= []).push(r); });
-    const sorted = g.results.filter(r=>r.coins!=null).map(r=>r.coins).sort((a,b)=>b-a);
+    const names = g.results.map(r=>r.name).filter(Boolean);
+    // ender and whose-turn pills follow the names
+    g.ender = names.includes(form.ender.value) ? form.ender.value : undefined; form.ender.value = g.ender || "";
+    g.endTurn = names.includes(form.endTurn.value) && form.endTurn.value !== g.ender ? form.endTurn.value : undefined; form.endTurn.value = g.endTurn || "";
+    const pills = (field, val, extra="") => extra + names.map(n=>`<button type="button" class="rx-pill" data-pill="${field}" data-k="${field}:${escHtml(n)}" data-v="${escHtml(n)}" aria-pressed="${n===val}">${escHtml(n)}</button>`).join("");
+    redraw($('[data-pills="ender"]', form), names.length ? pills("ender", g.ender) : `<span class="muted rx-none">Add the players first</span>`);
+    redraw($('[data-pills="endTurn"]', form), pills("endTurn", g.endTurn, `<button type="button" class="rx-pill" data-pill="endTurn" data-k="endTurn:" data-v="" aria-pressed="${!g.endTurn}">Their own turn</button>`));
+    // tiebreak places: kept only while the tie lasts and the place fits the tie
+    const ties = tieGroups(), tiedSet = new Set(ties.flatMap(t=>t.rows));
+    ties.forEach(t=>{ const ok = new Set(); t.rows.forEach(r=>{ if(r.place==null || r.place < t.first || r.place >= t.first + t.rows.length || ok.has(r.place)) r.place = undefined; else ok.add(r.place); }); });
+    g.results.forEach(r=>{ if(!tiedSet.has(r)) r.place = undefined; });
+    // places from the coins, the way the stats work them out (README "Ties")
+    const placeOf = r => !r.name || r.coins==null || g.partial ? null
+      : 1 + g.results.filter(o=>o.name && o.coins!=null && (o.coins > r.coins || (o.coins===r.coins && o.place!=null && r.place!=null && o.place < r.place))).length;
+    const byCoins = g.results.filter(r=>r.name && r.coins!=null).sort((a,b)=>b.coins-a.coins), top = byCoins.filter(r=>r.coins===byCoins[0]?.coins);
+    const winner = top.length === 1 ? top[0] : top.find(r=>r.place===1);
+    const lead = g.partial ? "" : winner ? `${escHtml(winner.name)} leads with ${winner.coins}` : top.length > 1 ? `${top.map(r=>escHtml(r.name)).join(" and ")} tied on ${top[0].coins}` : "";
+    // per row: stripe, pick buttons, place, auto total, banned-combo note, breakdown sum
     $$(".prow", prowsEl).forEach((el,i)=>{
-      const r = g.results[i];
+      const r = g.results[i], who = r.name || `seat ${i+1}`;
       el.style.setProperty("--fc", FACTIONS[r.faction]?.color || "var(--line)");
+      const fb = $('[data-pick="faction"]', el), mb = $('[data-pick="mat"]', el);
+      if(fb.dataset.v !== (r.faction||"")){ fb.innerHTML = factionFace(r.faction); fb.dataset.v = r.faction || ""; }
+      if(mb.dataset.v !== (r.mat||"")){ mb.innerHTML = matFace(r.mat); mb.dataset.v = r.mat || ""; }
+      fb.setAttribute("aria-label", r.faction ? `${who}'s faction: ${r.faction}. Change` : `Pick ${who}'s faction`);
+      mb.setAttribute("aria-label", r.mat ? `${who}'s mat: ${MAT[r.mat].num} ${r.mat}. Change` : `Pick ${who}'s player mat`);
+      const sIn = q(el, "stars"); if(document.activeElement !== sIn && sIn.value !== String(r.stars ?? "")) sIn.value = r.stars ?? "";
+      // place, worked out from the coins (a tie shows "=" until the tiebreak is picked)
+      const pl = placeOf(r), tied = tiedSet.has(r) && r.place==null;
+      const pe = $(".rx-place", el);
+      pe.className = "rx-place" + (pl===1 && !tied ? " win" : "") + (tied ? " tie" : "");
+      pe.innerHTML = pl ? (tied ? `=${ordinal(pl)}` : pl===1 ? `🏆 1st` : ordinal(pl)) : "";
+      pe.title = pl ? (tied ? "Tied on coins: pick the tiebreak below" : `Finishing ${ordinal(pl)} on coins`) : "";
+      const coinsIn = q(el, "coins"), auto = $(".rx-auto", el);
+      auto.hidden = !(coinsIn.dataset.auto && r.coinsFrom);
+      if(!auto.hidden) auto.innerHTML = `Σ Added up from the breakdown. <button type="button" class="linkbtn" data-typecoins>Type a total instead</button>`;
       el.querySelector(".bancombo").innerHTML = isBanned(r.faction, r.mat) ? `<span class="ban">Note: ${r.faction} + ${r.mat} is a commonly banned combo. Fine to record.</span>` : "";
-      const sum = el.querySelector(".sum");
+      const sum = el.querySelector(".sum"), rate = r.pop!=null && r.pop>=0 && r.pop<=18 ? RATES[tierOf(r.pop)] : null;
       if(r.coinsFrom){
-        const s = ["stars","terr","res","bonus","hand"].reduce((a,k)=>a+(r.coinsFrom[k]||0),0);
-        const rate = r.pop!=null ? RATES[tierOf(r.pop)] : null;
-        sum.className = "sum " + (r.coins==null ? "" : s===r.coins ? "ok" : "bad");
-        sum.textContent = (r.coins==null ? `Breakdown: ${s} coins` : s===r.coins ? `✔ Adds up to ${s} coins` : `Adds up to ${s}, but final coins is ${r.coins}`)
-          + (rate && r.stars!=null ? ` · ${r.stars} stars at ${TIER_LABEL[tierOf(r.pop)]} popularity = ${r.stars*rate[0]} coins` : "");
+        const s = cfSum(r.coinsFrom), off = r.coins!=null && s!==r.coins;
+        sum.className = "sum " + (r.coins==null ? "" : off ? "bad" : "ok");
+        sum.innerHTML = (r.coins==null ? `Breakdown: ${s} coins` : off ? `The breakdown adds up to ${s}, but the coins say ${r.coins}. <button type="button" class="linkbtn" data-usesum="${s}">Use ${s}</button>` : `✔ Adds up to ${s} coins`)
+          + (rate && r.stars!=null ? `<br><span class="muted">${r.stars} stars at ${TIER_LABEL[tierOf(r.pop)]} popularity = ${r.stars*rate[0]} coins</span>` : "");
       }else{
-        const rate = r.pop!=null ? RATES[tierOf(r.pop)] : null;
         sum.className = "sum muted"; sum.textContent = rate ? `At ${r.pop} popularity: ${rate[0]} per star, ${rate[1]} per territory, ${rate[2]} per 2 resources.` : "";
+        q(el, "cf-stars").placeholder = rate && r.stars!=null ? String(r.stars*rate[0]) : "";
       }
-      const tied = r.coins!=null && !g.partial && by[r.coins].length > 1, box = el.querySelector(".tiex");
-      box.hidden = !tied;
-      if(tied){
-        const first = sorted.indexOf(r.coins) + 1, sel = el.querySelector('[name="place2"]');
-        if(document.activeElement !== sel){
-          sel.innerHTML = `<option value="">Pick…</option>` + by[r.coins].map((_,k)=>`<option value="${first+k}">${ordinal(first+k)}</option>`).join("");
-          sel.value = r.place && r.place >= first && r.place < first + by[r.coins].length ? String(r.place) : "";
-        }
-        r.place = numOrNull(sel.value) ?? undefined;
-      }else r.place = undefined;
       el.querySelector(".botchk").hidden = !g.automa;
       if(!g.automa) r.bot = undefined;
     });
+    // the tie prompt: one tap for a two-way tie; for three or more, tap them in finishing order
+    tieEl.hidden = !ties.length;
+    redraw(tieEl, ties.map(t=>{
+      const placed = t.rows.filter(r=>r.place!=null).length, done = placed === t.rows.length;
+      const ask = done ? "Tiebreak recorded." : placed ? `Now tap who came ${ordinal(t.first + placed)}.` : t.rows.length === 2 ? "Who won the tiebreak?" : `Tap them in finishing order, starting with ${ordinal(t.first)}.`;
+      return `<div class="rx-tie${done ? " done" : ""}" role="group" aria-label="Tiebreak on ${t.coins} coins">
+        <p><b>🤝 ${t.rows.map(r=>escHtml(r.name)).join(" and ")} tied on ${t.coins} coins.</b> ${ask}</p>
+        <div class="rx-pills">${t.rows.map(r=>{ const i = g.results.indexOf(r); return `<button type="button" class="rx-pill" data-tie="${i}" data-k="tie:${i}" aria-pressed="${r.place!=null}">${r.place!=null ? `<b>${ordinal(r.place)}</b> ` : ""}${escHtml(r.name)}</button>`; }).join("")}
+          ${placed ? `<button type="button" class="linkbtn" data-tiereset="${t.coins}" data-k="tr:${t.coins}">Reset</button>` : ""}</div>
+        <p class="note">The rulebook's tiebreak: most workers, mechs and structures together, then power, popularity, resources, territories, stars.</p></div>`;
+    }).join(""));
     // expansions follow the factions and mats picked
-    g.results.forEach(r=>{ const need = [FACTIONS[r.faction]?.exp, MAT[r.mat]?.exp].filter(Boolean); need.forEach(c=>{ const cb = $(`input[name="exp"][value="${c}"]`, form); if(cb && !cb.checked){ cb.checked = true; } }); });
+    g.results.forEach(r=>{ [FACTIONS[r.faction]?.exp, MAT[r.mat]?.exp].filter(Boolean).forEach(c=>{ const cb = $(`input[name="exp"][value="${c}"]`, form); if(cb && !cb.checked) cb.checked = true; }); });
     g.exp = $$('input[name="exp"]:checked', form).map(c=>c.value);
+    if(quickEl) renderQuick();
+    paintIssues(lead, winner);
     saveDraft();
   }
-  const pickEnder = () => { g.ender = form.ender.value || undefined; g.endTurn = form.endTurn.value && form.endTurn.value !== g.ender ? form.endTurn.value : undefined; };
-  form.addEventListener("input", e=>{
-    if(e.target === form.ender || e.target === form.endTurn) pickEnder();
-    const el = e.target.closest(".prow");
-    if(el){
-      const r = rowState(el);
-      // breakdown filled in and no coins typed yet: total it up
-      const coinsIn = el.querySelector('[name="coins"]');
-      if(e.target.name?.startsWith("cf-") && r.coinsFrom && (coinsIn.value==="" || coinsIn.dataset.auto)){
-        const s = ["stars","terr","res","bonus","hand"].reduce((a,k)=>a+(r.coinsFrom[k]||0),0);
-        coinsIn.value = s; coinsIn.dataset.auto = "1"; r.coins = s;
+  // ---- quick picks: known players as chips, and "same players as last game" ----
+  function renderQuick(){
+    const used = new Set(g.results.map(r=>r.name.toLowerCase()).filter(Boolean)), last = lastTable(), empty = g.results.every(r=>!r.name);
+    const names = knownNames().slice(0, 16);
+    redraw(quickEl, (last.length && empty ? `<button type="button" class="rx-rematch" data-rematch data-k="rematch">↺ Same players as last game<small>${last.map(escHtml).join(", ")}</small></button>` : "")
+      + (names.length ? `<div class="rx-chips" role="group" aria-label="Tap to add a player">${names.map(n=>`<button type="button" class="rx-chip" data-qn="${escHtml(n)}" data-k="qn:${escHtml(n)}" aria-pressed="${used.has(n.toLowerCase())}">${escHtml(n)}</button>`).join("")}</div>` : ""));
+  }
+  // ---- inline validation: friendly, next to the field; shown once a field is left, or after Record ----
+  function issues(){
+    const out = new Map(), add = (k, t) => { if(!out.has(k)) out.set(k, t); };
+    const partial = !!g.partial, seenName = {}, seenF = {}, seenM = {};
+    g.results.forEach((r,i)=>{
+      if(!(r.name || r.faction || r.mat || r.coins!=null || r.stars!=null)) return;   // an empty row is simply left out
+      if(!r.name) add(`${i}:name`, "Add a name, or remove this row with ✕.");
+      else { const k = r.name.toLowerCase(); if(seenName[k]) add(`${i}:name`, `${r.name} is already in seat ${seenName[k]}.`); else seenName[k] = i+1; }
+      if(!r.faction) add(`${i}:faction`, "Pick a faction.");
+      else if(seenF[r.faction]) add(`${i}:faction`, `${r.faction} is already taken.`); else seenF[r.faction] = 1;
+      if(!r.mat) add(`${i}:mat`, "Pick a player mat.");
+      else if(seenM[r.mat]) add(`${i}:mat`, `The ${r.mat} mat is already taken.`); else seenM[r.mat] = 1;
+      if(r.coins!=null && (r.coins < 0 || r.coins > 999)) add(`${i}:coins`, "Coins run from 0 to 999.");
+      if(!partial && r.coins==null) add(`${i}:coins`, "Type the final coins.");
+      if(r.stars!=null && (r.stars < 0 || r.stars > 6)) add(`${i}:stars`, "Stars run from 0 to 6.");
+      if(!partial && r.stars==null) add(`${i}:stars`, "How many stars?");
+      if(r.name && g.ender){
+        if(r.name === g.ender && r.stars!=null && r.stars !== 6) add(`${i}:stars`, "They ended the game, so they have 6 stars.");
+        else if(r.name !== g.ender && r.stars === 6) add(`${i}:stars`, `Only ${g.ender}, who ended the game, can have 6.`);
       }
-      if(e.target.name === "coins") delete coinsIn.dataset.auto;
-      if(e.target.name === "name") refreshNames(+el.dataset.i);
-      if(e.target.name === "faction" || e.target.name === "mat") lockAll();
+      if(r.pop!=null && (r.pop < 0 || r.pop > 18)) add(`${i}:pop`, "Popularity runs from 0 to 18.");
+      if(r.power!=null && (r.power < 0 || r.power > 16)) add(`${i}:power`, "Power runs from 0 to 16.");
+      if(r.coinsFrom && r.coins!=null && cfSum(r.coinsFrom) !== r.coins) add(`${i}:cf`, `The coin breakdown adds up to ${cfSum(r.coinsFrom)}, not ${r.coins}.`);
+    });
+    const named = g.results.filter(r=>r.name);
+    if(!named.length) add("g:players", "Add the players: tap a name above or type one.");
+    else if(named.length === 1 && !g.automa && !partial) add("g:players", "A game needs at least 2 players (for a solo game, tick Automa under More game details).");
+    if(!g.date) add("g:date", "Pick the date.");
+    if(g.round!=null && (g.round < 1 || g.round > 60)) add("g:round", "The final round is between 1 and 60.");
+    if(!partial && g.round==null) add("g:round", "Type the final round.");
+    if(!partial && named.length && !g.ender) add("g:ender", "Tap who placed the 6th star.");
+    if(tieGroups().some(t=>t.rows.some(r=>r.place==null))) add("g:tie", "Pick who won the tiebreak.");
+    return out;
+  }
+  const ROW_FIELDS = [["name","[name=name]",".e-name"],["faction",'[data-pick="faction"]',".e-pick"],["mat",'[data-pick="mat"]',".e-pick"],
+    ["coins","[name=coins]",".e-nums"],["stars","[name=stars]",".e-nums"],["pop","[name=pop]",".e-dx"],["power","[name=power]",".e-dx"],["cf",null,null]];
+  const GAME_FIELDS = [["date","[name=date]",".e-dr"],["round","[name=round]",".e-dr"],["ender",'[data-pills="ender"]',".e-ender"],["players",null,".e-players"],["tie",".tieprompt",null]];
+  let lastIssues = new Map();
+  function paintIssues(lead, winner){
+    const iss = lastIssues = issues(), shown = k => iss.has(k) && (submitted || touched.has(k));
+    const paint = (root, pre, fields) => {
+      const boxes = new Map();
+      fields.forEach(([k, ctrl, box])=>{
+        const on = shown(pre + k), c = ctrl && $(ctrl, root);
+        if(c){ if(on) c.setAttribute("aria-invalid", "true"); else c.removeAttribute("aria-invalid"); (c.closest(".rx-step") || c).classList.toggle("rx-bad", on); }
+        if(box){ if(!boxes.has(box)) boxes.set(box, []); if(on) boxes.get(box).push(iss.get(pre + k)); }
+        if(on && submitted) { const d = c?.closest("details") || (k==="cf" ? $("details.dx", root) : null); if(d) d.open = true; }
+      });
+      boxes.forEach((m, box)=>{ const b = $(box, root); if(!b) return; const t = m.join(" "); if(b.textContent !== t){ b.textContent = t; b.id ||= `${ids}e${++errSeq}`; } });
+      // tie the message to its fields for screen readers
+      fields.forEach(([, ctrl, box])=>{ const c = ctrl && $(ctrl, root), b = box && $(box, root); if(c && b) { if(b.textContent) c.setAttribute("aria-describedby", b.id); else c.removeAttribute("aria-describedby"); } });
+    };
+    $$(".prow", prowsEl).forEach((el,i)=>paint(el, `${i}:`, ROW_FIELDS));
+    paint(form, "g:", GAME_FIELDS);
+    // the bar: who's ahead, and how much is left to fill in
+    const n = iss.size, count = g.results.filter(r=>r.name).length;
+    statusEl.className = "rx-status" + (n ? "" : " ok");
+    statusEl.innerHTML = !count ? `Add the players to begin`
+      : n ? `${lead || `${count} player${count === 1 ? "" : "s"}`} · <b>${n} to go</b>`
+      : `✔ Ready${winner && !g.partial ? ` · ${escHtml(winner.name)} wins` : ""}`;
+    if(submitted) showMessages();
+  }
+  function showMessages(errors){
+    errors ??= validateGame(cleanGame(g)).errors;
+    const n = lastIssues.size;
+    msg.className = "fmsg" + (n || errors.length ? " err" : "");
+    msg.innerHTML = n ? `<b>${n === 1 ? "One thing" : `${n} things`} to fix</b>, marked in red above. <button type="button" class="linkbtn" data-goto>Show me</button>`
+      : errors.length ? `<b>Fix these first:</b><ul>${errors.map(e=>`<li>${escHtml(e)}</li>`).join("")}</ul>` : "";
+  }
+  // jump to the first field that needs attention
+  function gotoFirst(){
+    const c = $('[aria-invalid="true"]', form) || ($(".ferr:not(:empty)", form)) || (!tieEl.hidden && tieEl) || msg;
+    c.closest("details")?.setAttribute("open", "");
+    c.scrollIntoView({ block:"center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if(c.matches("input,button")) c.focus({ preventScroll:true });
+    else $("button:not([disabled])", c)?.focus({ preventScroll:true });
+  }
+  // a pill or picker changed a hidden input: send it down the normal path
+  const setField = (inp, v) => { inp.value = v ?? ""; inp.dispatchEvent(new Event("input", { bubbles:true })); };
+  const enderPicked = () => {
+    const el = $$(".prow", prowsEl).find(x=>g.results[+x.dataset.i].name && g.results[+x.dataset.i].name === form.ender.value);
+    if(el && q(el, "stars").value === "") setField(q(el, "stars"), 6);       // whoever ended it has 6 stars
+  };
+  function openPick(el, kind){
+    const i = +el.dataset.i, r = g.results[i], taken = {};
+    g.results.forEach((o,k)=>{ if(k!==i && o[kind]) taken[o[kind]] = o.name || `Seat ${k+1}`; });
+    const who = r.name || `Seat ${i+1}`;
+    pickChoices(kind, { title: kind === "faction" ? `${who}: faction` : `${who}: player mat`, sub: kind === "mat" ? "The lowest mat number goes first." : "",
+      value:r[kind], taken, back: () => el.isConnected ? $(`[data-pick="${kind}"]`, el) : null,
+      onPick: v => { touched.add(`${i}:${kind}`); setField(q(el, kind), v);
+        if(kind === "faction" && v && !g.results[i].mat) openPick(el, "mat"); } });      // straight on to the mat
+  }
+  form.addEventListener("input", e=>{
+    const t = e.target, el = t.closest(".prow");
+    if(el){
+      const r = rowState(el), coinsIn = q(el, "coins");
+      // breakdown filled in and no coins typed: total it up (and keep it in step until a total is typed)
+      if(t.name?.startsWith("cf-")){
+        if(r.coinsFrom && (coinsIn.value === "" || coinsIn.dataset.auto)){ const s = cfSum(r.coinsFrom); coinsIn.value = s; coinsIn.dataset.auto = "1"; r.coins = s; }
+        else if(!r.coinsFrom && coinsIn.dataset.auto){ coinsIn.value = ""; delete coinsIn.dataset.auto; r.coins = null; }
+      }
+      if(t.name === "coins") delete coinsIn.dataset.auto;
+      if(t.name === "name") refreshNames(+el.dataset.i);
+      if(t.name === "stars" && r.stars === 6 && r.name && !form.ender.value){ form.ender.value = r.name; }
     }
+    if(t === form.ender) enderPicked();
     refresh();
-    if(msg.classList.contains("err")) showMessages(false);
   });
-  form.addEventListener("change", e=>{ if(e.target === form.ender || e.target === form.endTurn) pickEnder(); if(["place2","ender","endTurn","automa"].includes(e.target.name)) refresh(); });
+  form.addEventListener("change", e=>{ if(e.target === form.ender) enderPicked(); if(["ender","endTurn","automa","partial"].includes(e.target.name)) refresh(); });
+  // leaving a field shows its message; a name typed in any case matches the known player
+  form.addEventListener("focusout", e=>{
+    const t = e.target, el = t.closest(".prow"); if(!t.name) return;
+    if(el && t.name === "name"){ const k = knownNames().find(n=>n.toLowerCase() === t.value.trim().toLowerCase()); if(k && k !== t.value){ t.value = k; rowState(el); } }
+    touched.add(el ? `${el.dataset.i}:${t.name.replace(/^cf-.*/, "cf")}` : `g:${t.name}`);
+    refresh();
+  });
+  // Enter moves on: name → next name, coins → next player's coins → final round. It never submits.
+  form.addEventListener("keydown", e=>{
+    const t = e.target; if(e.key !== "Enter" || t.tagName !== "INPUT" || t.type === "checkbox") return;
+    e.preventDefault();
+    if(t.name === "name" || t.name === "coins"){ const all = $$(`[name="${t.name}"]`, prowsEl), nx = all[all.indexOf(t) + 1]; if(nx){ nx.focus(); return; } if(t.name === "coins"){ form.round.focus(); return; } }
+    t.blur();
+  });
   form.addEventListener("click", e=>{
-    const b = e.target.closest("button"); if(!b) return;
+    const b = e.target.closest("button"); if(!b || b.type === "submit") return;
     const el = b.closest(".prow"), i = el ? +el.dataset.i : -1;
     if(b.matches("[data-add]")){ g.results.push(blank()); renderRows(); $$(".prow", prowsEl).at(-1).querySelector('[name="name"]').focus(); return; }
     if(b.matches("[data-cancel]")){ onCancel?.(); return; }
+    if(b.matches("[data-goto]")){ gotoFirst(); return; }
+    if(b.matches("[data-clearform]")){
+      if(hasContent(g) && !confirm("Start over? Everything typed into this form is cleared.")) return;
+      g = fresh(); touched.clear(); submitted = false; msg.className = "fmsg"; msg.innerHTML = ""; $(".rx-draft", form).hidden = true;
+      fillGame(); renderRows(); if(draftSlot) store.remove(draftSlot); window.scrollTo({ top: host.getBoundingClientRect().top + scrollY - 120 }); return;
+    }
+    if(b.matches("[data-st]")){
+      const inp = b.parentElement.querySelector("input"), min = +inp.min, max = +inp.max, cur = numOrNull(inp.value), d = +b.dataset.d;
+      setField(inp, cur == null ? (d > 0 ? (+inp.dataset.start || min) : min) : Math.max(min, Math.min(max, cur + d))); buzz(8);
+      touched.add(el ? `${i}:${inp.name}` : `g:${inp.name}`); return;
+    }
+    if(b.matches("[data-pill]")){
+      if(b.dataset.pill === "ender") touched.add("g:ender"); setField(form[b.dataset.pill], b.dataset.v); return;
+    }
+    if(b.matches("[data-tie]")){
+      const r = g.results[+b.dataset.tie], t = tieGroups().find(t=>t.rows.includes(r)); if(!t || r.place != null) return;
+      r.place = t.first + t.rows.filter(x=>x.place!=null).length;
+      const left = t.rows.filter(x=>x.place==null); if(left.length === 1) left[0].place = t.first + t.rows.length - 1;
+      buzz(10); refresh(); return;
+    }
+    if(b.matches("[data-tiereset]")){ g.results.forEach(r=>{ if(r.coins === +b.dataset.tiereset) r.place = undefined; }); refresh(); return; }
+    if(b.matches("[data-rematch]")){
+      g.results = lastTable().slice(0, 7).map(n=>({ ...blank(), name:n })); renderRows(); $("[data-pick]", prowsEl)?.focus(); return;
+    }
+    if(b.matches("[data-qn]")){
+      const n = b.dataset.qn, at = g.results.findIndex(r=>r.name.toLowerCase() === n.toLowerCase());
+      if(at >= 0){
+        const r = g.results[at];
+        if(r.coins == null && r.stars == null && !r.faction && !r.mat){ if(g.results.length > 1) g.results.splice(at, 1); else r.name = ""; renderRows(); }
+        else { toast(`${n} already has picks or coins: remove them with ✕ on their card.`); $$(".prow", prowsEl)[at].scrollIntoView({ block:"center" }); }
+        return;
+      }
+      let k = g.results.findIndex(r=>!r.name);
+      if(k < 0){ if(g.results.length >= 7){ toast("At most 7 players"); return; } g.results.push(blank()); k = g.results.length - 1; }
+      g.results[k].name = n; renderRows(); return;
+    }
     if(i < 0) return;
-    if(b.matches("[data-up]") && i>0){ [g.results[i-1], g.results[i]] = [g.results[i], g.results[i-1]]; renderRows(); $$(".prow", prowsEl)[i-1].querySelector("[data-up]")?.focus(); }
-    else if(b.matches("[data-down]") && i<g.results.length-1){ [g.results[i+1], g.results[i]] = [g.results[i], g.results[i+1]]; renderRows(); $$(".prow", prowsEl)[i+1].querySelector("[data-down]")?.focus(); }
-    else if(b.matches("[data-remove]")){ if(g.results.length<=1) return; g.results.splice(i,1); renderRows(); }
+    if(b.matches("[data-pick]")){ openPick(el, b.dataset.pick); return; }
+    if(b.matches("[data-typecoins]")){ const c = q(el, "coins"); delete c.dataset.auto; c.select(); c.focus(); refresh(); return; }
+    if(b.matches("[data-usesum]")){ const c = q(el, "coins"); setField(c, b.dataset.usesum); c.dataset.auto = "1"; refresh(); return; }
+    if(b.matches("[data-up]") && i>0){ [g.results[i-1], g.results[i]] = [g.results[i], g.results[i-1]]; renderRows(); const p = $(".prow", prowsEl)[i-1]; ($("[data-up]:not([disabled])", p) || $("[data-down]", p)).focus(); }
+    else if(b.matches("[data-down]") && i<g.results.length-1){ [g.results[i+1], g.results[i]] = [g.results[i], g.results[i+1]]; renderRows(); const p = $(".prow", prowsEl)[i+1]; ($("[data-down]:not([disabled])", p) || $("[data-up]", p)).focus(); }
+    else if(b.matches("[data-remove]")){
+      if(g.results.length <= 1){ g.results[0] = blank(); renderRows(); return; }
+      g.results.splice(i,1); renderRows(); ($$(".prow", prowsEl)[Math.min(i, g.results.length-1)]?.querySelector('[name="name"]'))?.focus({ preventScroll:true });
+    }
     else if(b.matches("[data-cat]")){
       const r = g.results[i], c = b.dataset.cat, cats = r.cats ? [...r.cats] : [];
       if(c === "combat"){ const n = cats.filter(x=>x==="combat").length, max = catLimit("combat", r.faction);
@@ -2533,23 +2954,33 @@ function buildGameForm(host, { game, draftKey=null, submitLabel="Record game", o
       refresh();
     }
   });
-  function showMessages(scroll){
-    const game = cleanGame(g), { errors, warnings } = validateGame(game);
-    msg.className = "fmsg" + (errors.length ? " err" : "");
-    msg.innerHTML = (errors.length ? `<b>Fix these first:</b><ul>${errors.map(e=>`<li>${escHtml(e)}</li>`).join("")}</ul>` : "")
-      + (warnings.length ? `<div class="w"><b>Worth a look</b> (you can still record):<ul>${warnings.map(e=>`<li>${escHtml(e)}</li>`).join("")}</ul></div>` : "");
-    if(scroll && (errors.length || warnings.length)) msg.scrollIntoView({ block:"center", behavior:"smooth" });
-    return errors.length === 0;
+  // the check before saving: the finishing order, the turns, anything worth a second look
+  function openConfirm(game, warnings){
+    const v = prep(game, 0), exp = game.exp.map(c=>EXP[c]?.name).filter(Boolean).join(", ");
+    const html = `<div class="rx-shd"><h3 class="serif">Check the result</h3><button type="button" class="iconbtn" data-close aria-label="Back to the form">✕</button></div>
+      <p class="rx-shsub">${escHtml(fmtDate(game.date))}${game.round ? ` · ${game.round} rounds` : ""} · ${v.rows.length} players${exp ? ` · ${escHtml(exp)}` : ""}${game.automa ? " · Automa" : ""}</p>
+      ${finalList(v)}
+      ${game.ender ? `<p class="rx-endline">🏁 <b>${escHtml(game.ender)}</b> placed the 6th star${game.endTurn ? ` on ${escHtml(game.endTurn)}'s turn` : ""}.</p>` : ""}
+      ${warnings.length ? `<div class="rx-warn"><b>Worth a look</b> (fine to record as it is)<ul>${warnings.map(w=>`<li>${escHtml(w)}</li>`).join("")}</ul></div>` : ""}
+      <div class="rx-shbtns"><button type="button" class="ghost" data-close>← Edit</button><button type="button" class="primary" data-confirm data-focus>✔ ${escHtml(submitLabel)}</button></div>`;
+    const el = openSheet(html, { label:"Check the result before saving", back:submitBtn, onClick: e=>{ if(e.target.closest("[data-confirm]")){ closeSheet(); commit(game); } } });
+    el.id = "recConfirm";
   }
   let busy = false;
-  form.addEventListener("submit", async e=>{
+  async function commit(game){
+    busy = true; submitBtn.disabled = true; submitBtn.classList.add("rx-busy");
+    try{ await onSubmit(game); } finally { busy = false; submitBtn.disabled = false; submitBtn.classList.remove("rx-busy"); }
+  }
+  form.addEventListener("submit", e=>{
     e.preventDefault(); if(busy) return;
     $$(".prow", prowsEl).forEach(rowState); refresh();
-    if(!showMessages(true)) return;
-    busy = true; $('[type="submit"]', form).disabled = true;
-    try{ await onSubmit(cleanGame(g)); } finally { busy = false; $('[type="submit"]', form).disabled = false; }
+    submitted = true;
+    const game = cleanGame(g), { errors, warnings } = validateGame(game);
+    refresh(); showMessages(errors);
+    if(lastIssues.size || errors.length){ buzz(30); gotoFirst(); return; }
+    openConfirm(game, warnings);
   });
-  renderRows();
+  fillGame(); renderRows();
   return { get game(){ return cleanGame(g); }, clearDraft(){ if(draftSlot) store.remove(draftSlot); } };
 }
 
@@ -2657,43 +3088,78 @@ function setupProblems(){
   return out;
 }
 function renderSetup(){
-  const known = knownNames(), chosen = new Set(live.players.map(p=>p.name));
+  const known = knownNames(), chosen = new Set(live.players.map(p=>p.name)), P = live.players;
   const last = store.getJSON("last-group", []) || [];
-  const probs = setupProblems();
-  liveArea.innerHTML = `<div class="card">
-    <h3 class="serif">Who's playing?</h3>
-    ${last.length ? `<p style="margin:0 0 8px"><button type="button" class="ghost" data-same>↺ Same table as last time (${escHtml(last.filter(p=>!p.bot).map(p=>p.name).join(", "))})</button></p>` : ""}
-    <div class="who-pick">${known.slice(0,16).map(n=>`<button type="button" data-who="${escHtml(n)}" aria-pressed="${chosen.has(n)}">${escHtml(n)}</button>`).join("")}
+  const sameAsLast = last.length && last.length === P.length && last.every(p=>chosen.has(p.name));
+  const probs = setupProblems(), allPicked = P.length && P.every(p=>p.faction && p.mat);
+  liveArea.innerHTML = `<div class="card rx-card">
+    <div class="rx-hd"><h3 class="serif">Who's playing?</h3><span class="rx-sub">tap everyone at the table</span></div>
+    ${last.length && !sameAsLast ? `<button type="button" class="rx-rematch" data-same>↺ Same table as last time<small>${escHtml(last.filter(p=>!p.bot).map(p=>p.name).join(", "))}${last.some(p=>p.bot) ? " + Automa" : ""}</small></button>` : ""}
+    <div class="who-pick" role="group" aria-label="Players">${known.slice(0,16).map(n=>`<button type="button" data-who="${escHtml(n)}" aria-pressed="${chosen.has(n)}">${escHtml(n)}</button>`).join("")}
       <button type="button" data-automa aria-pressed="${live.automa}">🤖 Automa</button></div>
     <form class="addname" data-addform><input name="nm" placeholder="Someone new? Type a name" autocapitalize="words" enterkeyhint="done" maxlength="40" aria-label="New player's name"><button type="submit" class="ghost">Add</button></form>
   </div>
-  ${live.players.length ? `<div class="card"><h3 class="serif">Seats in turn order <span class="sub">lowest mat goes first, then clockwise</span></h3>
-    <div class="seatlist">${live.players.map((p,i)=>`<div class="srow" data-i="${i}" style="--fc:${FACTIONS[p.faction]?.color||"var(--line)"}">
+  ${P.length ? `<div class="card rx-card"><div class="rx-hd"><h3 class="serif">Seats in turn order</h3><span class="rx-sub">lowest mat goes first, then clockwise</span></div>
+    <button type="button" class="ghost rx-deal" data-deal>🎲 ${allPicked ? "Deal again" : "Deal random factions and mats"}</button>
+    <div class="seatlist">${P.map((p,i)=>`<div class="srow" data-i="${i}" style="--fc:${FACTIONS[p.faction]?.color||"var(--line)"}">
       <div class="drag" aria-hidden="true" title="Drag to reorder">⠿</div>
-      <div><div class="nm"><span class="num muted">${i+1}</span> ${emblem(p.faction,24)} ${escHtml(p.name)}${p.bot?" 🤖":""}</div>
-        <div class="sel"><select data-f aria-label="${escHtml(p.name)}'s faction">${factionOptions()}</select><select data-m aria-label="${escHtml(p.name)}'s mat">${matOptions()}</select></div>
+      <div class="rx-sm"><div class="nm"><span class="rx-seatno" aria-hidden="true">${i+1}</span><b>${escHtml(p.name)}</b>${p.bot?" 🤖":""}</div>
+        <div class="rx-picks">
+          <button type="button" class="rx-pick" data-pf aria-haspopup="dialog" aria-label="${p.faction ? `${escHtml(p.name)}'s faction: ${p.faction}. Change` : `Pick ${escHtml(p.name)}'s faction`}">${factionFace(p.faction)}</button>
+          <button type="button" class="rx-pick" data-pm aria-haspopup="dialog" aria-label="${p.mat ? `${escHtml(p.name)}'s mat: ${MAT[p.mat].num} ${p.mat}. Change` : `Pick ${escHtml(p.name)}'s player mat`}">${matFace(p.mat)}</button>
+          <input type="hidden" data-f value="${p.faction || ""}"><input type="hidden" data-m value="${p.mat || ""}"></div>
         ${isBanned(p.faction,p.mat)?`<span class="ban">${p.faction} + ${p.mat} is a commonly banned combo. Fine to play.</span>`:""}</div>
-      <div class="mv"><button type="button" data-up aria-label="Move ${escHtml(p.name)} up" ${i?"":"disabled"}>↑</button><button type="button" data-down aria-label="Move ${escHtml(p.name)} down" ${i<live.players.length-1?"":"disabled"}>↓</button></div>
+      <div class="mv"><button type="button" data-up aria-label="Move ${escHtml(p.name)} up" ${i?"":"disabled"}>↑</button><button type="button" data-down aria-label="Move ${escHtml(p.name)} down" ${i<P.length-1?"":"disabled"}>↓</button></div>
     </div>`).join("")}</div>
     ${live.manualOrder ? `<button type="button" class="ghost" data-sortmat>Sort by mat number again</button>` : `<p class="note">Seats follow the mat numbers. Drag ⠿ or use ↑ ↓ if your table sits differently.</p>`}
   </div>` : ""}
-  <div class="card"><h3 class="serif">Expansions</h3><div class="chkrow">${EXPANSIONS.map(e=>`<label class="chk"><input type="checkbox" data-exp="${e.code}" ${live.exp.includes(e.code)?"checked":""}> ${e.name}</label>`).join("")}</div></div>
-  <p class="fmsg muted" style="margin:0 0 8px">${probs.length ? escHtml(probs[0]) : `Ready: ${escHtml(live.players[0].name)} goes first.`}</p>
-  <div class="stickybar"><button type="button" class="primary" data-start ${probs.length?"disabled":""} style="min-height:56px;font-size:19px">▶ Start the game</button></div>`;
-  $$(".srow", liveArea).forEach((el,i)=>{ const p = live.players[i]; $("[data-f]", el).value = p.faction || ""; $("[data-m]", el).value = p.mat || ""; });
-  lockPicks($$("[data-f]", liveArea)); lockPicks($$("[data-m]", liveArea));
+  <div class="card rx-card"><div class="rx-hd"><h3 class="serif">Expansions</h3></div><div class="chkrow">${EXPANSIONS.map(e=>`<label class="chk"><input type="checkbox" data-exp="${e.code}" ${live.exp.includes(e.code)?"checked":""}> ${e.name}</label>`).join("")}</div></div>
+  <div class="stickybar rx-bar"><div class="rx-status${probs.length ? "" : " ok"}" role="status">${probs.length ? escHtml(probs[0]) : `✔ Ready: ${escHtml(P[0].name)} goes first`}</div>
+    <div class="rx-btns"><button type="button" class="primary rx-go" data-start ${probs.length?"disabled":""}>▶ Start the game</button></div></div>`;
 }
 function setupChange(fn){ fn(); const need = live.players.flatMap(p=>[FACTIONS[p.faction]?.exp, MAT[p.mat]?.exp]).filter(Boolean); live.exp = [...new Set([...live.exp, ...need])]; saveLive(); renderSetup(); }
+// faction and mat pickers; after each pick it moves straight on to the next one still missing
+function setupPick(name, kind){
+  const p = live.players.find(x=>x.name===name); if(!p) return;
+  const taken = {}; live.players.forEach(x=>{ if(x !== p && x[kind]) taken[x[kind]] = x.name; });
+  const left = live.players.reduce((n,x)=>n + !x.faction + !x.mat, 0);
+  const btn = () => { const row = $$(".srow", liveArea).find(r=>r.querySelector(".nm b")?.textContent === name); return row && $(kind === "faction" ? "[data-pf]" : "[data-pm]", row); };
+  pickChoices(kind, { title:`${p.name}${p.bot ? " (Automa)" : ""}: ${kind === "faction" ? "faction" : "player mat"}`,
+    sub: [kind === "mat" ? "The lowest mat number goes first." : "", left > 1 ? `${left} picks left at the table.` : ""].filter(Boolean).join(" "),
+    value:p[kind], taken, back:btn,
+    onPick: v => {
+      setupChange(()=>{ p[kind] = v; if(kind === "mat") sortByMat(); });
+      if(!v) return;
+      const nx = kind === "faction" && !p.mat ? p : live.players.find(x=>!x.faction || !x.mat);
+      if(nx) setupPick(nx.name, nx === p ? "mat" : nx.faction ? "mat" : "faction");
+    } });
+}
+// a random deal from the factions and mats of the ticked expansions, avoiding the commonly banned combos
+function dealSetup(){
+  const P = live.players, fs = FACTION_NAMES.filter(f=>!FACTIONS[f].exp || live.exp.includes(FACTIONS[f].exp)), ms = MATS.filter(m=>!m.exp || live.exp.includes(m.exp)).map(m=>m.name);
+  if(P.length > fs.length || P.length > ms.length){ toast(`Not enough ${P.length > ms.length ? "mats" : "factions"} for ${P.length} seats: tick Invaders from Afar${P.length > fs.length ? " or The Rise of Fenris" : ""} below.`, 4000); return; }
+  const shuffle = a => { a = [...a]; for(let i = a.length-1; i > 0; i--){ const j = Math.floor(Math.random()*(i+1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let f2, m2; for(let k = 0; k < 80; k++){ f2 = shuffle(fs); m2 = shuffle(ms); if(!P.some((_,i)=>isBanned(f2[i], m2[i]))) break; }
+  setupChange(()=>{
+    P.forEach((p,i)=>{ p.faction = f2[i]; p.mat = m2[i]; });
+    // seats you arranged by hand stay in their clockwise order: it just starts from the lowest mat
+    if(live.manualOrder){ const lo = P.reduce((b,p,i)=>MAT[p.mat].ord < MAT[P[b].mat].ord ? i : b, 0); live.players = [...P.slice(lo), ...P.slice(0, lo)]; }
+    else sortByMat();
+  });
+  buzz(30); $("[data-deal]", liveArea)?.focus({ preventScroll:true });
+}
 liveArea.addEventListener("click", e=>{
   if(!live) return;
   const b = e.target.closest("button"); if(!b) return;
   if(live.phase === "setup"){
-    if(b.dataset.who !== undefined){ const n = b.dataset.who; setupChange(()=>{ const i = live.players.findIndex(p=>p.name===n); if(i>=0) live.players.splice(i,1); else if(live.players.length < 7){ live.players.push(mkPlayer(n)); sortByMat(); } }); }
-    else if(b.matches("[data-automa]")) setupChange(()=>{ live.automa = !live.automa; live.players = live.players.filter(p=>!p.bot); if(live.automa && live.players.length < 7){ live.players.push(mkPlayer("Automa", true)); sortByMat(); } });
+    if(b.dataset.who !== undefined){ const n = b.dataset.who; setupChange(()=>{ const i = live.players.findIndex(p=>p.name===n); if(i>=0) live.players.splice(i,1); else if(live.players.length < 7){ live.players.push(mkPlayer(n)); sortByMat(); } }); $(`[data-who="${CSS.escape(n)}"]`, liveArea)?.focus({ preventScroll:true }); }
+    else if(b.matches("[data-automa]")){ setupChange(()=>{ live.automa = !live.automa; live.players = live.players.filter(p=>!p.bot); if(live.automa && live.players.length < 7){ live.players.push(mkPlayer("Automa", true)); sortByMat(); } }); $("[data-automa]", liveArea)?.focus({ preventScroll:true }); }
     else if(b.matches("[data-same]")) setupChange(()=>{ const last = store.getJSON("last-group", []) || []; live.players = last.slice(0,7).map(p=>mkPlayer(p.name, !!p.bot)); live.automa = last.some(p=>p.bot); live.manualOrder = false; });
+    else if(b.matches("[data-pf],[data-pm]")) setupPick(live.players[+b.closest(".srow").dataset.i].name, b.matches("[data-pf]") ? "faction" : "mat");
+    else if(b.matches("[data-deal]")) dealSetup();
     else if(b.matches("[data-up],[data-down]")){ const i = +b.closest(".srow").dataset.i, j = i + (b.matches("[data-up]") ? -1 : 1); setupChange(()=>{ [live.players[i], live.players[j]] = [live.players[j], live.players[i]]; live.manualOrder = true; }); }
     else if(b.matches("[data-sortmat]")) setupChange(()=>{ live.manualOrder = false; sortByMat(); });
-    else if(b.matches("[data-start]")){ if(setupProblems().length) return; live.phase = "play"; live.started = Date.now(); live.date = todayIso(); live.round = 1; live.turn = 0; live.hist = []; live.last = `Round 1: ${live.players[0].name} goes first`; saveLive(); keepStorage(); renderLive(); scrollTo(0,0); }
+    else if(b.matches("[data-start]")){ if(setupProblems().length) return; live.phase = "play"; live.started = Date.now(); live.date = todayIso(); live.round = 1; live.turn = 0; live.hist = []; live.last = `Round 1: ${live.players[0].name} goes first`; saveLive(); keepStorage(); buzz(40); renderLive(); scrollTo(0,0); }
     return;
   }
   // in play
@@ -2754,7 +3220,7 @@ function renderPlay(){
       <div class="nm">${escHtml(p.name)}${p.bot?" 🤖":""}</div>
       <div class="fx">${escHtml(fm(p))} · turn ${live.round}</div>
       <div class="st" aria-label="${p.log.length} stars">${starsBar(p.log.length)}</div></div>
-    <div class="seats" aria-label="All seats">${live.players.map((q,i)=>`<div class="seatchip" style="--fc:${FACTIONS[q.faction]?.color||"var(--line)"}" ${i===live.turn?'aria-current="true"':""}>${escHtml(q.name)}<span class="s">${q.log.length}★</span></div>`).join("")}</div>`;
+    <div class="seats" aria-label="All seats">${live.players.map((q,i)=>`<div class="seatchip" style="--fc:${FACTIONS[q.faction]?.color||"var(--line)"}" ${i===live.turn?'aria-current="true"':""}>${embIcon(q.faction, 16)} ${escHtml(q.name)}<span class="s">${q.log.length}★</span></div>`).join("")}</div>`;
   let body;
   if(liveUi === "star"){
     const who = live.players[starFor ?? live.turn];
@@ -2790,8 +3256,11 @@ function renderPlay(){
 let liveForm = null;
 function renderDone(){
   const e = live.end || {};
-  liveArea.innerHTML = `<div class="card" style="border:2px solid var(--brass)"><h3 class="serif">🏁 Game over</h3>
-    <p style="margin:0 0 8px"><b>${escHtml(e.ender||"?")}</b> placed the 6th star in round <b>${e.round}</b>${e.endTurn?` (during ${escHtml(e.endTurn)}'s turn)`:""}. Now type everyone's coins and press <b>Record game</b>.</p>
+  const P = live.players.find(p=>p.name===e.ender);
+  liveArea.innerHTML = `<div class="card rx-card rx-over" style="--fc:${FACTIONS[P?.faction]?.color || "var(--brass)"}">
+    <div class="rx-overhd">${P?.faction ? embIcon(P.faction, 44) : `<span class="rx-flag" aria-hidden="true">🏁</span>`}<div><h3 class="serif">Game over</h3>
+      <p><b>${escHtml(e.ender||"?")}</b> placed the 6th star in round <b>${e.round}</b>${e.endTurn?` (during ${escHtml(e.endTurn)}'s turn)`:""}.</p></div></div>
+    <p class="rx-sub">Last step: type everyone's final coins (the keyboard's Next jumps to the next player), then press <b>Record game</b>.</p>
     <div class="btnrow"><button type="button" class="ghost" data-undo>↶ Undo the last star</button><button type="button" class="danger" data-abandon>🗑 Abandon</button></div></div><div id="liveForm"></div>`;
   liveForm = buildGameForm($("#liveForm", liveArea), { game:liveToGame(), draftKey:"live:"+live.id, onSubmit: game => recordNewGame(game, "live") });
 }
@@ -2842,6 +3311,11 @@ async function recordNewGame(game, from="new"){
   return res;
 }
 buildGameForm($("#recordForm"), { draftKey:"new", onSubmit: recordNewGame });
+// on phones, an open keyboard drops the sticky Save bar back into the page so it never covers the field
+if(window.visualViewport){
+  const kb = () => document.body.classList.toggle("rx-kb", matchMedia("(pointer:coarse)").matches && innerHeight - visualViewport.height > 150);
+  visualViewport.addEventListener("resize", kb); kb();
+}
 
 /* =========================================================
    LEDGER: every game, editable (the same form as Record) and deletable
@@ -2985,7 +3459,7 @@ const ago = t => { const s = (Date.now() - t)/1000; return s < 90 ? "a minute ag
 if(SHEET.active){
   $("#sheetMenuNote").textContent = "Connected · games load and save here";
   $("#ledgerLede").innerHTML = "Every game, newest first. Tap <b>✏ Edit</b> to fix a game or <b>🗑</b> to delete it. Changes go straight to the group's <b>Google Sheet</b> (with the passphrase; without it they're kept in this browser only).";
-  $("#recordLede").innerHTML = "Add each player's coins and stars in <b>turn order</b> (lowest mat number first, then clockwise), then press <b>Record game</b>. It's saved to the group's <b>Google Sheet</b> with the passphrase, or in this browser only without it.";
+  $("#recordLede").innerHTML = "For a game played without the live counter: who played in <b>turn order</b>, their faction, mat, coins and stars, then the final round. It's saved to the group's <b>Google Sheet</b> with the passphrase, or in this browser only without it.";
 }else if(SHEET.offline) $("#sheetMenuNote").textContent = "Connected · offline right now";
 
 /* =========================================================
