@@ -446,7 +446,7 @@
   .fnotes li{margin:6px 0}
   @media (max-width:820px){
     .rfwrap,.rtwrap{grid-template-columns:minmax(0,1fr)}
-    .race{height:auto !important;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .race{height:auto !important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     .race .rrow{position:static}
   }
   @media (max-width:560px){
@@ -463,6 +463,128 @@
     .replay input[type=range]{max-width:none}
   }
   @media (prefers-reduced-motion:reduce){ section.ss.pre{opacity:1;transform:none} }
+  /* --- stats explorer: filters, tappable names, records, distributions, profile & game sheets --- */
+  .sfilter{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 12px;margin:4px 0 6px}
+  .sfilter > summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;padding:4px 0;font-size:14.5px}
+  .sfilter > summary::-webkit-details-marker{display:none}
+  .sfilter > summary::after{content:"▾";margin-left:auto;color:var(--ink-3);transition:transform .2s}
+  .sfilter[open] > summary::after{transform:rotate(180deg)}
+  .sfilter .sft{font-weight:700}
+  .sfilter .sfs{color:var(--ink-2);font-size:13.5px}
+  .sfilter.on .sfs{color:var(--ink);font-weight:600}
+  .sfilter[open]{padding-bottom:10px}
+  .sfilter.on{border-color:var(--brass);box-shadow:inset 4px 0 0 var(--brass)}
+  .sfrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;align-items:end}
+  .sfrow label.f{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink-3)}
+  .sfrow select{font-size:15px;padding:6px 8px}
+  .sfrow select.on{border-color:var(--brass);font-weight:700;background:color-mix(in srgb,var(--brass) 12%,var(--card))}
+  .sfrow .chk{font-size:14px;justify-content:center;align-self:end}
+  .sfstat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:13.5px;color:var(--ink-2);margin-top:8px}
+  .sfstat .ghost{min-height:44px;padding:0 14px;font-size:14px}
+  .sfstat .s3{flex-basis:100%}
+  #sizeGrid td.c{min-width:46px}
+  #sizeGrid th span{font-weight:400;text-transform:none;letter-spacing:0}
+  .fnone{margin:14px 0}
+  .fnone .ghost{margin-left:8px}
+  button.fon{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:4px 0 10px;padding:4px 12px;border:1px dashed var(--brass);border-radius:10px;background:color-mix(in srgb,var(--brass) 9%,var(--card));color:var(--ink-2);font-size:13px;text-align:left;cursor:pointer}
+  button.fon b{color:var(--ink)}
+  button.fon u{margin-left:auto;color:var(--rust);white-space:nowrap;text-decoration:none;font-weight:700}
+  p.aton{margin:4px 0 8px}
+  /* a player's name: tap for the profile */
+  button.pn{display:inline-flex;align-items:center;min-height:44px;max-width:100%;padding:0;margin:0;border:0;background:none;font:inherit;color:inherit;cursor:pointer;text-align:left;
+    text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--ink-3) 70%,transparent);overflow-wrap:anywhere;vertical-align:middle}
+  button.pn:hover{text-decoration-color:var(--rust)}
+  button.pn:focus-visible,.gdet:focus-visible,.rec .rg:focus-visible{outline:2px solid var(--rust);outline-offset:2px;border-radius:4px}
+  #board td{padding-top:2px;padding-bottom:2px}
+  #board .pn{max-width:150px}
+  #board .pn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pod .name .pn{justify-content:center}
+  @media (max-width:560px){ .pod .name .pn{justify-content:flex-start} }
+  .cg li{padding:0;min-height:44px}
+  .cg li .nm{display:flex;flex-wrap:wrap;align-items:center;column-gap:2px}
+  .cg .ft .acts .gdet{font-weight:700;color:var(--rust);border-color:var(--rust)}
+  .chfind{max-width:460px;margin:0 0 6px}
+  .chfind input{font:inherit;font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+  #chCount{margin:0 0 8px;min-height:1em}
+  /* hall of records */
+  .records{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,100%),1fr));gap:10px}
+  .rec{display:flex;flex-direction:column;border:1px solid var(--line);border-top:3px solid var(--brass);border-radius:12px;background:var(--card);padding:10px 14px 12px;min-width:0}
+  .rec .rk{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+  .rec .rv{font-size:24px;font-weight:700;line-height:1.2;margin:4px 0 0}
+  .rec .rw{font-size:16px;font-weight:700;display:flex;flex-wrap:wrap;column-gap:10px}
+  .rec .rd{flex:1}
+  .rec .rg{align-self:flex-start;margin-top:8px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13.5px}
+  .records .rtodo{grid-column:1/-1;margin:2px 0 0}
+  .chart .bar2{fill:color-mix(in srgb,var(--ink-3) 55%,transparent)}
+  .chart .hit2{fill:transparent}
+  .chart .hit2:hover,.chart .hit2:focus{fill:var(--ink);opacity:.06;outline:none}
+  /* profile + game sheets (bottom sheet on phones, centred panel on wider screens) */
+  html.sheet-open{overflow:hidden}
+  .shbg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+  .sheet{position:relative;background:var(--bg);color:var(--ink);width:100%;max-width:720px;max-height:94dvh;overflow:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding:0 16px calc(20px + env(safe-area-inset-bottom))}
+  @media (min-width:761px){ .shbg{align-items:center;padding:20px} .sheet{border-radius:18px;max-height:calc(100dvh - 40px)} }
+  .shbg{animation:shfade .2s ease}
+  .sheet{animation:shup .28s cubic-bezier(.2,.7,.2,1)}
+  @keyframes shfade{from{background:rgba(0,0,0,0)}}
+  @keyframes shup{from{transform:translateY(40px);opacity:.4}}
+  .sheet .shtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;background:var(--bg);padding:8px 0 4px;margin:0 -4px;border-bottom:1px solid var(--line)}
+  .sheet .shtop .grab{flex:1;text-align:center;font-size:12px;color:var(--ink-3);letter-spacing:.12em;text-transform:uppercase;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sheet .shtop .iconbtn{color:var(--ink)}
+  .sheet .shtop .shback{min-height:44px;padding:0 10px;border:0;background:none;color:var(--rust);font-weight:700;cursor:pointer;font-size:15px}
+  .sheet h3.serif{margin:18px 0 8px;font-size:17px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+  .sheet h3 .sub{font-size:12.5px;font-weight:400;color:var(--ink-3);font-family:"Segoe UI",system-ui,sans-serif}
+  .phead{display:flex;gap:14px;align-items:center;margin:14px 0 6px}
+  .phead h2{margin:0;font-size:26px;overflow-wrap:anywhere}
+  .phead .pmeta{font-size:13.5px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:2px}
+  .ptiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,46%),1fr));gap:8px;margin:10px 0 4px}
+  .ptile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;min-width:0}
+  .ptile .l{font-size:12px;color:var(--ink-3)}
+  .ptile .v{font-size:22px;font-weight:700;line-height:1.2}
+  .ptile .d{font-size:12px;color:var(--ink-2)}
+  .form5{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .form5 button{min-width:52px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:700;font-size:14px;line-height:1.1;padding:2px 6px}
+  .form5 button small{display:block;font-weight:400;font-size:11px;color:var(--ink-3)}
+  .form5 button.w{border:2px solid var(--brass);background:color-mix(in srgb,var(--brass) 22%,var(--card))}
+  .form5 .arrow{font-size:12px;color:var(--ink-3)}
+  .fnotice{font-size:13px;color:var(--ink-2);background:color-mix(in srgb,var(--brass) 10%,var(--card));border:1px dashed var(--brass);border-radius:10px;padding:6px 12px;margin:8px 0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+  .fnotice .ghost{min-height:44px;padding:0 12px;font-size:13.5px}
+  .bw{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  @media (max-width:480px){ .bw{grid-template-columns:1fr} }
+  .bwc{display:block;width:100%;text-align:left;border:1px solid var(--line);border-left:4px solid var(--fc,var(--line));border-radius:12px;background:var(--card);padding:10px 12px;cursor:pointer;font-size:13.5px;color:var(--ink-2);min-height:44px}
+  .bwc b{display:block;color:var(--ink);font-size:15px}
+  .bwc .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);font-weight:700}
+  .opp{display:grid;grid-template-columns:minmax(0,1fr) 54px minmax(60px,120px);gap:8px;align-items:center;border-top:1px solid var(--grid);font-size:14px}
+  .opp:first-child{border-top:0}
+  .opp .wl{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+  .opp .sb{display:flex;gap:2px;height:10px}
+  .opp .sb i{display:block;height:100%}
+  .opp .sb i.a{background:var(--div-pos);border-radius:3px 0 0 3px}
+  .opp .sb i.b{background:var(--div-neg);border-radius:0 3px 3px 0}
+  .opp .sb i:only-child{border-radius:3px}
+  .glist{list-style:none;margin:0;padding:0}
+  .glist button{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%;min-height:44px;border:0;border-top:1px solid var(--grid);background:none;cursor:pointer;text-align:left;padding:4px 2px;font-size:14px}
+  .glist li:first-child button{border-top:0}
+  .glist .gn{font-weight:700}
+  .glist .gx{min-width:0;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .glist .gp{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .glist .gp.w{color:var(--brass);font-weight:800}
+  .shacts{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 4px}
+  .shacts .ghost{font-size:14px;padding:0 14px}
+  .gsum{font-size:15px;margin:6px 0}
+  .gnav{display:flex;justify-content:space-between;gap:8px;margin:16px 0 0}
+  .catchips{display:flex;flex-wrap:wrap;gap:4px}
+  .sheet .card{padding:12px}
+  .sheet table.t td.pnc{padding-top:0;padding-bottom:0}
+  .sheet .gres td:nth-child(2),.sheet .gres th:nth-child(2){position:sticky;left:0;background:var(--bg);z-index:1;box-shadow:6px 0 6px -6px rgba(0,0,0,.35)}
+  .rec .rv small{font-size:14px;font-weight:600;color:var(--ink-2)}
+  @media (max-width:560px){
+    .records{grid-template-columns:1fr 1fr;gap:8px}
+    .rec{padding:8px 10px 10px}
+    .rec .rk{font-size:10.5px;letter-spacing:.06em}
+    .rec .rv{font-size:20px}
+    .rec .rw{font-size:15px}
+    .rec .rg{padding:0 8px;font-size:12.5px}
+  }
 
   /* ---------- phones (no user-agent sniffing: width and pointer only) ---------- */
   @media (max-width:700px){
@@ -917,13 +1039,26 @@
     <div id="statsBody">
 
       <!-- ===== STATS SECTIONS (order follows Rising Sun's Stats screen) ===== -->
-      <section class="ss" id="secPodium">
+      <!-- filter row: scopes every section marked .fl (Medals down); the rating sections (.at) always use every game -->
+      <details class="sfilter" id="statsFilter">
+        <summary><span class="sft">⚲ Filter the games</span><span class="sfs" id="fSum"></span></summary>
+        <div class="sfrow" role="group" aria-label="Filter the game history">
+          <label class="f">Games<select id="fPeriod"></select></label>
+          <label class="f">Table<select id="fSize"></select></label>
+          <label class="f">Setup<select id="fSetup"></select></label>
+          <label class="f">With<select id="fPlayer"></select></label>
+          <label class="chk" id="fAutomaWrap"><input type="checkbox" id="fAutoma" checked> Automa games</label>
+        </div>
+        <div class="sfstat" id="fStatus" aria-live="polite"></div>
+      </details>
+      <p class="empty fnone" id="fNone" hidden>No games match these filters. <button type="button" class="ghost" data-fclear>Clear filters</button></p>
+      <section class="ss at" id="secPodium">
         <h2 class="serif sh">The Iron Council <small>top three</small></h2>
         <p class="lede">The three highest-rated regulars. Ratings are <b>TrueSkill</b> on finishing order (most coins wins), shown cautiously, so one lucky night can't vault anyone to the top. It takes <b>2 rated games</b> to earn a rank; until then you're a <b>Drifter</b>.</p>
         <div class="podium" id="podium"></div>
       </section>
 
-      <section class="ss" id="secBoard">
+      <section class="ss at" id="secBoard">
         <h2 class="serif sh">Leaderboard <small>standings</small></h2>
         <p class="lede"><b>Coins / turn</b> is the efficiency stat: total coins divided by total turns. Step back through the season to see the standings after any game.</p>
         <div class="replay" role="group" aria-label="Leaderboard as of a game">
@@ -942,7 +1077,7 @@
         <details class="elohow" id="tsHow"><summary>How are ratings calculated?</summary><div class="elobody" id="tsBody"></div></details>
       </section>
 
-      <section class="ss" id="secRise">
+      <section class="ss at" id="secRise">
         <h2 class="serif sh">The Rise and Fall <small>ratings over time</small></h2>
         <p class="lede">Each regular's rating after every game. Hover or tap the chart for the ratings at that game, or press ▶ to watch the season unfold.</p>
         <div class="replay" role="group" aria-label="Ratings as of a game">
@@ -963,7 +1098,7 @@
         </div>
       </section>
 
-      <section class="ss" id="secRenown">
+      <section class="ss at" id="secRenown">
         <h2 class="serif sh">The Renown Track <small>rank bands</small></h2>
         <p class="lede">Each regular's token sits on the track at their rating (rounded down), and the colored bands show which rank that rating earns. Drifters join the track after their second rated game.</p>
         <div class="replay" role="group" aria-label="Renown track as of a game">
@@ -979,7 +1114,7 @@
         </div>
       </section>
 
-      <section class="ss" id="secAwards">
+      <section class="ss fl" id="secAwards">
         <h2 class="serif sh">Medals &amp; Demerits <small>awards</small></h2>
         <p class="lede">Earned (or suffered) at the table.</p>
         <div class="awards" id="awards"></div>
@@ -987,7 +1122,13 @@
         <div class="awards" id="demerits"></div>
       </section>
 
-      <section class="ss" id="secCoins">
+      <section class="ss fl" id="secRecords">
+        <h2 class="serif sh">Hall of Records <small>the best (and closest) ever</small></h2>
+        <p class="lede">The single-game highs, the nail-biters and the streaks. Tap a name for that player's profile, or a game to see the full result.</p>
+        <div class="records" id="records"></div>
+      </section>
+
+      <section class="ss fl" id="secCoins">
         <h2 class="serif sh">Coins &amp; Efficiency <small>per player</small></h2>
         <p class="lede">Average final coins, with a thin line from each player's worst to best game. Then the headline: <b>coins per turn</b>, because Scythe rewards doing more with fewer turns. Faded bars: only 1 game.</p>
         <div class="card">
@@ -1002,16 +1143,16 @@
         </div>
       </section>
 
-      <section class="ss" id="secFactions">
+      <section class="ss fl" id="secFactions">
         <h2 class="serif sh">The Factions <small>who plays well</small></h2>
         <p class="lede">How each faction has done, no matter who played it. Faded: fewer than 3 games, so take those with a pinch of salt.</p>
         <div class="fcards" id="factionCards"></div>
         <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="factionTable"></div></details>
-        <div class="card" style="margin-top:12px"><h3 class="serif">Player mats <span class="sub">in turn order · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
+        <div class="card" style="margin-top:12px"><h3 class="serif">Player mats <span class="sub">in turn order · coins and turns are averages · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
         <div class="card"><h3 class="serif">Faction × mat <span class="sub">wins / games · faint: only 1 game</span></h3><div class="tscroll" id="gridTable"></div></div>
       </section>
 
-      <section class="ss" id="secOrder">
+      <section class="ss fl" id="secOrder">
         <h2 class="serif sh">Turn Order <small>does going first help?</small></h2>
         <p class="lede">Turn order follows the player mats: the lowest number goes first, then clockwise. Your <b>turn position</b> is where you sat in that order.</p>
         <div class="card"><h3 class="serif">By turn position <span class="sub">complete games, Automa excluded</span></h3><div id="seatStats"></div></div>
@@ -1024,7 +1165,7 @@
         </div>
       </section>
 
-      <section class="ss" id="secSources">
+      <section class="ss fl" id="secSources">
         <h2 class="serif sh">Coins &amp; Stars <small>where they come from</small></h2>
         <p class="lede">Where each player's final coins come from, and when each star went down in live-counted games.</p>
         <div class="card" id="coinsCard">
@@ -1042,13 +1183,36 @@
         </div>
       </section>
 
-      <section class="ss" id="secMatch">
+      <section class="ss fl" id="secShape">
+        <h2 class="serif sh">The Shape of Play <small>distributions</small></h2>
+        <p class="lede">How games tend to go: which stars get placed, how long games run, how the coins spread out, and which factions win at which table size.</p>
+        <div class="card">
+          <h3 class="serif">Stars placed, by category <span class="sub">share of players who earned it</span></h3>
+          <div class="chart" id="catDist"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="catDistTable"></div></details>
+        </div>
+        <div class="card">
+          <h3 class="serif">Game length <span class="sub">games by final round</span></h3>
+          <div class="chart" id="lenDist"></div>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="lenDistTable"></div></details>
+        </div>
+        <div class="card">
+          <h3 class="serif">Final coins <span class="sub">every player, in bands of 10</span></h3>
+          <div class="legend" id="scoreDistLegend"></div>
+          <div class="chart" id="scoreDist"></div>
+          <p class="note" id="scoreDistNote"></p>
+          <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="scoreDistTable"></div></details>
+        </div>
+        <div class="card"><h3 class="serif">Faction × table size <span class="sub">wins / games · faint: only 1 game</span></h3><div class="tscroll" id="sizeGrid"></div></div>
+      </section>
+
+      <section class="ss fl" id="secMatch">
         <h2 class="serif sh">Faction Matchmaker <small>best fit</small></h2>
         <p class="lede">The faction each regular does best with: win rate first, then average coins. <b>Try next</b> suggests the strongest faction they haven't played yet. With only a few games per faction, take it as advice, not a guarantee.</p>
         <div class="match" id="matchmaker"></div>
       </section>
 
-      <section class="ss" id="secH2H">
+      <section class="ss fl" id="secH2H">
         <h2 class="serif sh">Head to Head <small>row vs. column</small></h2>
         <p class="lede">How often the row player finished ahead of the column player when both played the same rated game. Hover or tap a cell for the record.</p>
         <div class="card">
@@ -1058,16 +1222,21 @@
         </div>
       </section>
 
-      <section class="ss" id="secRivals">
+      <section class="ss fl" id="secRivals">
         <h2 class="serif sh">Nemesis &amp; Prey <small>rivalries</small></h2>
         <p class="lede">For each regular, their <b>nemesis</b> is the opponent who most often finishes ahead of them, and their <b>prey</b> is the one they most often finish ahead of.</p>
         <div class="rivals" id="rivals"></div>
       </section>
 
-      <section class="ss" id="secChron">
+      <section class="ss fl" id="secChron">
         <h2 class="serif sh">Chronicle of Games <small>newest first</small></h2>
-        <p class="lede">Every recorded game in finishing order. The small numbers on the right show each player's rating change from that game; <b>6★</b> marks who placed the sixth star and ended it.</p>
+        <p class="lede">Every recorded game in finishing order. The small numbers on the right show each player's rating change from that game; <b>6★</b> marks who placed the sixth star and ended it. Tap <b>Details</b> for the full result.</p>
+        <div class="chfind" role="search">
+          <label class="f">Find a game<input type="search" id="chQuery" placeholder="Player, faction, mat or game number" autocomplete="off" enterkeyhint="search"></label>
+        </div>
+        <p class="s3" id="chCount" aria-live="polite"></p>
         <div class="chron" id="gameList"></div>
+        <div class="btnrow" style="justify-content:center;margin-top:12px"><button type="button" class="ghost" id="chMore" hidden>Show more games</button></div>
       </section>
 
       <section class="ss" id="secNotes">
@@ -1716,7 +1885,7 @@ function renderBoard(){
       const mv = boardN>1 && v && v.humans.some(r=>r.name===p.name) && p.last && p.last.n===v.n
         ? ` <span class="${p.last.delta>=0?"trend-up":"trend-down"}" style="font-size:12px" title="Change in game ${v.n}">${p.last.delta>=0?"▲":"▼"}${fmt1(Math.abs(p.last.delta))}</span>` : "";
       return `<tr class="${p.prov?"thin":""}"><td class="num">${i+1}${moved>0?` <span class="trend-up" style="font-size:11px" title="Up ${moved}">↑</span>`:""}</td>
-        <td><span class="who">${emblem(p.fav,22)}<b>${escHtml(p.name)}</b></span></td><td class="r num"><b>${fmt1(p.elo)}</b>${mv}</td>
+        <td><span class="who">${emblem(p.fav,22)}${pn(p.name, `<b>${escHtml(p.name)}</b>`)}</span></td><td class="r num"><b>${fmt1(p.elo)}</b>${mv}</td>
         <td class="r num">${p.games}</td><td class="r num">${p.wins}</td><td class="r num">${fmt0(p.avgCoins)}</td><td class="r num">${fmt1(p.avgTurns)}</td>
         <td class="r num">${p.cpt==null?"–":p.cpt.toFixed(2)}</td><td>${seal(p.rank)}</td></tr>`;
     }).join("") + `</tbody>`;
@@ -1731,7 +1900,7 @@ function setupBoard(){
 const svgEl = (w,h,inner,label) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${escHtml(label)}">${inner}</svg>`;
 const niceStep = span => span <= 8 ? 1 : span <= 16 ? 2 : span <= 40 ? 5 : 10;
 function renderPace(){
-  const box = $("#paceChart"), pts = turnGV.map(v=>({ v, y:v.g.round }));
+  const box = $("#paceChart"), pts = SV.filter(v=>v.hasTurns).map(v=>({ v, y:v.g.round }));
   if(pts.length < 2){ $("#paceCard").hidden = pts.length===0; box.innerHTML = `<p class="muted">The chart appears after 2 games with a final round.</p>`; $("#paceLegend").innerHTML = ""; $("#paceTable").innerHTML = ""; return; }
   $("#paceCard").hidden = false;
   const avg = pts.map((p,i)=>mean(pts.slice(Math.max(0,i-2), i+1).map(q=>q.y)));
@@ -1758,7 +1927,7 @@ function renderPace(){
 const COIN_PARTS = [["stars","Stars","--s1"],["terr","Territories","--s2"],["res","Resources","--s3"],["bonus","Structure bonus","--s4"],["hand","Coins in hand","--s5"]];
 function renderCoins(){
   const by = {};
-  GV.forEach(v=>v.humans.forEach(r=>{ if(r.coinsFrom){ (by[r.name] ??= []).push(r.coinsFrom); } }));
+  SV.forEach(v=>v.humans.forEach(r=>{ if(r.coinsFrom){ (by[r.name] ??= []).push(r.coinsFrom); } }));
   const rows = Object.entries(by).map(([name, list])=>{ const avg = Object.fromEntries(COIN_PARTS.map(([k])=>[k, mean(list.map(c=>c[k]||0))])); return { name, n:list.length, avg, total: COIN_PARTS.reduce((s,[k])=>s+avg[k],0) }; }).sort((a,b)=>b.total-a.total);
   const box = $("#coinsChart");
   if(!rows.length){ box.innerHTML = `<p class="muted">Add the coin breakdown when recording (under "add details") to see this.</p>`; $("#coinsLegend").innerHTML=""; $("#coinsTable").innerHTML=""; return; }
@@ -1767,7 +1936,7 @@ function renderCoins(){
   let g = "";
   rows.forEach((r,i)=>{
     const y = 4 + i*rh + (rh-bar)/2; let x = lw;
-    g += `<text class="lab" x="${lw-8}" y="${y+bar/2+4}" text-anchor="end">${escHtml(r.name.length>11 ? r.name.slice(0,10)+"…" : r.name)}</text>`;
+    g += `<text class="lab" x="${lw-8}" y="${y+bar/2+4}" text-anchor="end">${escHtml(short(r.name, 10))}</text>`;
     const parts = COIN_PARTS.filter(([k])=>r.avg[k] > 0);
     parts.forEach(([k,label,cv], j)=>{
       const full = r.avg[k]*sc, w = Math.max(1, full - (j<parts.length-1 ? 2 : 0)), last = j===parts.length-1;
@@ -1786,9 +1955,9 @@ function renderCoins(){
 
 /* ---------- factions, mats, faction × mat ---------- */
 const FEW = 3;
-function groupStats(keyOf){
+function groupStats(keyOf, list){
   const S = {};
-  GV.forEach(v=>v.humans.forEach(r=>{
+  (list || SV).forEach(v=>v.humans.forEach(r=>{
     const k = keyOf(r); if(!k) return;
     const s = S[k] ??= { games:0, wins:0, coins:[], turns:[] };
     if(v.g.partial === "unknownOrder") return;
@@ -1799,14 +1968,14 @@ function groupStats(keyOf){
   return S;
 }
 const statRow = (label, s) => `<tr class="${!s || s.games < FEW ? "thin" : ""}"><td>${label}</td><td class="r num">${s?.games||0}</td><td class="r num">${s?.wins||0}</td><td class="r num">${s?.games ? pct(s.wins, s.games) : "–"}</td><td class="r num">${fmt0(mean(s?.coins||[]))}</td><td class="r num">${fmt1(mean(s?.turns||[]))}</td></tr>`;
-const statHead = first => `<thead><tr><th>${first}</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th><th class="r">Avg coins</th><th class="r">Avg turns</th></tr></thead>`;
+const statHead = first => `<thead><tr><th>${first}</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win %</th><th class="r" title="Average coins">Coins</th><th class="r" title="Average turns">Turns</th></tr></thead>`;
 function renderFactionMat(){
   const F = groupStats(r=>r.faction), M = groupStats(r=>r.mat);
   renderFactionCards(F);
   const fl = FACTION_NAMES.filter(f=>F[f]).sort((a,b)=>F[b].games-F[a].games || a.localeCompare(b));
   const unplayed = FACTION_NAMES.filter(f=>!F[f]);
   $("#factionTable").innerHTML = fl.length ? `<table class="t">${statHead("Faction")}<tbody>${fl.map(f=>statRow(`<span class="who">${emblem(f,22)}${f}</span>`, F[f])).join("")}</tbody></table>${unplayed.length?`<p class="note">Not played yet: ${unplayed.join(", ")}.</p>`:""}` : `<p class="muted">No games yet.</p>`;
-  $("#matTable").innerHTML = GV.length ? `<table class="t">${statHead("Mat")}<tbody>${MATS.filter(m=>M[m.name] || !m.exp).map(m=>statRow(`<b>${m.num}</b> ${m.name}`, M[m.name])).join("")}</tbody></table>` : `<p class="muted">No games yet.</p>`;
+  $("#matTable").innerHTML = SV.length ? `<table class="t">${statHead("Mat")}<tbody>${MATS.filter(m=>M[m.name] || !m.exp).map(m=>statRow(`<b>${m.num}</b> ${m.name}`, M[m.name])).join("")}</tbody></table>` : `<p class="muted">No games yet.</p>`;
   const C = groupStats(r=>r.faction && r.mat ? r.faction+"|"+r.mat : null);
   const mats = MATS.filter(m=>M[m.name]);
   if(!fl.length || !mats.length){ $("#gridTable").innerHTML = `<p class="muted">No games yet.</p>`; return; }
@@ -1824,20 +1993,20 @@ function renderFactionMat(){
 /* ---------- ending vs. winning ---------- */
 function renderEnding(){
   const T = [];
-  const withEnder = GV.filter(v=>v.complete && !v.g.automa && v.ender && v.rows.some(r=>r.name===v.ender));
+  const withEnder = SV.filter(v=>v.complete && !v.g.automa && v.ender && v.rows.some(r=>r.name===v.ender));
   const enderWon = withEnder.filter(v=>v.rows.find(r=>r.name===v.ender)?.won).length;
   T.push({ lbl:"The ender won", val: withEnder.length ? pct(enderWon, withEnder.length) : "–", det: withEnder.length ? `${enderWon} of ${withEnder.length} games: placing the 6th star isn't everything` : "Needs games with an ender" });
-  const wp = GV.filter(v=>v.complete && !v.g.automa && v.winner && v.winner.pop!=null);
+  const wp = SV.filter(v=>v.complete && !v.g.automa && v.winner && v.winner.pop!=null);
   const topWon = wp.filter(v=>v.winner.pop >= 13).length;
   T.push({ lbl:"Winner had 13+ popularity", val: wp.length ? pct(topWon, wp.length) : "–", det: wp.length ? `${topWon} of ${wp.length} games · winners averaged ${fmt1(mean(wp.map(v=>v.winner.pop)))} popularity` : "Record end popularity to see this" });
-  const fs = GV.filter(v=>v.complete && !v.g.automa && v.humans.length>=2 && v.rows[0] && !v.rows[0].bot);
+  const fs = SV.filter(v=>v.complete && !v.g.automa && v.humans.length>=2 && v.rows[0] && !v.rows[0].bot);
   const firstWon = fs.filter(v=>v.rows[0].won).length;
   T.push({ lbl:"First player won", val: fs.length ? pct(firstWon, fs.length) : "–", det: fs.length ? `${firstWon} of ${fs.length} games (the lowest mat goes first)` : "No games yet" });
   $("#endTiles").innerHTML = T.map(t=>`<div class="tile"><div class="lbl">${t.lbl}</div><div class="val num">${t.val}</div><div class="det">${t.det}</div></div>`).join("");
 }
 
 /* ---------- star timeline ---------- */
-const liveGV = GV.filter(v=>v.rows.some(r=>r.starLog?.length));
+let liveGV = GV.filter(v=>v.rows.some(r=>r.starLog?.length));
 function renderStarTiles(){
   const firsts = liveGV.flatMap(v=>v.humans.filter(r=>r.starLog?.length).map(r=>r.starLog[0][0]));
   const sixth = liveGV.flatMap(v=>v.humans.filter(r=>r.starLog?.length===6).map(r=>({ v, r, t:r.starLog[5][0] })));
@@ -1851,12 +2020,21 @@ function renderStarTiles(){
 }
 function renderTimeline(){
   const sel = $("#tlGame"), card = $("#timelineCard");
+  liveGV = SV.filter(v=>v.rows.some(r=>r.starLog?.length));
+  if(sel.options.length && !liveGV.some(v=>String(v.n)===sel.value)) sel.innerHTML = "";
   if(!liveGV.length){ card.querySelector(".chart").innerHTML = `<p class="muted">Games recorded with the ⏱ live counter show when each star went down.</p>`; sel.parentElement.hidden = true; $("#tlTable").innerHTML=""; renderStarTiles(); return; }
   sel.parentElement.hidden = false;
   if(!sel.options.length) sel.innerHTML = [...liveGV].reverse().map(v=>`<option value="${v.n}">Game ${v.n} · ${fmtDate(v.date)} · ${v.rows.map(r=>r.name).join(", ")}</option>`).join("");
   sel.onchange = renderTimeline;
-  const v = GV[+sel.value - 1] || liveGV.at(-1), R = v.g.round || Math.max(...v.rows.flatMap(r=>(r.starLog||[]).map(e=>e[0])), 1);
-  const box = $("#tlChart"), W = Math.max(320, box.clientWidth || 600), lw = 86, rw = 78, rh = 40, m = { t:8, b:30 }, H = m.t + v.rows.length*rh + m.b;
+  const v = GV[+sel.value - 1] || liveGV.at(-1), box = $("#tlChart");
+  box.innerHTML = timelineSvg(v, Math.max(300, box.clientWidth || 600));
+  $("#tlTable").innerHTML = `<table class="t"><thead><tr><th>Player</th><th class="r">Turns</th><th>Stars (turn · category)</th></tr></thead><tbody>${v.rows.map(r=>`<tr><td>${escHtml(r.name)}</td><td class="r">${r.turns??"–"}</td><td style="white-space:normal">${(r.starLog||[]).map(([t,c])=>`${t} ${CAT[c]?.label||c}`).join(", ")||"–"}</td></tr>`).join("")}</tbody></table>`;
+  renderStarTiles();
+}
+// the star timeline of one game as SVG (the Coins & Stars card and the game sheet share it)
+function timelineSvg(v, W){
+  const R = v.g.round || Math.max(...v.rows.flatMap(r=>(r.starLog||[]).map(e=>e[0])), 1);
+  const lw = W < 420 ? 74 : 86, rw = 70, rh = 40, m = { t:8, b:30 }, H = m.t + v.rows.length*rh + m.b;
   const X = t => lw + (t-1) * (W-lw-rw) / Math.max(1, R-1);
   let g = "";
   const step = R > 20 ? 5 : R > 10 ? 2 : 1;
@@ -1867,18 +2045,16 @@ function renderTimeline(){
   v.rows.forEach((r,i)=>{
     const y = m.t + i*rh + rh/2;
     g += `<line class="ax" x1="${lw}" x2="${W-rw}" y1="${y}" y2="${y}"/>`;
-    g += `<text class="lab" x="${lw-8}" y="${y+4}" text-anchor="end">${escHtml(r.name.length>11?r.name.slice(0,10)+"…":r.name)}</text>`;
+    g += `<text class="lab" x="${lw-8}" y="${y+4}" text-anchor="end">${escHtml(short(r.name, lw < 80 ? 9 : 10))}</text>`;
     const seen = {};
     (r.starLog||[]).forEach(([t,c], k)=>{
-      const off = (seen[t] = (seen[t]||0) + 1) - 1, cy = y - 6 + off*12 - (off?0:0), six = k===5;
+      const off = (seen[t] = (seen[t]||0) + 1) - 1, six = k===5;
       g += `<circle cx="${X(t)}" cy="${off ? y+6 : (r.starLog.filter(e=>e[0]===t).length>1 ? y-6 : y)}" r="${six?7:5}" style="fill:var(--s1);stroke:var(--card)" stroke-width="2" ${tipAttr(`${r.name} · star ${k+1}\n${CAT[c]?.label||c} · turn ${t}`)}/>`;
     });
     const n = (r.starLog||[]).length;
     g += `<text class="lab num" x="${W-rw+10}" y="${y+4}">${n}★${r.turns ? ` · ${r.turns} t` : ""}</text>`;
   });
-  box.innerHTML = svgEl(W, H, g, `When each player placed their stars in game ${v.n}`);
-  $("#tlTable").innerHTML = `<table class="t"><thead><tr><th>Player</th><th class="r">Turns</th><th>Stars (turn · category)</th></tr></thead><tbody>${v.rows.map(r=>`<tr><td>${escHtml(r.name)}</td><td class="r">${r.turns??"–"}</td><td style="white-space:normal">${(r.starLog||[]).map(([t,c])=>`${t} ${CAT[c]?.label||c}`).join(", ")||"–"}</td></tr>`).join("")}</tbody></table>`;
-  renderStarTiles();
+  return svgEl(W, H, g, `When each player placed their stars in game ${v.n}`);
 }
 
 /* ---------- awards (each copes with 0, 1 or 2 games) ---------- */
@@ -1892,9 +2068,9 @@ const AWARD_ICON = {
   miser:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#7a6a2b"/><g fill="#f1e6cc"><ellipse cx="26" cy="35" rx="11" ry="4"/><rect x="15" y="27" width="22" height="8"/><ellipse cx="26" cy="27" rx="11" ry="4"/><rect x="15" y="19" width="22" height="8"/><ellipse cx="26" cy="19" rx="11" ry="4" fill="#d3a24c"/></g></svg>`,
 };
 function renderAwards(){
-  const gv = GV.filter(v=>!v.g.automa);
+  const gv = SV.filter(v=>!v.g.automa);
   const rows = gv.flatMap(v=>v.humans.map(r=>({ v, r })));
-  const regulars = PLAYERS;
+  const regulars = SP;
   const minGames = regulars.some(p=>p.games>=2) ? 2 : 1;
   const A = [];
   // Six-Star General: ended the most games
@@ -1923,7 +2099,7 @@ function renderAwards(){
   const mi = pick(rows.filter(x=>x.r.coinsFrom), x=>x.r.coinsFrom.hand);
   A.push({ icon:"miser", title:"Miser", what:"most coins in hand at the end", res: mi && mi.value>0 && { who:names(mi.items.map(x=>x.r.name)), det:`${mi.value} coins in hand · game ${mi.items[0].v.n}` } });
   $("#awards").innerHTML = A.map(a=>`<div class="award">${AWARD_ICON[a.icon]}<div><b class="serif">${a.title}</b><span class="det">${a.what}</span>
-    ${a.res ? `<div class="who">${escHtml(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Not awarded yet</i></div>`}</div></div>`).join("");
+    ${a.res ? `<div class="who">${a.res.who.split(/, | & /).length > 1 ? escHtml(a.res.who) : pn(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Not awarded yet</i></div>`}</div></div>`).join("");
 }
 
 /* ---------- every game (cards, newest first) ---------- */
@@ -1954,9 +2130,15 @@ function gameText(v){
   if(g.note) L.push(g.note);
   return L.join("\n");
 }
+let chLimit = 12;
 function renderGameList(){
-  const el = $("#gameList");
-  el.innerHTML = GV.length ? [...GV].reverse().map(v=>chronCard(v)).join("") : `<p class="empty">No games yet.</p>`;
+  const el = $("#gameList"), q = ($("#chQuery")?.value || "").trim().toLowerCase();
+  const hit = v => !q || (/^#?\d+$/.test(q) ? String(v.n) === q.replace("#","") : v.rows.some(r=>[r.name, r.faction, r.mat].some(x=>(x||"").toLowerCase().includes(q))) || (v.g.note||"").toLowerCase().includes(q));
+  const list = [...SV].reverse().filter(hit), shown = list.slice(0, chLimit);
+  el.innerHTML = shown.length ? shown.map(v=>chronCard(v)).join("") : `<p class="empty">${q ? `No games match “${escHtml(q)}”.` : "No games yet."}</p>`;
+  $("#chCount").textContent = q || list.length > chLimit ? `${list.length === SV.length ? `All ${list.length}` : `${list.length} of ${SV.length}`} game${SV.length===1?"":"s"}${list.length > shown.length ? `, showing the newest ${shown.length}` : ""}.` : "";
+  const more = $("#chMore"); more.hidden = list.length <= shown.length;
+  more.textContent = `Show ${Math.min(12, list.length - shown.length)} more (${list.length - shown.length} left)`;
 }
 document.addEventListener("click", e=>{
   const c = e.target.closest("[data-copy]"); if(c){ copyText(gameText(GV[+c.dataset.copy-1]), "Game copied"); return; }
@@ -2022,7 +2204,7 @@ function renderPodium(){
   el.innerHTML = order.map(i=>{
     const p = i==null ? null : ranked[i]; if(!p) return "<div></div>";
     return `<div class="pod p${i+1}"><span class="medal serif" aria-hidden="true">${i+1}</span>${emblem(p.fav, i===0 ? 72 : 60)}
-      <div class="place">${["1st","2nd","3rd"][i]} place</div><div class="name serif">${escHtml(p.name)}</div>
+      <div class="place">${["1st","2nd","3rd"][i]} place</div><div class="name serif">${pn(p.name)}</div>
       <div class="elo">Rating <b class="num">${fmt1(p.elo)}</b> · ${p.wins} win${p.wins===1?"":"s"} in ${p.games}</div>
       <div class="elo s3">${p.avgTurns!=null ? `${fmt1(p.avgTurns)} turns a game` : "turns not recorded"}${p.cpt!=null ? ` · ${p.cpt.toFixed(2)} coins/turn` : ""}</div>
       <div>${seal(p.rank)}</div></div>`;
@@ -2189,7 +2371,7 @@ const DEMERIT_ICON = {
   star:`<svg width="46" height="46" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="25" fill="#5c3b30"/><path d="M26 10l4.6 9.4 10.4 1.5-7.5 7.3 1.8 10.3L26 33.6l-9.3 4.9 1.8-10.3-7.5-7.3 10.4-1.5z" fill="none" stroke="#f1e6cc" stroke-width="2.4" stroke-linejoin="round"/><path d="M27 12 l-4 10 5 4 -4 10" stroke="#5c3b30" stroke-width="3" fill="none"/></svg>`,
 };
 function renderDemerits(){
-  const gv = GV.filter(v=>!v.g.automa), D = [];
+  const gv = SV.filter(v=>!v.g.automa), D = [];
   // Wooden Spoon: most last-place finishes (complete games, 2+ people)
   const last = {}; gv.filter(v=>v.complete && v.humans.length>=2).forEach(v=>{ const mx = Math.max(...v.humans.map(r=>r.place ?? 0)); if(mx > 1) v.humans.filter(r=>r.place===mx).forEach(r=>last[r.name] = (last[r.name]||0) + 1); });
   const sp = pick(Object.entries(last), e=>e[1]);
@@ -2203,7 +2385,7 @@ function renderDemerits(){
   const ns = pick(Object.entries(nc), e=>e[1]);
   D.push({ icon:"star", title:"Sixth Star, No Cigar", what:"ended the game and still lost", res: ns && { who:names(ns.items.map(e=>e[0])), det:`${ns.value} time${ns.value===1?"":"s"}` } });
   $("#demerits").innerHTML = D.map(a=>`<div class="award">${DEMERIT_ICON[a.icon]}<div><b class="serif">${a.title}</b><span class="det">${a.what}</span>
-    ${a.res ? `<div class="who">${escHtml(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Nobody yet</i></div>`}</div></div>`).join("");
+    ${a.res ? `<div class="who">${a.res.who.split(/, | & /).length > 1 ? escHtml(a.res.who) : pn(a.res.who)}</div><div class="det">${a.res.det}</div>` : `<div class="det" style="margin-top:4px"><i>Nobody yet</i></div>`}</div></div>`).join("");
 }
 
 /* ---------- 6. average coins and coins per turn (horizontal bars) ---------- */
@@ -2224,13 +2406,13 @@ function hbars(box, items, { max, fmt, step, cls="bar1", label }){
   box.innerHTML = svgEl(W, H, g, label);
 }
 function renderBars(){
-  const ac = PLAYERS.filter(p=>p.coins.length).sort((a,b)=>b.avgCoins-a.avgCoins);
+  const ac = SP.filter(p=>p.coins.length).sort((a,b)=>b.avgCoins-a.avgCoins);
   const cmax = Math.max(10, ...ac.map(p=>Math.max(...p.coins)));
   hbars($("#avgCoinsChart"), ac.map(p=>({ label:p.name + (p.coins.length<2 ? " *" : ""), v:p.avgCoins, lo:Math.min(...p.coins), hi:Math.max(...p.coins), dim:p.coins.length<2,
     tip:`${p.name}\nAverage ${fmt1(p.avgCoins)} coins\nWorst ${Math.min(...p.coins)} · best ${Math.max(...p.coins)}\n${p.coins.length} complete game${p.coins.length===1?"":"s"}` })),
     { max:Math.ceil(cmax/10)*10, step:10, fmt:v=>fmt0(v), label:"Average coins per player, with each player's range" });
   $("#avgCoinsTable").innerHTML = ac.length ? `<table class="t"><thead><tr><th>Player</th><th class="r">Games</th><th class="r">Average</th><th class="r">Worst</th><th class="r">Best</th></tr></thead><tbody>${ac.map(p=>`<tr><td>${escHtml(p.name)}</td><td class="r">${p.coins.length}</td><td class="r"><b>${fmt1(p.avgCoins)}</b></td><td class="r">${Math.min(...p.coins)}</td><td class="r">${Math.max(...p.coins)}</td></tr>`).join("")}</tbody></table>` : "";
-  const ef = PLAYERS.filter(p=>p.cpt!=null).sort((a,b)=>b.cpt-a.cpt);
+  const ef = SP.filter(p=>p.cpt!=null).sort((a,b)=>b.cpt-a.cpt);
   const emax = Math.max(1, ...ef.map(p=>p.cpt));
   hbars($("#cptChart"), ef.map(p=>({ label:p.name + (p.turns.length<2 ? " *" : ""), v:p.cpt, dim:p.turns.length<2,
     tip:`${p.name}\n${p.cpt.toFixed(2)} coins per turn\n${p.cptC} coins in ${p.cptT} turns` })),
@@ -2267,9 +2449,9 @@ function renderSeats(){
 
 /* ---------- 10. faction matchmaker ---------- */
 function renderMatch(){
-  const el = $("#matchmaker"), regs = regularsOf(PLAYERS), F = groupStats(r=>r.faction);
+  const el = $("#matchmaker"), regs = regularsOf(SP), F = groupStats(r=>r.faction);
   const per = {};
-  GV.filter(v=>v.g.partial !== "unknownOrder").forEach(v=>v.humans.forEach(r=>{ if(!r.faction) return;
+  SV.filter(v=>v.g.partial !== "unknownOrder").forEach(v=>v.humans.forEach(r=>{ if(!r.faction) return;
     const s = (per[r.name] ??= {})[r.faction] ??= { f:r.faction, plays:0, wins:0, coins:[] }; s.plays++; if(r.won) s.wins++; if(v.complete && r.coins!=null) s.coins.push(r.coins); }));
   if(!regs.length){ el.innerHTML = `<p class="empty">Needs a rated game.</p>`; return; }
   const overallRate = f => F[f]?.games ? F[f].wins/F[f].games : -1;
@@ -2281,7 +2463,7 @@ function renderMatch(){
     const tried = new Set(mine.map(x=>x.f));
     const seen = FACTION_NAMES.filter(f=>!tried.has(f) && F[f]?.games >= FEW), pool = (seen.length ? seen : FACTION_NAMES.filter(f=>!tried.has(f) && (F[f]?.games || !FACTIONS[f].exp))).sort((a,b)=>overallRate(b)-overallRate(a) || a.localeCompare(b));
     const nx = pool[0];
-    return `<div class="mcard"><h4 class="serif">${seal(p.rank)}${escHtml(p.name)}</h4>
+    return `<div class="mcard"><h4 class="serif">${seal(p.rank)}${pn(p.name)}</h4>
       ${best ? line("Best", best.f, stat(best)) : `<div class="mline"><span class="k">Best</span><span class="v s3">No factions recorded</span></div>`}
       ${worst ? line("Toughest", worst.f, stat(worst)) : ""}
       ${nx ? line("Try next", nx, F[nx]?.games ? `Untried · wins ${pct(F[nx].wins, F[nx].games)} for the group` : "Untried · nobody has played it yet") : `<div class="mline"><span class="k">Try next</span><span class="v s3">Has played every faction!</span></div>`}
@@ -2291,17 +2473,18 @@ function renderMatch(){
 
 /* ---------- 11–12. head to head matrix + nemesis & prey ---------- */
 // H2H[a][b] = { w: a finished ahead of b, l: behind }, from rated games (as the ratings see them)
-const H2H = (()=>{
+function h2hOf(list){
   const R = {}, add = (a,b) => { ((R[a] ??= {})[b] ??= { w:0, l:0 }).w++; ((R[b] ??= {})[a] ??= { w:0, l:0 }).l++; };
-  GV.filter(v=>v.rated).forEach(v=>{
+  list.filter(v=>v.rated).forEach(v=>{
     const h = v.humans;
     if(v.g.partial === "winnerOnly"){ const w = h.find(r=>r.won); if(w) h.forEach(r=>{ if(r!==w) add(w.name, r.name); }); return; }
     for(let i=0;i<h.length;i++) for(let j=i+1;j<h.length;j++){ const a=h[i], b=h[j]; if(a.place!=null && b.place!=null && a.place!==b.place){ if(a.place<b.place) add(a.name,b.name); else add(b.name,a.name); } }
   });
   return R;
-})();
+}
+let H2H = h2hOf(GV);
 function renderH2H(){
-  const ps = regularsOf(PLAYERS).map(p=>p.name).filter(n=>H2H[n]).slice(0, 12), el = $("#h2h");
+  const ps = regularsOf(SP).map(p=>p.name).filter(n=>H2H[n]).slice(0, 12), el = $("#h2h");
   if(ps.length < 2){ el.innerHTML = `<p class="empty">Needs 2 players who have met in a rated game.</p>`; $("#h2hKey").innerHTML = $("#h2hTable").innerHTML = ""; return; }
   const cell = 44, lw = 84, th = 64, W = lw + ps.length*cell + 6, H = th + ps.length*cell + 4;
   let g = "";
@@ -2325,15 +2508,15 @@ function renderH2H(){
     const r = H2H[a]?.[b]; return r ? `<td class="c">${r.w}–${r.l}</td>` : `<td class="c none">·</td>`; }).join("")}</tr>`).join("")}</tbody></table>`;
 }
 function renderRivals(){
-  const el = $("#rivals"), regs = regularsOf(PLAYERS).filter(p=>H2H[p.name]);
+  const el = $("#rivals"), regs = regularsOf(SP).filter(p=>H2H[p.name]);
   if(!regs.length){ el.innerHTML = `<p class="empty">Needs 2 players who have met in a rated game.</p>`; return; }
   const elo = n => PLAYERS.find(p=>p.name===n)?.elo ?? 0;
   el.innerHTML = regs.map(p=>{
     const opp = Object.entries(H2H[p.name]), min = opp.some(([,r])=>r.w+r.l >= 2) ? 2 : 1;
     const best = key => opp.filter(([,r])=>r.w+r.l >= min && r[key] > 0).sort((x,y)=>y[1][key]-x[1][key] || y[1][key]/(y[1].w+y[1].l) - x[1][key]/(x[1].w+x[1].l) || elo(y[0])-elo(x[0]))[0];
     const nem = best("l"), prey = best("w");
-    const row = (ic, label, o, key) => `<div class="mline"><span class="ic" aria-hidden="true">${ic}</span><span class="v"><b>${label}: ${o ? escHtml(o[0]) : "none"}</b><br><span class="s3">${o ? (key==="l" ? `Finished ahead of ${escHtml(p.name)} ${o[1].l} of ${o[1].w+o[1].l} times` : `${escHtml(p.name)} finished ahead ${o[1].w} of ${o[1].w+o[1].l} times`) : (key==="l" ? "No one has their number yet" : "Hasn't finished ahead of anyone yet")}</span></span></div>`;
-    return `<div class="mcard"><h4 class="serif">${seal(p.rank)}${escHtml(p.name)}</h4>${row("⚔", "Nemesis", nem, "l")}${row("🎯", "Prey", prey, "w")}</div>`;
+    const row = (ic, label, o, key) => `<div class="mline"><span class="ic" aria-hidden="true">${ic}</span><span class="v"><b>${label}: ${o ? pn(o[0]) : "none"}</b><br><span class="s3">${o ? (key==="l" ? `Finished ahead of ${escHtml(p.name)} ${o[1].l} of ${o[1].w+o[1].l} times` : `${escHtml(p.name)} finished ahead ${o[1].w} of ${o[1].w+o[1].l} times`) : (key==="l" ? "No one has their number yet" : "Hasn't finished ahead of anyone yet")}</span></span></div>`;
+    return `<div class="mcard"><h4 class="serif">${seal(p.rank)}${pn(p.name)}</h4>${row("⚔", "Nemesis", nem, "l")}${row("🎯", "Prey", prey, "w")}</div>`;
   }).join("");
 }
 
@@ -2341,14 +2524,14 @@ function renderRivals(){
 function chronCard(v){
   const g = v.g, rows = [...v.rows].sort((a,b)=>(a.place ?? 99) - (b.place ?? 99) || a.seat - b.seat);
   const li = rows.map(r=>{ const d = deltaOf(v.n, r.name);
-    return `<li><span class="pl">${r.place ?? "–"}</span>${emblem(r.faction, 22)}<span class="nm"><b>${escHtml(r.name)}</b>${r.bot ? " 🤖" : ""}${r.won ? `<span class="stamp" title="Winner">WIN</span>` : ""}${r.name===v.ender ? `<span class="end" title="Placed the 6th star and ended the game">6★</span>` : ""}${r.faction ? ` <span class="fx">· ${escHtml(r.faction)}</span>` : ""}</span>`
+    return `<li><span class="pl">${r.place ?? "–"}</span>${emblem(r.faction, 22)}<span class="nm">${r.bot ? `<b>${escHtml(r.name)}</b> 🤖` : pn(r.name, `<b>${escHtml(r.name)}</b>`)}${r.won ? `<span class="stamp" title="Winner">WIN</span>` : ""}${r.name===v.ender ? `<span class="end" title="Placed the 6th star and ended the game">6★</span>` : ""}${r.faction ? ` <span class="fx">· ${escHtml(r.faction)}</span>` : ""}</span>`
       + `<span class="sc num">${r.coins ?? "?"}${r.turns ? `<small> · ${r.turns} t</small>` : ""}</span><span class="de ${d==null ? "" : d >= 0 ? "up" : "down"}">${d==null ? "" : fmtD(d)}</span></li>`; }).join("");
   const auto = g.partial==="winnerOnly" ? "Only the winner's coins were recorded." : g.partial==="unknownOrder" ? "The finishing order wasn't recorded, so this game isn't rated." : "";
   const note = g.note || auto;
   const chips = [gameBadges(v).replace(`<span class="chip">sample</span>`, "").trim(), g.round ? `<span class="chip">${g.round} rounds</span>` : ""].filter(Boolean).join(" ");
   return `<article class="cg" data-n="${v.n}"><div class="hd"><b class="serif">Game ${v.n}</b><span>${v.rows.length} player${v.rows.length===1?"":"s"}${g.date ? " · " + fmtDate(g.date) : ""}</span></div><ol aria-label="Players in finishing order">${li}</ol>
     <div class="ft">${note ? `<p class="gnote${g.partial ? " partial" : ""}">${escHtml(note)}${g.note && auto && g.note !== auto ? ` <span class="s3">(${auto})</span>` : ""}</p>` : ""}${chips ? `<div class="chips">${chips}</div>` : ""}
-    <div class="acts"><button type="button" data-copy="${v.n}">📋 Copy as text</button>${v.rows.some(r=>r.starLog) ? `<button type="button" data-tl="${v.n}">★ Star timeline</button>` : ""}</div></div></article>`;
+    <div class="acts"><button type="button" class="gdet" data-gsheet="${v.n}">Details ›</button><button type="button" data-copy="${v.n}">📋 Copy as text</button></div></div></article>`;
 }
 
 /* ---------- 14. field notes ---------- */
@@ -2360,9 +2543,453 @@ function renderNotes(){
     `<b>Ratings</b> start at ${fmt1(START)} and only use finishing order. Ties on coins use the tiebreak winner when it's recorded.`,
     wo || uo || au ? `<b>Partial records:</b> ${[wo && `${wo} game${wo===1?"":"s"} with only the winner (counts as the winner beating everyone)`, uo && `${uo} with an unknown finishing order (not rated)`, au && `${au} Automa game${au===1?"":"s"} (not rated)`].filter(Boolean).join("; ")}.` : "",
     SAMPLE ? `<b>Sample data:</b> these are fictional games so every chart has something to show. Press <b>Start fresh</b> in the banner, or connect the group's sheet, to use real ones.` : "",
+    `<b>Filters</b> (the row at the top) narrow every section from Medals down. The Iron Council, Leaderboard, Rise and Fall and Renown Track always use every game, because a rating only makes sense over the whole history.`,
+    `<b>Profiles:</b> tap any underlined name for that player's games, factions, coins, stars, rivals and rating history.`,
     `With this few games, these numbers are for bragging rights, not proof.`,
   ].filter(Boolean);
   $("#fieldNotes").innerHTML = L.map(t=>`<li>${t}</li>`).join("");
+}
+
+/* ---------- tappable names, and each player's own color (the Rise and Fall's; never their rank) ---------- */
+const pn = (name, inner) => `<button type="button" class="pn" data-prof="${escHtml(name)}" aria-label="${escHtml(name)}: open profile">${inner ?? escHtml(name)}</button>`;
+const colorOf = n => SERIES.find(s=>s.name===n)?.cv || "var(--ink-2)";
+const ALLTIME = new Map(PLAYERS.map(p=>[p.name, p]));
+const plural = (n, w, ws=w+"s") => `${n} ${n===1 ? w : ws}`;
+
+/* ---------- filters: one row at the top; they scope every .fl section. Ratings (.at sections) stay all-time ---------- */
+const FILT0 = { period:"all", size:"any", setup:"any", player:"", automa:true }, FILT = { ...FILT0 };
+let SV = GV, SP = PLAYERS;
+const isoDaysAgo = d => { const t = new Date(); t.setDate(t.getDate() - d); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
+function filterOptions(){
+  const period = [["all","All games"]], years = [...new Set(GV.map(v=>(v.date||"").slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  [5,10,20].forEach(k=>{ if(GV.length > k) period.push(["last"+k, `Last ${k} games`]); });
+  const d90 = isoDaysAgo(90);
+  if(GV.some(v=>v.date >= d90) && GV.some(v=>v.date && v.date < d90)) period.push(["d90","Last 3 months"]);
+  if(years.length > 1) years.forEach(y=>period.push(["y"+y, `Only ${y}`]));
+  const sizes = [...new Set(GV.map(v=>v.rows.length))].sort((a,b)=>a-b);
+  const size = [["any","Any table size"], ...sizes.map(n=>[String(n), `${n} players`])];
+  const used = EXPANSIONS.filter(e=>GV.some(v=>v.g.exp.includes(e.code)));
+  const setup = [["any","Any setup"], ...(used.length && GV.some(v=>!v.g.exp.length) ? [["base","Base game only"]] : []), ...used.map(e=>["x"+e.code, `With ${e.name}`])];
+  const count = {}; GV.forEach(v=>v.humans.forEach(r=>count[r.name] = (count[r.name]||0) + 1));
+  const player = [["","Anyone"], ...Object.keys(count).sort((a,b)=>count[b]-count[a] || a.localeCompare(b)).map(n=>[n, `With ${n}`])];
+  return { period, size, setup, player };
+}
+function fmatch(v){
+  if(!FILT.automa && v.g.automa) return false;
+  if(FILT.size !== "any" && String(v.rows.length) !== FILT.size) return false;
+  if(FILT.setup === "base" && v.g.exp.length) return false;
+  if(FILT.setup[0] === "x" && !v.g.exp.includes(FILT.setup.slice(1))) return false;
+  if(FILT.player && !v.humans.some(r=>r.name===FILT.player)) return false;
+  if(FILT.period === "d90" && !(v.date >= isoDaysAgo(90))) return false;
+  if(FILT.period[0] === "y" && !(v.date||"").startsWith(FILT.period.slice(1))) return false;
+  return true;
+}
+const filterOn = () => Object.keys(FILT0).some(k=>FILT[k] !== FILT0[k]);
+function filterWords(){
+  const o = filterOptions(), lab = (k) => o[k].find(x=>x[0]===FILT[k])?.[1];
+  return [FILT.period!=="all" && lab("period"), FILT.size!=="any" && lab("size"), FILT.setup!=="any" && lab("setup"), FILT.player && lab("player"), !FILT.automa && "No Automa games"].filter(Boolean);
+}
+function applyFilter(){
+  let list = GV.filter(fmatch);
+  const m = /^last(\d+)$/.exec(FILT.period); if(m) list = list.slice(-m[1]);
+  SV = list;
+  // the filtered standings feed counts, coins and turns; titles (ranks) stay the all-time ones
+  SP = SV.length === GV.length ? PLAYERS : standings(SV).map(p=>({ ...p, rank: ALLTIME.get(p.name)?.rank || p.rank }));
+  H2H = h2hOf(SV);
+  const on = filterOn(), words = filterWords();
+  $("#statsFilter").classList.toggle("on", on);
+  ["period","size","setup","player"].forEach(k=>{ const el = $("#f"+k[0].toUpperCase()+k.slice(1)); el.value = FILT[k]; el.classList.toggle("on", FILT[k] !== FILT0[k]); });
+  $("#fAutoma").checked = FILT.automa;
+  $("#fSum").textContent = on ? `${SV.length} of ${plural(GV.length, "game")} · ${words.join(" · ")}` : `all ${plural(GV.length, "game")}`;
+  $("#fStatus").innerHTML = on
+    ? `<span><b>Showing ${SV.length} of ${plural(GV.length, "game")}</b> · ${escHtml(words.join(" · "))}</span><button type="button" class="ghost" data-fclear>✕ Clear filters</button><span class="s3">The Iron Council, Leaderboard, Rise and Fall and Renown Track always count every game.</span>`
+    : `<span>Showing all ${plural(GV.length, "game")}.</span><span class="s3">Filters narrow everything from Medals down. Ratings always count every game.</span>`;
+  $$("section.ss.fl").forEach(s=>{
+    let chip = $("button.fon", s);
+    if(!chip){ chip = document.createElement("button"); chip.type = "button"; chip.className = "fon"; chip.dataset.fjump = ""; $("h2", s).after(chip); }
+    chip.hidden = !on || !SV.length; s.hidden = on && !SV.length;
+    chip.innerHTML = `<span>⚲ <b>Filtered:</b> ${SV.length} of ${plural(GV.length, "game")} · ${escHtml(words.join(" · "))}</span><u>Change</u>`;
+  });
+  $$("section.ss.at").forEach(s=>{
+    let p = $("p.aton", s);
+    if(!p){ p = document.createElement("p"); p.className = "aton s3"; p.textContent = "All-time: ratings use every game, whatever the filters say."; $("h2", s).after(p); }
+    p.hidden = !on;
+  });
+  $("#fNone").hidden = !!SV.length;
+  if(SV.length) renderFiltered();
+}
+function renderFiltered(){
+  renderAwards(); renderDemerits(); renderRecords(); renderBars(); renderFactionMat(); renderSeats(); renderEnding(); renderPace(); renderCoins(); renderTimeline();
+  renderShape(); renderMatch(); renderH2H(); renderRivals(); chLimit = 12; renderGameList();
+}
+function setFilter(k, val){ FILT[k] = val; applyFilter(); }
+function clearFilters(){ Object.assign(FILT, FILT0); applyFilter(); }
+function setupFilters(){
+  const o = filterOptions(), box = $("#statsFilter");
+  ["period","size","setup","player"].forEach(k=>{
+    const el = $("#f"+k[0].toUpperCase()+k.slice(1));
+    el.innerHTML = o[k].map(([v,l])=>`<option value="${escHtml(v)}">${escHtml(l)}</option>`).join("");
+    el.closest("label").hidden = o[k].length < 2;
+    el.onchange = () => setFilter(k, el.value);
+  });
+  $("#fAutomaWrap").hidden = !GV.some(v=>v.g.automa);
+  $("#fAutoma").onchange = e => setFilter("automa", e.target.checked);
+  // with 1 or 2 games there's nothing to narrow down; phones start with the row folded away
+  box.hidden = GV.length < 3;
+  box.open = innerWidth > 700;
+  applyFilter();
+}
+document.addEventListener("click", e=>{
+  if(e.target.closest("[data-fclear]")){ clearFilters(); if(e.target.closest(".sheet")) sheetRender(); return; }
+  if(e.target.closest("[data-fjump]")){ const f = $("#statsFilter"); f.open = true; f.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block:"center" }); setTimeout(()=>$("select:not([hidden])", f)?.focus({ preventScroll:true }), 400); }
+});
+
+/* ---------- Hall of Records ---------- */
+// streaks of wins per player over games where the result is known (Automa games left out, as in the awards)
+function winStreaks(list){
+  const S = {};
+  list.filter(v=>!v.g.automa && v.g.partial !== "unknownOrder").forEach(v=>v.humans.forEach(r=>{
+    const s = S[r.name] ??= { name:r.name, cur:0, best:0, from:null, to:null, curFrom:null, last:null };
+    if(r.won){ if(!s.cur) s.curFrom = v.n; s.cur++; if(s.cur > s.best){ s.best = s.cur; s.from = s.curFrom; s.to = v.n; } }
+    else s.cur = 0;
+    s.last = r.won;
+  }));
+  return S;
+}
+function renderRecords(){
+  const gv = SV.filter(v=>!v.g.automa), R = [];
+  const rows = gv.flatMap(v=>v.humans.filter(r=>r.coins!=null).map(r=>({ v, r })));
+  const doneRows = rows.filter(x=>x.v.complete);
+  const rec = (title, icon, p, fn, why) => R.push(p ? { title, icon, ...fn(p) } : { title, icon, none: why });
+  const ties = p => p.items.length > 1 ? [...new Set(p.items.map(x=>(x.v || x).n))] : null;
+  rec("Highest score", "👑", pick(rows, x=>x.r.coins), p=>({ val:`${p.value} <small>coins</small>`, who:p.items.map(x=>x.r.name), det:escHtml(fm(p.items[0].r)), v:p.items[0].v, tied:ties(p) }), "Needs a game with coins");
+  const mg = gv.filter(v=>v.complete && v.rows.filter(r=>r.coins!=null).length >= 2).map(v=>{
+    const c = v.rows.filter(r=>r.coins!=null).sort((a,b)=>(a.place??99)-(b.place??99) || b.coins-a.coins); return { v, w:c[0], s:c[1], m:c[0].coins - c[1].coins }; });
+  rec("Biggest win", "🏔", pick(mg, x=>x.m), p=>{ const x = p.items[0]; return { val:`+${p.value} <small>coins</small>`, who:p.items.map(x=>x.w.name), det:`${x.w.coins} to ${escHtml(x.s.name)}'s ${x.s.coins}`, v:x.v, tied:ties(p) }; }, "Needs a complete game");
+  rec("Closest finish", "🤏", mg.length >= 2 ? pick(mg, x=>x.m, "min") : null, p=>{ const x = p.items[0]; return { val: p.value === 0 ? "Tie <small>on coins</small>" : `+${p.value} <small>${p.value === 1 ? "coin" : "coins"}</small>`, who:p.items.map(x=>x.w.name), det:`${x.w.coins} to ${escHtml(x.s.name)}'s ${x.s.coins}${p.value === 0 ? " · won the tiebreak" : ""}`, v:x.v, tied:ties(p) }; }, "Needs 2 complete games");
+  const rd = gv.filter(v=>v.g.round);
+  rec("Fastest game", "⏱", pick(rd, v=>v.g.round, "min"), p=>{ const v = p.items[0]; return { val:`${v.g.round} <small>rounds</small>`, who:v.winner ? [v.winner.name] : [], det:`${v.winner ? "won it" : ""} · ${v.rows.length} players`, v, tied:ties(p) }; }, "Needs a game with its final round");
+  rec("Longest game", "🐢", rd.length >= 2 ? pick(rd, v=>v.g.round) : null, p=>{ const v = p.items[0]; return { val:`${v.g.round} <small>rounds</small>`, who:v.winner ? [v.winner.name] : [], det:`${v.winner ? "won it" : ""} · ${v.rows.length} players`, v, tied:ties(p) }; }, "Needs 2 games with a final round");
+  rec("Best coins per turn", "⚙", pick(doneRows.filter(x=>x.r.cpt!=null), x=>Math.round(x.r.cpt*100)/100), p=>{ const x = p.items[0]; return { val:`${x.r.cpt.toFixed(2)} <small>coins/turn</small>`, who:p.items.map(x=>x.r.name), det:`${x.r.coins} coins in ${x.r.turns} turns · ${escHtml(x.r.faction||"")}`, v:x.v, tied:ties(p) }; }, "Needs a game with coins and turns");
+  const lost = doneRows.filter(x=>!x.r.won && x.r.place!=null);
+  const ms = pick(lost.filter(x=>x.r.stars), x=>x.r.stars);
+  rec("Most stars in defeat", "💔", ms, p=>{ const x = p.items.sort((a,b)=>b.r.coins-a.r.coins)[0]; return { val:`${x.r.stars}★ <small>and lost</small>`, who:[...new Set(p.items.map(x=>x.r.name))], det:`${x.r.coins} coins, ${ordinal(x.r.place)} place`, v:x.v, tied:ties(p) }; }, "Nobody has lost yet");
+  rec("Highest losing score", "🥈", pick(lost, x=>x.r.coins), p=>{ const x = p.items[0]; return { val:`${x.r.coins} <small>coins</small>`, who:p.items.map(x=>x.r.name), det:`${ordinal(x.r.place)} place behind ${escHtml(x.v.winner?.name || "?")}'s ${x.v.winner?.coins ?? "?"}`, v:x.v, tied:ties(p) }; }, "Nobody has lost yet");
+  const st = Object.values(winStreaks(SV)), sk = pick(st.filter(s=>s.best >= 2), s=>s.best);
+  rec("Longest win streak", "🔥", sk, p=>{ const s = p.items[0]; return { val:`${s.best} <small>wins in a row</small>`, who:p.items.map(s=>s.name), det: p.items.length > 1 ? `Tied · ${p.items.map(s=>`games ${s.from}–${s.to}`).join(" and ")}` : `games ${s.from}–${s.to}${s.cur === s.best ? " · still going" : ""}` }; }, "Nobody has won 2 in a row yet");
+  const todo = R.filter(r=>r.none);
+  $("#records").innerHTML = R.filter(r=>!r.none).map(r=>{
+    if(r.tied){ const t = [...r.tied].sort((x,y)=>x-y); r.det = `Tied · game${t.length === 1 ? "" : "s"} ${t.slice(0, 4).join(", ")}${t.length > 4 ? "…" : ""}`; }
+    const who = [...new Set(r.who)], more = who.length > 3 ? ` <span class="s3">+${who.length-3} more</span>` : "";
+    return `<div class="rec"><div class="rk"><span aria-hidden="true">${r.icon}</span> ${r.title}</div><div class="rv">${r.val}</div>${who.length ? `<div class="rw">${who.slice(0,3).map(n=>pn(n)).join("")}${more}</div>` : ""}<div class="rd s3">${r.det.replace(/^ · /, "")}</div>`
+      + (r.v ? `<button type="button" class="rg" data-gsheet="${r.v.n}">Game ${r.v.n}${r.v.date ? ` · ${fmtShort(r.v.date)}` : ""} ›</button>` : "") + `</div>`;
+  }).join("") + (todo.length ? `<p class="rtodo s3"><b>Still to be set:</b> ${todo.map(r=>`${r.title.toLowerCase()} (${r.none.charAt(0).toLowerCase() + r.none.slice(1)})`).join("; ")}.</p>` : "");
+}
+
+/* ---------- The Shape of Play: distributions ---------- */
+// vertical bars, one bin per category on the x axis; parts stack from the baseline with a 2px gap
+function vbars(box, bins, { label, xlab="", minLabelGap=26 }){
+  const W = chartW(box), m = { t:20, r:8, b:38, l:32 }, H = 210, n = bins.length;
+  const tot = b => b.parts.reduce((s,p)=>s+p.v, 0), max = Math.max(1, ...bins.map(tot));
+  const step = max <= 5 ? 1 : max <= 10 ? 2 : max <= 25 ? 5 : max <= 50 ? 10 : 20, ymax = Math.ceil(max/step)*step;
+  const bw = (W-m.l-m.r)/n, barW = Math.max(4, Math.min(40, bw - 4)), Y = v => m.t + (ymax - v) * (H-m.t-m.b) / ymax;
+  let g = "";
+  for(let v=0; v<=ymax; v+=step) g += `<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  const every = Math.max(1, Math.ceil(minLabelGap / bw)), best = Math.max(...bins.map(tot));
+  bins.forEach((b,i)=>{
+    const cx = m.l + bw*i + bw/2, x = cx - barW/2; let y = Y(0);
+    const parts = b.parts.filter(p=>p.v > 0);
+    parts.forEach((p,j)=>{
+      const h = Y(0) - Y(p.v), top = j === parts.length-1, hh = Math.max(1, h - (top ? 0 : 2));
+      y -= h;
+      g += top && hh > 5 && barW > 8 ? `<path class="${p.cls}" d="M${x} ${y+hh} v${-(hh-4)} a4 4 0 0 1 4 -4 h${barW-8} a4 4 0 0 1 4 4 v${hh-4}z"/>` : `<rect class="${p.cls}" x="${x}" y="${y + (top ? 0 : 2)}" width="${barW}" height="${hh}"/>`;
+    });
+    if(tot(b) === best && best > 0 && bins.filter(x=>tot(x) === best).length === 1) g += `<text class="lab num" x="${cx}" y="${Y(best)-6}" text-anchor="middle">${best}</text>`;
+    if(i % every === 0 || i === n-1) g += `<text class="tk" x="${cx}" y="${H-m.b+16}" text-anchor="middle">${escHtml(b.x)}</text>`;
+    g += `<rect class="hit2" x="${m.l + bw*i}" y="${m.t}" width="${bw}" height="${H-m.t-m.b}" ${tipAttr(b.tip)}/>`;
+  });
+  if(xlab) g += `<text class="tk" x="${(W+m.l)/2}" y="${H-4}" text-anchor="middle">${escHtml(xlab)}</text>`;
+  box.innerHTML = svgEl(W, H, g, label);
+}
+function renderShape(){
+  const hum = SV.flatMap(v=>v.humans.map(r=>({ v, r })));
+  // 1. star categories, in the fixed category order
+  const withCats = hum.filter(x=>Array.isArray(x.r.cats) && x.r.stars!=null);
+  const cbox = $("#catDist");
+  if(!withCats.length){ cbox.innerHTML = `<p class="empty">Record the star categories (the ⏱ live counter does it for you) to see this.</p>`; $("#catDistTable").innerHTML = ""; }
+  else{
+    const C = CATS.map(c=>{ const got = withCats.filter(x=>x.r.cats.includes(c.key)); return { c, n:got.length, all:withCats.reduce((s,x)=>s + x.r.cats.filter(k=>k===c.key).length, 0) }; });
+    hbars(cbox, C.map(o=>({ label:o.c.label, v:o.n/withCats.length*100, tip:`${o.c.label}\nEarned by ${o.n} of ${withCats.length} players (${pct(o.n, withCats.length)})${o.c.key==="combat" ? `\n${o.all} combat stars in all` : ""}` })),
+      { max:100, step:25, fmt:v=>Math.round(v)+"%", label:"Share of players who earned each star category" });
+    $("#catDistTable").innerHTML = `<table class="t"><thead><tr><th>Category</th><th class="r">Players</th><th class="r">Share</th><th class="r">Stars</th></tr></thead><tbody>${C.map(o=>`<tr><td>${o.c.icon} ${o.c.label}</td><td class="r num">${o.n}</td><td class="r num">${pct(o.n, withCats.length)}</td><td class="r num">${o.all}</td></tr>`).join("")}</tbody></table><p class="note">${plural(withCats.length, "player result")} with star categories recorded.</p>`;
+  }
+  // 2. game length
+  const rd = SV.filter(v=>v.g.round).map(v=>v.g.round), lbox = $("#lenDist");
+  if(rd.length < 2){ lbox.innerHTML = `<p class="empty">${rd.length ? `Only one game has its final round so far (${rd[0]} rounds).` : "Record each game's final round to see this."}</p>`; $("#lenDistTable").innerHTML = ""; }
+  else{
+    const lo = Math.min(...rd), hi = Math.max(...rd), bins = [];
+    for(let r=lo; r<=hi; r++){ const k = rd.filter(x=>x===r).length; bins.push({ x:String(r), parts:[{ v:k, cls:"bar1" }], tip:`${r} rounds\n${plural(k, "game")}` }); }
+    vbars(lbox, bins, { label:"Number of games by final round", xlab:"final round" });
+    const med = [...rd].sort((a,b)=>a-b)[Math.floor((rd.length-1)/2)];
+    $("#lenDistTable").innerHTML = `<table class="t"><thead><tr><th>Final round</th><th class="r">Games</th></tr></thead><tbody>${bins.filter(b=>b.parts[0].v).map(b=>`<tr><td>${b.x}</td><td class="r num">${b.parts[0].v}</td></tr>`).join("")}</tbody></table><p class="note">Typical game: ${med} rounds (median) · average ${fmt1(mean(rd))}.</p>`;
+  }
+  // 3. final coins, winners highlighted
+  const sc = hum.filter(x=>x.v.complete && x.r.coins!=null), sbox = $("#scoreDist");
+  if(sc.length < 3){ sbox.innerHTML = `<p class="empty">Needs a few complete games.</p>`; $("#scoreDistLegend").innerHTML = $("#scoreDistTable").innerHTML = $("#scoreDistNote").innerHTML = ""; }
+  else{
+    const lo = Math.floor(Math.min(...sc.map(x=>x.r.coins))/10)*10, hi = Math.floor(Math.max(...sc.map(x=>x.r.coins))/10)*10, bins = [];
+    for(let b=lo; b<=hi; b+=10){
+      const inb = sc.filter(x=>x.r.coins >= b && x.r.coins < b+10), w = inb.filter(x=>x.r.won).length;
+      bins.push({ x:`${b}`, parts:[{ v:w, cls:"bar1" }, { v:inb.length - w, cls:"bar2" }], tip:`${b}–${b+9} coins\n${plural(inb.length, "player")}${w ? ` · ${plural(w, "winner")}` : ""}`, w, n:inb.length });
+    }
+    vbars(sbox, bins, { label:"Final coins of every player, winners highlighted", xlab:"final coins (band starts at)" });
+    $("#scoreDistLegend").innerHTML = `<span><i style="background:var(--s1)"></i>Winners</span><span><i style="background:color-mix(in srgb,var(--ink-3) 55%,transparent)"></i>Everyone else</span>`;
+    const mg = SV.filter(v=>v.complete && !v.g.automa).map(v=>{ const c = v.rows.filter(r=>r.coins!=null).sort((a,b)=>(a.place??99)-(b.place??99) || b.coins-a.coins); return c.length >= 2 ? { m:c[0].coins - c[1].coins, s:c[0].coins - c.at(-1).coins } : null; }).filter(Boolean);
+    const med = a => { const s = [...a].sort((x,y)=>x-y); return s.length ? s[Math.floor((s.length-1)/2)] : null; };
+    $("#scoreDistNote").innerHTML = mg.length ? `Typical winning margin: <b>${plural(med(mg.map(x=>x.m)), "coin")}</b> (median). Typical gap from first to last: <b>${med(mg.map(x=>x.s))}</b>. Winners average <b>${fmt0(mean(sc.filter(x=>x.r.won).map(x=>x.r.coins)))}</b> coins.` : "";
+    $("#scoreDistTable").innerHTML = `<table class="t"><thead><tr><th>Coins</th><th class="r">Players</th><th class="r">Winners</th></tr></thead><tbody>${bins.filter(b=>b.n).map(b=>`<tr><td>${b.x}–${+b.x+9}</td><td class="r num">${b.n}</td><td class="r num">${b.w}</td></tr>`).join("")}</tbody></table>`;
+  }
+  // 4. faction × table size
+  const sizes = [...new Set(SV.map(v=>v.rows.length))].filter(n=>n >= 2).sort((a,b)=>a-b), grid = $("#sizeGrid");
+  const S = {}; SV.filter(v=>v.g.partial !== "unknownOrder" && v.rows.length >= 2).forEach(v=>v.humans.forEach(r=>{ if(!r.faction) return; const s = S[r.faction+"|"+v.rows.length] ??= { games:0, wins:0 }; s.games++; if(r.won) s.wins++; }));
+  const fl = FACTION_NAMES.filter(f=>sizes.some(n=>S[f+"|"+n]));
+  if(!fl.length || !sizes.length){ grid.innerHTML = `<p class="muted">No games with 2 or more players yet.</p>`; return; }
+  grid.innerHTML = `<table class="t grid-mx"><thead><tr><th></th>${sizes.map(n=>`<th class="r" title="${n}-player tables">${n}p<br><span>${Math.round(100/n)}%</span></th>`).join("")}</tr></thead><tbody>`
+    + fl.map(f=>`<tr><td><span class="who">${emblem(f,20)}${f}</span></td>${sizes.map(n=>{
+      const s = S[f+"|"+n]; if(!s) return `<td class="c none">·</td>`;
+      const tip = tipAttr(`${f} at ${n}-player tables\n${plural(s.wins, "win")} in ${plural(s.games, "game")} (${pct(s.wins, s.games)})\nBy chance: about ${Math.round(100/n)}%`);
+      if(s.games < 2) return `<td class="c few" ${tip}>${s.wins}/${s.games}</td>`;
+      return `<td class="c" ${tip} style="background:color-mix(in srgb, var(--s1) ${Math.round(12 + 50*s.wins/s.games)}%, transparent)">${s.wins}/${s.games}</td>`;
+    }).join("")}</tr>`).join("") + `</tbody></table><p class="note">Columns are table sizes (2p = two players). The % under each is what a faction would win if everyone were equal: 1 game in the number of players.</p>`;
+}
+
+/* ---------- chronicle: search and "show more" ---------- */
+function setupChronicle(){
+  const q = $("#chQuery"); let t;
+  q.oninput = () => { clearTimeout(t); t = setTimeout(()=>{ chLimit = 12; renderGameList(); }, 150); };
+  $("#chMore").onclick = () => { chLimit += 12; renderGameList(); };
+}
+
+/* ---------- sheets: a player's profile and one game's full result ----------
+   One sheet at a time with a stack (profile → game → profile…). Each step is a history entry, so the
+   phone's back button steps back. #player/<name> and #game/<n> links open them directly. */
+const SH = { stack:[], el:null, ret:null };
+const sheetW = () => Math.min(innerWidth, 720) - 34;
+function openSheet(kind, arg, replace=false){
+  if(kind === "player" && !GV.some(v=>v.humans.some(r=>r.name===arg))) return;
+  if(kind === "game" && !GV[arg-1]) return;
+  const top = SH.stack.at(-1);
+  if(top && top.kind === kind && top.arg === arg) return;
+  if(!SH.el){
+    SH.ret = document.activeElement;
+    SH.el = document.createElement("div"); SH.el.className = "shbg";
+    SH.el.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" tabindex="-1"><div class="shtop"><button type="button" class="shback" hidden>‹ Back</button><span class="grab"></span><button type="button" class="iconbtn" data-shx aria-label="Close">✕</button></div><div class="shbody"></div></div>`;
+    document.body.appendChild(SH.el); document.documentElement.classList.add("sheet-open");
+    SH.el.addEventListener("click", e=>{ if(e.target === SH.el || e.target.closest("[data-shx]")) closeSheet(); else if(e.target.closest(".shback")) history.back(); });
+    SH.el.addEventListener("keydown", e=>{ if(e.key === "Escape"){ e.stopPropagation(); closeSheet(); } });
+  }
+  if(replace && SH.stack.length){ SH.stack[SH.stack.length-1] = { kind, arg }; history.replaceState({ sySheet:SH.stack.length }, ""); }
+  else { SH.stack.push({ kind, arg }); history.pushState({ sySheet:SH.stack.length }, ""); }
+  sheetRender();
+}
+function sheetRender(){
+  if(!SH.el || !SH.stack.length) return;
+  const { kind, arg } = SH.stack.at(-1), sheet = $(".sheet", SH.el);
+  $(".shbody", SH.el).innerHTML = kind === "player" ? profileHtml(arg) : gameHtml(GV[arg-1]);
+  $(".grab", SH.el).textContent = kind === "player" ? "Player profile" : `Game ${arg}`;
+  sheet.setAttribute("aria-label", kind === "player" ? `${arg}: player profile` : `Game ${arg}`);
+  const back = $(".shback", SH.el); back.hidden = SH.stack.length < 2;
+  if(SH.stack.length > 1){ const p = SH.stack.at(-2); back.textContent = `‹ ${p.kind === "player" ? short(p.arg, 12) : "Game " + p.arg}`; }
+  sheet.scrollTop = 0; sheet.focus({ preventScroll:true });
+}
+function closeSheet(){ if(SH.stack.length) history.go(-SH.stack.length); }
+function sheetTeardown(){
+  SH.stack = []; SH.el?.remove(); SH.el = null; document.documentElement.classList.remove("sheet-open");
+  if(SH.ret?.isConnected) SH.ret.focus({ preventScroll:true }); SH.ret = null;
+}
+addEventListener("popstate", e=>{
+  const d = e.state?.sySheet || 0;
+  if(d >= SH.stack.length) return;
+  SH.stack.length = d;
+  if(!d) sheetTeardown(); else sheetRender();
+});
+// keep keyboard focus inside the open sheet
+document.addEventListener("focusin", e=>{ if(SH.el && !SH.el.contains(e.target) && !e.target.closest?.(".lightbox")) $(".sheet", SH.el)?.focus({ preventScroll:true }); });
+document.addEventListener("click", e=>{
+  const p = e.target.closest("[data-prof]"); if(p){ e.preventDefault(); openSheet("player", p.dataset.prof); return; }
+  const g = e.target.closest("[data-gsheet]"); if(g){ e.preventDefault(); openSheet("game", +g.dataset.gsheet, !!e.target.closest("[data-gnav]")); return; }
+  if(e.target.closest("[data-pfilter]")){ const n = e.target.closest("[data-pfilter]").dataset.pfilter; closeSheet(); setFilter("player", n); $("#statsFilter").open = true; setTimeout(()=>$("#statsFilter").scrollIntoView({ block:"start" }), 250); }
+  if(e.target.closest("[data-plink]")){ const b = e.target.closest("[data-plink]"); copyText(location.origin + location.pathname + "#" + b.dataset.plink, "Link copied"); }
+});
+function deepLink(){
+  const m = /^#(player|game)\/(.+)$/.exec(location.hash); if(!m) return;
+  let arg; try{ arg = decodeURIComponent(m[2]); }catch(e){ arg = m[2]; }
+  history.replaceState(null, "", "#stats");
+  if(!GV.length || document.body.dataset.screen === "record" && inProgress()) return;
+  openSheet(m[1], m[1] === "game" ? +arg : canon(arg));
+}
+addEventListener("hashchange", deepLink);
+setTimeout(deepLink, 0);
+
+/* the small charts the sheets use */
+// two bars per row: this player (their color) against the group average (neutral grey)
+function pairBars(items, { W, aName, aColor, bName="Group average", fmt=fmt1, label }){
+  const lw = W < 420 ? 86 : 104, vw = 44, bar = 11, rh = 38, H = items.length*rh + 4;
+  const max = Math.max(1e-9, ...items.flatMap(it=>[it.a ?? 0, it.b ?? 0])), X = v => lw + v * (W - lw - vw) / max;
+  let g = "";
+  items.forEach((it,i)=>{
+    const y = 4 + i*rh + 3;
+    g += `<text class="lab" x="${lw-8}" y="${y+bar+5}" text-anchor="end">${escHtml(it.label)}</text>`;
+    [[it.a, `fill:${aColor}`, y], [it.b, "", y+bar+2]].forEach(([v, st, yy], k)=>{
+      if(v == null) return;
+      const w = Math.max(1, X(v) - lw);
+      g += `<path ${k ? `class="bar2"` : `style="${st}"`} d="${w > 5 ? `M${lw} ${yy} h${w-4} a4 4 0 0 1 4 4 v${bar-8} a4 4 0 0 1 -4 4 h${-(w-4)}z` : `M${lw} ${yy} h${w} v${bar} h${-w}z`}"/>`;
+      g += `<text class="tk num" x="${lw + w + 5}" y="${yy+bar-1}">${fmt(v)}</text>`;
+    });
+    g += `<rect class="hit2" x="0" y="${4+i*rh}" width="${W}" height="${rh}" ${tipAttr(`${it.label}\n${aName}: ${it.a == null ? "–" : fmt(it.a)}\n${bName}: ${it.b == null ? "–" : fmt(it.b)}`)}/>`;
+  });
+  return svgEl(W, H, g, label);
+}
+// a player's rating after each game they were rated in (all-time; one series in their color)
+function ratingSvg(name, W){
+  const first = firstRated(name); if(first <= 0) return "";
+  const pts = [[first-1, START]]; for(let k=first; k<=GV.length; k++) if(deltaOf(k, name)!=null) pts.push([k, ratingAt(name, k)]);
+  const H = 190, m = { t:12, r:56, b:28, l:34 }, k0 = first-1, k1 = Math.max(k0+1, pts.at(-1)[0]);
+  const X = k => m.l + (k-k0) * (W-m.l-m.r) / (k1-k0);
+  const vals = pts.map(p=>p[1]), lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1), step = niceStep(hi-lo);
+  const y0 = Math.floor(lo/step)*step, y1 = Math.ceil(hi/step)*step, Y = v => m.t + (y1 - v) * (H-m.t-m.b) / (y1-y0), c = colorOf(name);
+  let g = "";
+  for(let v=y0; v<=y1; v+=step) g += `<line class="ax" x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}"/><text class="tk" x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`;
+  // the rank thresholds, labelled at the right edge
+  [["Captain",17],["Foreman",14],["Mechanic",11]].forEach(([l,v])=>{ if(v > y0 && v < y1) g += `<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--brass)" stroke-opacity=".45"/><text class="tk" x="${m.l+4}" y="${Y(v)-3}" font-size="10.5">${l} ${v}</text>`; });
+  const every = Math.max(1, Math.ceil(34 / ((W-m.l-m.r)/Math.max(1,k1-k0))));
+  for(let k=k0; k<=k1; k++) if(k===k0 || k===k1 || (k-k0) % every === 0) g += `<text class="tk" x="${X(k)}" y="${H-8}" text-anchor="middle">${k===0 ? "Start" : "G"+k}</text>`;
+  g += `<path d="${pts.map(([k,v],i)=>`${i?"L":"M"}${X(k).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ")}" style="fill:none;stroke:${c}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  pts.forEach(([k,v],i)=>{
+    const r = GV[k-1]?.rows.find(x=>x.name===name), d = deltaOf(k, name);
+    g += `<circle cx="${X(k)}" cy="${Y(v)}" r="${i===pts.length-1 ? 5 : 3.5}" style="fill:${c};stroke:var(--bg)" stroke-width="2"/>`;
+    g += `<circle cx="${X(k)}" cy="${Y(v)}" r="13" fill="transparent" ${tipAttr(i===0 ? `Before game ${first}\nStarting rating ${fmt1(START)}` : `Game ${k}${GV[k-1].date ? " · " + fmtShort(GV[k-1].date) : ""}\nRating ${fmt1(v)} (${fmtD(d)})${r?.place ? `\nFinished ${ordinal(r.place)} of ${GV[k-1].rows.length}` : ""}`)}/>`;
+  });
+  const [lk, lv] = pts.at(-1);
+  g += `<text class="lab num" x="${X(lk)+8}" y="${Y(lv)+4}" font-weight="700">${fmt1(lv)}</text>`;
+  return svgEl(W, H, g, `${name}'s rating after each game`);
+}
+// coins by source per player, stacked, for one game
+function coinStackSvg(rows, W){
+  const lw = W < 420 ? 74 : 90, vw = 36, bar = 18, rh = 30, H = rows.length*rh + 4;
+  const max = Math.max(1, ...rows.map(r=>r.coins)), sc = (W - lw - vw) / max;
+  let g = "";
+  rows.forEach((r,i)=>{
+    const y = 4 + i*rh + (rh-bar)/2; let x = lw;
+    g += `<text class="lab" x="${lw-8}" y="${y+bar/2+4}" text-anchor="end">${escHtml(short(r.name, 10))}</text>`;
+    const parts = COIN_PARTS.filter(([k])=>(r.coinsFrom[k]||0) > 0);
+    parts.forEach(([k,label,cv], j)=>{
+      const full = r.coinsFrom[k]*sc, w = Math.max(1, full - (j<parts.length-1 ? 2 : 0)), last = j===parts.length-1;
+      const tip = tipAttr(`${r.name} · ${label}\n${r.coinsFrom[k]} coins (${Math.round(r.coinsFrom[k]/Math.max(1,r.coins)*100)}%)`);
+      g += last && w > 5 ? `<path d="M${x} ${y} h${w-4} a4 4 0 0 1 4 4 v${bar-8} a4 4 0 0 1 -4 4 h${-(w-4)}z" style="fill:var(${cv})" ${tip}/>` : `<rect x="${x}" y="${y}" width="${w}" height="${bar}" style="fill:var(${cv})" ${tip}/>`;
+      x += full;
+    });
+    g += `<text class="lab num" x="${x+6}" y="${y+bar/2+4}">${r.coins}</text>`;
+  });
+  return svgEl(W, H, g, "Coins by source for each player in this game");
+}
+const coinLegend = () => `<div class="legend">${COIN_PARTS.map(([,l,cv])=>`<span><i style="background:var(${cv})"></i>${l}</span>`).join("")}</div>`;
+const tv = (inner) => `<details class="tv"><summary>Show as a table</summary><div class="tscroll">${inner}</div></details>`;
+
+/* ---------- the profile ---------- */
+function profileHtml(name){
+  const W = sheetW(), at = ALLTIME.get(name), regs = PLAYERS.filter(p=>!p.prov), pos = regs.findIndex(p=>p.name===name);
+  const all = SV.flatMap(v=>{ const r = v.humans.find(x=>x.name===name); return r ? [{ v, r }] : []; });
+  const known = all.filter(x=>x.v.g.partial !== "unknownOrder"), wins = known.filter(x=>x.r.won).length;
+  const comp = all.filter(x=>x.v.complete && x.r.coins!=null), placed = comp.filter(x=>x.r.place!=null);
+  const cpt = comp.filter(x=>x.r.turns), cC = cpt.reduce((s,x)=>s+x.r.coins,0), cT = cpt.reduce((s,x)=>s+x.r.turns,0);
+  const st = winStreaks(SV)[name] || { best:0, cur:0 };
+  const seq = known.filter(x=>!x.v.g.automa);
+  const fav = Object.entries(all.reduce((o,x)=>(x.r.faction && (o[x.r.faction] = (o[x.r.faction]||0)+1), o), {})).sort((a,b)=>b[1]-a[1])[0]?.[0] || at?.fav;
+  const fnote = filterOn() ? `<p class="fnotice"><span>⚲ <b>Filtered:</b> ${plural(all.length, "game")} of ${escHtml(name)}'s ${GV.filter(v=>v.humans.some(r=>r.name===name)).length} · ${escHtml(filterWords().join(" · "))}</span><button type="button" class="ghost" data-fclear>Show all games</button></p>` : "";
+  let h = `<div class="phead">${emblem(fav, 58)}<div style="min-width:0"><h2 class="serif">${escHtml(name)}</h2><div class="pmeta">${at ? seal(at.rank) : ""}${at ? `<span>Rating <b class="num">${fmt1(at.elo)}</b>${pos >= 0 ? ` · ${ordinal(pos+1)} of ${regs.length}` : ""}</span>` : `<span class="s3">Not rated yet</span>`}${fav ? `<span class="s3">mostly ${escHtml(fav)}</span>` : ""}</div></div></div>${fnote}`;
+  if(!all.length) return h + `<p class="empty">${escHtml(name)} isn't in any of the games these filters show.</p>` + profileActs(name);
+  const T = [
+    ["Games", String(all.length), `${plural(wins, "win")}${known.length ? ` · ${pct(wins, known.length)}` : ""}`],
+    ["Average place", placed.length ? fmt1(mean(placed.map(x=>x.r.place))) : "–", placed.length ? `${fmt1(mean(placed.map(x=>x.v.rows.length)))} players a table` : "complete games only"],
+    ["Average coins", comp.length ? fmt0(mean(comp.map(x=>x.r.coins))) : "–", comp.length ? `best ${Math.max(...comp.map(x=>x.r.coins))}` : "not recorded"],
+    ["Coins per turn", cT ? (cC/cT).toFixed(2) : "–", cT ? `${cC} coins in ${cT} turns` : "needs turns recorded"],
+    ["Best win streak", String(st.best), st.cur >= 2 ? `on ${st.cur} wins in a row now` : st.cur ? "won their last game" : seq.length ? "not on a streak" : "–"],
+    ["6th stars placed", String(all.filter(x=>x.v.ender===name).length), `ended ${pct(all.filter(x=>x.v.ender===name).length, all.length)} of their games`],
+  ];
+  h += `<div class="ptiles">${T.map(([l,v,d])=>`<div class="ptile"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("")}</div>`;
+  // recent form (oldest → newest)
+  const last5 = seq.slice(-5);
+  if(last5.length) h += `<h3 class="serif">Recent form <span class="sub">last ${plural(last5.length, "game")}, oldest first</span></h3><div class="form5">${last5.map(x=>`<button type="button" class="${x.r.won ? "w" : ""}" data-gsheet="${x.v.n}" aria-label="Game ${x.v.n}: ${x.r.won ? "won" : x.r.place ? ordinal(x.r.place) + " place" : "lost"}">${x.r.won ? "WIN" : x.r.place ? ordinal(x.r.place) : "lost"}<small>G${x.v.n}</small></button>`).join(`<span class="arrow" aria-hidden="true">›</span>`)}</div>`;
+  // rating history (all-time)
+  const rs = ratingSvg(name, W-26);
+  h += `<h3 class="serif">Rating history <span class="sub">all-time · hover or tap a point</span></h3>` + (rs ? `<div class="card"><div class="chart">${rs}</div>${tv(`<table class="t"><thead><tr><th>Game</th><th class="r">Rating</th><th class="r">Change</th></tr></thead><tbody>${GV.filter(v=>deltaOf(v.n, name)!=null).map(v=>`<tr><td>Game ${v.n} <span class="muted">${fmtShort(v.date)}</span></td><td class="r num">${fmt1(ratingAt(name, v.n))}</td><td class="r num">${fmtD(deltaOf(v.n, name))}</td></tr>`).join("")}</tbody></table>`)}</div>` : `<p class="empty">No rated games yet.</p>`);
+  // factions and mats
+  const by = key => { const o = {}; known.forEach(x=>{ const k = x.r[key]; if(!k) return; const s = o[k] ??= { k, plays:0, wins:0, coins:[] }; s.plays++; if(x.r.won) s.wins++; if(x.v.complete && x.r.coins!=null) s.coins.push(x.r.coins); }); return o; };
+  const F = by("faction"), M = by("mat");
+  const tbl = (first, list, lab) => `<div class="tscroll"><table class="t"><thead><tr><th>${first}</th><th class="r">Played</th><th class="r">Won</th><th class="r">Win %</th><th class="r">Coins</th></tr></thead><tbody>${list.map(s=>`<tr class="${s.plays < 2 ? "thin" : ""}"><td>${lab(s.k)}</td><td class="r num">${s.plays}</td><td class="r num">${s.wins}</td><td class="r num">${pct(s.wins, s.plays)}</td><td class="r num">${fmt0(mean(s.coins))}</td></tr>`).join("")}</tbody></table></div>`;
+  const fl = Object.values(F).sort((a,b)=>b.plays-a.plays || b.wins-a.wins || a.k.localeCompare(b.k));
+  if(fl.length) h += `<h3 class="serif">By faction <span class="sub">greyed out: only 1 game</span></h3>` + tbl("Faction", fl, f=>`<span class="who">${emblem(f, 22)}${escHtml(f)}</span>`);
+  const ml = MATS.filter(m=>M[m.name]).map(m=>M[m.name]);
+  if(ml.length) h += `<h3 class="serif">By player mat <span class="sub">in turn order</span></h3>` + tbl("Mat", ml, k=>`<b>${MAT[k]?.num ?? ""}</b> ${escHtml(k)}`);
+  // coins vs the group
+  const mine = all.filter(x=>x.r.coinsFrom), grp = SV.flatMap(v=>v.humans.filter(r=>r.coinsFrom));
+  if(mine.length){
+    const items = COIN_PARTS.map(([k,l])=>({ label:{ "Structure bonus":"Bonus tile", "Coins in hand":"In hand" }[l] || l, a:mean(mine.map(x=>x.r.coinsFrom[k]||0)), b:mean(grp.map(r=>r.coinsFrom[k]||0)) }));
+    h += `<h3 class="serif">Where the coins come from <span class="sub">average a game vs. the group · ${plural(mine.length, "game")}</span></h3><div class="card"><div class="legend"><span><i style="background:${colorOf(name)}"></i>${escHtml(name)}</span><span><i style="background:color-mix(in srgb,var(--ink-3) 55%,transparent)"></i>Group average</span></div><div class="chart">${pairBars(items, { W:W-26, aName:name, aColor:colorOf(name), label:`${name}'s average coins by source against the group` })}</div>`
+      + tv(`<table class="t"><thead><tr><th>Source</th><th class="r">${escHtml(short(name, 12))}</th><th class="r">Group</th></tr></thead><tbody>${items.map(i=>`<tr><td>${i.label}</td><td class="r num">${fmt1(i.a)}</td><td class="r num">${fmt1(i.b)}</td></tr>`).join("")}</tbody></table>`) + `</div>`;
+  }
+  // star categories vs the group
+  const mc = all.filter(x=>Array.isArray(x.r.cats) && x.r.stars!=null), gc = SV.flatMap(v=>v.humans.filter(r=>Array.isArray(r.cats) && r.stars!=null));
+  if(mc.length){
+    const items = CATS.map(c=>({ label:c.label, a:mc.filter(x=>x.r.cats.includes(c.key)).length/mc.length*100, b:gc.filter(r=>r.cats.includes(c.key)).length/gc.length*100 }));
+    const top = [...items].sort((a,b)=>b.a-a.a)[0];
+    h += `<h3 class="serif">Stars they go for <span class="sub">share of games with that star · ${plural(mc.length, "game")}</span></h3><div class="card"><p class="note" style="margin:0 0 8px">Favorite: <b>${top.label}</b>, earned in ${Math.round(top.a)}% of their games (the group: ${Math.round(top.b)}%).</p><div class="legend"><span><i style="background:${colorOf(name)}"></i>${escHtml(name)}</span><span><i style="background:color-mix(in srgb,var(--ink-3) 55%,transparent)"></i>Group</span></div><div class="chart">${pairBars(items, { W:W-26, aName:name, aColor:colorOf(name), bName:"Group", fmt:v=>Math.round(v)+"%", label:`How often ${name} earns each star category, against the group` })}</div>`
+      + tv(`<table class="t"><thead><tr><th>Category</th><th class="r">${escHtml(short(name, 12))}</th><th class="r">Group</th></tr></thead><tbody>${items.map(i=>`<tr><td>${i.label}</td><td class="r num">${Math.round(i.a)}%</td><td class="r num">${Math.round(i.b)}%</td></tr>`).join("")}</tbody></table>`) + `</div>`;
+  }
+  // best and worst game: finishing position first (scaled to the table size), then coins
+  if(placed.length){
+    const score = x => (x.v.rows.length > 1 ? (x.v.rows.length - x.r.place)/(x.v.rows.length - 1) : 1) * 1000 + x.r.coins;
+    const s = [...placed].sort((a,b)=>score(b)-score(a)), best = s[0], worst = s.length > 1 ? s.at(-1) : null;
+    const card = (k, x) => `<button type="button" class="bwc" style="--fc:${FACTIONS[x.r.faction]?.color || "var(--line)"}" data-gsheet="${x.v.n}"><span class="k">${k}</span><b>${x.r.won ? "Won" : ordinal(x.r.place) + " of " + x.v.rows.length} · ${x.r.coins} coins</b>Game ${x.v.n}${x.v.date ? ` · ${fmtShort(x.v.date)}` : ""} · ${escHtml(fm(x.r))}${x.r.turns ? ` · ${x.r.turns} turns` : ""}</button>`;
+    h += `<h3 class="serif">Best and worst</h3><div class="bw">${card("Best game", best)}${worst && worst !== best ? card("Toughest game", worst) : ""}</div>`;
+  }
+  // rivals
+  const opp = Object.entries(H2H[name] || {}).sort((a,b)=>(b[1].w+b[1].l)-(a[1].w+a[1].l) || b[1].w-a[1].w || a[0].localeCompare(b[0]));
+  if(opp.length) h += `<h3 class="serif">Head to head <span class="sub">rated games · the bar: blue finished ahead, red behind</span></h3><div>${opp.map(([o,r])=>{ const n = r.w + r.l;
+      return `<div class="opp" ${tipAttr(`${name} vs ${o}\nAhead ${r.w} · behind ${r.l} (${pct(r.w, n)})`)}><span>${pn(o)}</span><span class="wl">${r.w}–${r.l}</span><span class="sb">${r.w ? `<i class="a" style="width:${r.w/n*100}%"></i>` : ""}${r.l ? `<i class="b" style="width:${r.l/n*100}%"></i>` : ""}</span></div>`; }).join("")}</div>`;
+  // every game
+  const gl = [...all].reverse();
+  h += `<h3 class="serif">Games <span class="sub">newest first · tap for the full result</span></h3><ul class="glist">${gl.map(x=>`<li><button type="button" data-gsheet="${x.v.n}"><span class="gn">G${x.v.n}</span><span class="gx">${fmtShort(x.v.date)} · ${escHtml(x.r.faction || "")}${x.v.g.automa ? " · 🤖" : ""}${x.r.coins!=null ? ` · ${x.r.coins} coins` : ""}</span><span class="gp${x.r.won ? " w" : ""}">${x.r.won ? "WIN" : x.r.place ? `${ordinal(x.r.place)} / ${x.v.rows.length}` : x.v.g.partial === "winnerOnly" ? "lost" : "–"}</span></button></li>`).join("")}</ul>`;
+  return h + profileActs(name);
+}
+const profileActs = name => `<div class="shacts">${FILT.player === name ? "" : `<button type="button" class="ghost" data-pfilter="${escHtml(name)}">⚲ Filter Stats to ${escHtml(short(name, 14))}'s games</button>`}<button type="button" class="ghost" data-plink="player/${escHtml(encodeURIComponent(name))}">🔗 Copy link</button></div>`;
+
+/* ---------- one game's full result ---------- */
+function gameHtml(v){
+  const g = v.g, W = sheetW(), rows = [...v.rows].sort((a,b)=>(a.place ?? 99) - (b.place ?? 99) || a.seat - b.seat);
+  const ender = v.ender ? v.rows.find(r=>r.name===v.ender) : null, endT = g.endTurn ? v.rows.find(r=>r.name===canon(g.endTurn)) : null;
+  let h = `<div class="phead"><div style="min-width:0"><h2 class="serif">Game ${v.n}</h2><div class="pmeta"><span>${g.date ? fmtDate(g.date) : "no date"} · ${plural(v.rows.length, "player")} · ${g.round ? `${g.round} rounds` : "rounds not recorded"}</span></div></div></div>`;
+  h += `<div class="catchips">${gameBadges(v)}</div>`;
+  h += `<p class="gsum">${winLine(v)}.${ender && ender !== v.winner ? ` ${escHtml(ender.name)} placed the 6th star.` : ender ? " Placed the 6th star too." : ""}${endT ? ` The game ended on ${escHtml(endT.name)}'s turn (a defender's combat star).` : ""}${v.rated ? "" : ` <span class="s3">Not rated: ${notRated(v)}.</span>`}</p>`;
+  if(g.partial) h += `<p class="note">${g.partial === "winnerOnly" ? "Only the winner's coins were recorded." : "The finishing order wasn't recorded."}</p>`;
+  const has = k => v.rows.some(r=>r[k]!=null);
+  h += `<h3 class="serif">Results <span class="sub">finishing order · scroll sideways for more</span></h3><div class="tscroll"><table class="t gres"><thead><tr><th>#</th><th>Player</th><th class="r">Coins</th><th class="r">Stars</th>${has("turns") ? `<th class="r">Turns</th><th class="r">Coins/turn</th>` : ""}${has("pop") ? `<th class="r">Pop.</th>` : ""}${has("power") ? `<th class="r">Power</th>` : ""}<th class="r">Rating</th><th>Faction · mat no.</th></tr></thead><tbody>`
+    + rows.map(r=>{ const d = deltaOf(v.n, r.name);
+      return `<tr><td class="num">${r.place ?? "–"}</td><td class="pnc"><span class="who">${emblem(r.faction, 20)}${r.bot ? `${escHtml(r.name)} 🤖` : pn(r.name, `<b>${escHtml(r.name)}</b>`)}${r.won ? " 🏆" : ""}${r.name === v.ender ? ` <span class="s3" title="Placed the 6th star">6★</span>` : ""}</span></td>`
+        + `<td class="r num"><b>${r.coins ?? "–"}</b></td><td class="r num">${r.stars ?? "–"}</td>${has("turns") ? `<td class="r num">${r.turns ?? "–"}</td><td class="r num">${r.cpt!=null ? r.cpt.toFixed(2) : "–"}</td>` : ""}${has("pop") ? `<td class="r num">${r.pop ?? "–"}</td>` : ""}${has("power") ? `<td class="r num">${r.power ?? "–"}</td>` : ""}<td class="r num ${d==null ? "" : d >= 0 ? "up" : "down"}">${d==null ? "–" : fmtD(d)}</td><td title="${escHtml(fm(r))}">${escHtml(r.faction || "–")}${r.mat ? ` · ${MAT[r.mat]?.num ?? escHtml(r.mat)}` : ""}${isBanned(r.faction, r.mat) ? ` <span class="s3">(often banned)</span>` : ""}</td></tr>`; }).join("") + `</tbody></table></div>`;
+  h += `<p class="note">Turn order: ${v.rows.map(r=>`${r.seat}. ${escHtml(r.name)}${r.mat ? ` (${MAT[r.mat]?.num ?? ""})` : ""}`).join(" → ")}</p>`;
+  const cf = rows.filter(r=>r.coinsFrom && r.coins!=null);
+  if(cf.length) h += `<h3 class="serif">Where the coins came from</h3><div class="card">${coinLegend()}<div class="chart">${coinStackSvg(cf, W-26)}</div>${tv(`<table class="t"><thead><tr><th>Player</th>${COIN_PARTS.map(([,l])=>`<th class="r">${l}</th>`).join("")}<th class="r">Total</th></tr></thead><tbody>${cf.map(r=>`<tr><td>${escHtml(r.name)}</td>${COIN_PARTS.map(([k])=>`<td class="r num">${r.coinsFrom[k] ?? 0}</td>`).join("")}<td class="r num"><b>${r.coins}</b></td></tr>`).join("")}</tbody></table>`)}</div>`;
+  const ct = rows.filter(r=>Array.isArray(r.cats) && r.cats.length);
+  if(ct.length) h += `<h3 class="serif">Stars placed</h3><div class="tscroll"><table class="t"><tbody>${ct.map(r=>`<tr><td>${escHtml(r.name)}</td><td style="white-space:normal"><span class="catchips">${r.cats.map(c=>`<span class="chip">${CAT[c]?.icon || ""} ${CAT[c]?.label || escHtml(c)}</span>`).join("")}</span></td></tr>`).join("")}</tbody></table></div>`;
+  if(v.rows.some(r=>r.starLog?.length)) h += `<h3 class="serif">Star timeline <span class="sub">turn each star went down</span></h3><div class="card"><div class="chart">${timelineSvg(v, W-26)}</div></div>`;
+  const extra = [g.wind?.airship?.filter(Boolean).length && `<b>Airship tiles:</b> ${escHtml(g.wind.airship.filter(Boolean).join(", "))}`, g.wind?.res && `<b>Resolution:</b> ${escHtml(g.wind.res)}`, g.fenris?.length && `<b>Fenris modules:</b> ${escHtml(g.fenris.join(", "))}`].filter(Boolean);
+  if(extra.length) h += `<h3 class="serif">Setup</h3><ul class="fnotes" style="padding:10px 14px 10px 30px">${extra.map(x=>`<li>${x}</li>`).join("")}</ul>`;
+  if(g.note) h += `<h3 class="serif">Notes</h3><p class="gnote" style="font-style:italic;color:var(--ink-2)">${escHtml(g.note)}</p>`;
+  h += `<div class="shacts"><button type="button" class="ghost" data-copy="${v.n}">📋 Copy as text</button><button type="button" class="ghost" data-plink="game/${v.n}">🔗 Copy link</button></div>`;
+  h += `<div class="gnav">${v.n > 1 ? `<button type="button" class="ghost" data-gsheet="${v.n-1}" data-gnav>‹ Game ${v.n-1}</button>` : "<span></span>"}${v.n < GV.length ? `<button type="button" class="ghost" data-gsheet="${v.n+1}" data-gnav>Game ${v.n+1} ›</button>` : ""}</div>`;
+  return h;
 }
 
 /* ---------- section reveal, and redrawing charts at their real width ---------- */
@@ -2371,7 +2998,7 @@ function setupReveal(){
   const io = new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ e.target.classList.add("rev"); e.target.classList.remove("pre"); io.unobserve(e.target); } }), { rootMargin:"0px 0px -30px 0px" });
   $$("section.ss").forEach(s=>{ const r = s.getBoundingClientRect(); if(r.height && r.top > innerHeight){ s.classList.add("pre"); io.observe(s); } });
 }
-function redrawCharts(){ if(!GV.length) return; renderPace(); renderCoins(); renderTimeline(); renderRise(); renderRenown(); renderBars(); }
+function redrawCharts(){ if(!GV.length) return; renderRise(); renderRenown(); if(SV.length){ renderPace(); renderCoins(); renderTimeline(); renderBars(); renderShape(); } if(SH.el) sheetRender(); }
 {
   // charts drawn while the Stats screen was hidden measured nothing: redraw them once it shows
   let lastW = 0;
@@ -2388,8 +3015,9 @@ function renderStats(){
     return;
   }
   // same order as the screen (Rising Sun's order, Scythe-flavoured)
-  renderTiles(); renderPodium(); setupBoard(); renderTsHow(); setupRise(); setupRenown(); renderAwards(); renderDemerits(); renderBars();
-  renderFactionMat(); renderSeats(); renderEnding(); renderPace(); renderCoins(); renderTimeline(); renderMatch(); renderH2H(); renderRivals(); renderGameList(); renderNotes();
+  renderTiles(); renderPodium(); setupBoard(); renderTsHow(); setupRise(); setupRenown();
+  setupFilters();   // draws every filtered section (Medals down) through renderFiltered()
+  renderNotes(); setupChronicle();
   setupReveal();
 }
 renderStats();
