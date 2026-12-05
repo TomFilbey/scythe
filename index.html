@@ -519,6 +519,10 @@
   .shbg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
   .sheet{position:relative;background:var(--bg);color:var(--ink);width:100%;max-width:720px;max-height:94dvh;overflow:auto;overscroll-behavior:contain;border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);padding:0 16px calc(20px + env(safe-area-inset-bottom))}
   @media (min-width:761px){ .shbg{align-items:center;padding:20px} .sheet{border-radius:18px;max-height:calc(100dvh - 40px)} }
+  .shbg{animation:shfade .2s ease}
+  .sheet{animation:shup .28s cubic-bezier(.2,.7,.2,1)}
+  @keyframes shfade{from{background:rgba(0,0,0,0)}}
+  @keyframes shup{from{transform:translateY(40px);opacity:.4}}
   .sheet .shtop{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:6px;background:var(--bg);padding:8px 0 4px;margin:0 -4px;border-bottom:1px solid var(--line)}
   .sheet .shtop .grab{flex:1;text-align:center;font-size:12px;color:var(--ink-3);letter-spacing:.12em;text-transform:uppercase;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .sheet .shtop .iconbtn{color:var(--ink)}
@@ -1008,7 +1012,7 @@
         <p class="lede">How each faction has done, no matter who played it. Faded: fewer than 3 games, so take those with a pinch of salt.</p>
         <div class="fcards" id="factionCards"></div>
         <details class="tv"><summary>Show as a table</summary><div class="tscroll" id="factionTable"></div></details>
-        <div class="card" style="margin-top:12px"><h3 class="serif">Player mats <span class="sub">in turn order · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
+        <div class="card" style="margin-top:12px"><h3 class="serif">Player mats <span class="sub">in turn order · coins and turns are averages · greyed out: fewer than 3 games</span></h3><div class="tscroll" id="matTable"></div></div>
         <div class="card"><h3 class="serif">Faction × mat <span class="sub">wins / games · faint: only 1 game</span></h3><div class="tscroll" id="gridTable"></div></div>
       </section>
 
@@ -1817,7 +1821,7 @@ function groupStats(keyOf, list){
   return S;
 }
 const statRow = (label, s) => `<tr class="${!s || s.games < FEW ? "thin" : ""}"><td>${label}</td><td class="r num">${s?.games||0}</td><td class="r num">${s?.wins||0}</td><td class="r num">${s?.games ? pct(s.wins, s.games) : "–"}</td><td class="r num">${fmt0(mean(s?.coins||[]))}</td><td class="r num">${fmt1(mean(s?.turns||[]))}</td></tr>`;
-const statHead = first => `<thead><tr><th>${first}</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win rate</th><th class="r">Avg coins</th><th class="r">Avg turns</th></tr></thead>`;
+const statHead = first => `<thead><tr><th>${first}</th><th class="r">Games</th><th class="r">Wins</th><th class="r">Win %</th><th class="r" title="Average coins">Coins</th><th class="r" title="Average turns">Turns</th></tr></thead>`;
 function renderFactionMat(){
   const F = groupStats(r=>r.faction), M = groupStats(r=>r.mat);
   renderFactionCards(F);
@@ -2771,7 +2775,7 @@ function profileHtml(name){
   const last5 = seq.slice(-5);
   if(last5.length) h += `<h3 class="serif">Recent form <span class="sub">last ${plural(last5.length, "game")}, oldest first</span></h3><div class="form5">${last5.map(x=>`<button type="button" class="${x.r.won ? "w" : ""}" data-gsheet="${x.v.n}" aria-label="Game ${x.v.n}: ${x.r.won ? "won" : x.r.place ? ordinal(x.r.place) + " place" : "lost"}">${x.r.won ? "WIN" : x.r.place ? ordinal(x.r.place) : "lost"}<small>G${x.v.n}</small></button>`).join(`<span class="arrow" aria-hidden="true">›</span>`)}</div>`;
   // rating history (all-time)
-  const rs = ratingSvg(name, W);
+  const rs = ratingSvg(name, W-26);
   h += `<h3 class="serif">Rating history <span class="sub">all-time · hover or tap a point</span></h3>` + (rs ? `<div class="card"><div class="chart">${rs}</div>${tv(`<table class="t"><thead><tr><th>Game</th><th class="r">Rating</th><th class="r">Change</th></tr></thead><tbody>${GV.filter(v=>deltaOf(v.n, name)!=null).map(v=>`<tr><td>Game ${v.n} <span class="muted">${fmtShort(v.date)}</span></td><td class="r num">${fmt1(ratingAt(name, v.n))}</td><td class="r num">${fmtD(deltaOf(v.n, name))}</td></tr>`).join("")}</tbody></table>`)}</div>` : `<p class="empty">No rated games yet.</p>`);
   // factions and mats
   const by = key => { const o = {}; known.forEach(x=>{ const k = x.r[key]; if(!k) return; const s = o[k] ??= { k, plays:0, wins:0, coins:[] }; s.plays++; if(x.r.won) s.wins++; if(x.v.complete && x.r.coins!=null) s.coins.push(x.r.coins); }); return o; };
