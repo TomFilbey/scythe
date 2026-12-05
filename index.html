@@ -442,7 +442,7 @@
   .fnotes li{margin:6px 0}
   @media (max-width:820px){
     .rfwrap,.rtwrap{grid-template-columns:minmax(0,1fr)}
-    .race{height:auto !important;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .race{height:auto !important;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
     .race .rrow{position:static}
   }
   @media (max-width:560px){
@@ -510,7 +510,7 @@
   .rec .rw{font-size:16px;font-weight:700;display:flex;flex-wrap:wrap;column-gap:10px}
   .rec .rd{flex:1}
   .rec .rg{align-self:flex-start;margin-top:8px;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:transparent;cursor:pointer;font-size:13.5px}
-  .rec.none .rv{font-size:15px;font-weight:400;color:var(--ink-3);font-style:italic}
+  .records .rtodo{grid-column:1/-1;margin:2px 0 0}
   .chart .bar2{fill:color-mix(in srgb,var(--ink-3) 55%,transparent)}
   .chart .hit2{fill:transparent}
   .chart .hit2:hover,.chart .hit2:focus{fill:var(--ink);opacity:.06;outline:none}
@@ -2526,13 +2526,13 @@ function renderRecords(){
   rec("Highest losing score", "🥈", pick(lost, x=>x.r.coins), p=>{ const x = p.items[0]; return { val:`${x.r.coins} <small>coins</small>`, who:p.items.map(x=>x.r.name), det:`${ordinal(x.r.place)} place behind ${escHtml(x.v.winner?.name || "?")}'s ${x.v.winner?.coins ?? "?"}`, v:x.v, tied:ties(p) }; }, "Nobody has lost yet");
   const st = Object.values(winStreaks(SV)), sk = pick(st.filter(s=>s.best >= 2), s=>s.best);
   rec("Longest win streak", "🔥", sk, p=>{ const s = p.items[0]; return { val:`${s.best} <small>wins in a row</small>`, who:p.items.map(s=>s.name), det: p.items.length > 1 ? `Tied · ${p.items.map(s=>`games ${s.from}–${s.to}`).join(" and ")}` : `games ${s.from}–${s.to}${s.cur === s.best ? " · still going" : ""}` }; }, "Nobody has won 2 in a row yet");
-  $("#records").innerHTML = R.map(r=>{
+  const todo = R.filter(r=>r.none);
+  $("#records").innerHTML = R.filter(r=>!r.none).map(r=>{
     if(r.tied){ const t = [...r.tied].sort((x,y)=>x-y); r.det = `Tied · game${t.length === 1 ? "" : "s"} ${t.slice(0, 4).join(", ")}${t.length > 4 ? "…" : ""}`; }
-    if(r.none) return `<div class="rec none"><div class="rk">${r.icon} ${r.title}</div><div class="rv">${r.none}</div></div>`;
     const who = [...new Set(r.who)], more = who.length > 3 ? ` <span class="s3">+${who.length-3} more</span>` : "";
     return `<div class="rec"><div class="rk"><span aria-hidden="true">${r.icon}</span> ${r.title}</div><div class="rv">${r.val}</div>${who.length ? `<div class="rw">${who.slice(0,3).map(n=>pn(n)).join("")}${more}</div>` : ""}<div class="rd s3">${r.det.replace(/^ · /, "")}</div>`
       + (r.v ? `<button type="button" class="rg" data-gsheet="${r.v.n}">Game ${r.v.n}${r.v.date ? ` · ${fmtShort(r.v.date)}` : ""} ›</button>` : "") + `</div>`;
-  }).join("");
+  }).join("") + (todo.length ? `<p class="rtodo s3"><b>Still to be set:</b> ${todo.map(r=>`${r.title.toLowerCase()} (${r.none.charAt(0).toLowerCase() + r.none.slice(1)})`).join("; ")}.</p>` : "");
 }
 
 /* ---------- The Shape of Play: distributions ---------- */
@@ -2763,7 +2763,7 @@ function profileHtml(name){
     ["Average place", placed.length ? fmt1(mean(placed.map(x=>x.r.place))) : "–", placed.length ? `${fmt1(mean(placed.map(x=>x.v.rows.length)))} players a table` : "complete games only"],
     ["Average coins", comp.length ? fmt0(mean(comp.map(x=>x.r.coins))) : "–", comp.length ? `best ${Math.max(...comp.map(x=>x.r.coins))}` : "not recorded"],
     ["Coins per turn", cT ? (cC/cT).toFixed(2) : "–", cT ? `${cC} coins in ${cT} turns` : "needs turns recorded"],
-    ["Best win streak", String(st.best), st.cur ? `on ${plural(st.cur, "win")} in a row now` : seq.length ? "not on a streak" : "–"],
+    ["Best win streak", String(st.best), st.cur >= 2 ? `on ${st.cur} wins in a row now` : st.cur ? "won their last game" : seq.length ? "not on a streak" : "–"],
     ["6th stars placed", String(all.filter(x=>x.v.ender===name).length), `ended ${pct(all.filter(x=>x.v.ender===name).length, all.length)} of their games`],
   ];
   h += `<div class="ptiles">${T.map(([l,v,d])=>`<div class="ptile"><div class="l">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`).join("")}</div>`;
